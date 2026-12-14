@@ -170,6 +170,27 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
         }
       }
       setActiveSection(current);
+
+      // Keep active tour chapter synced on scroll regardless of WebGL state
+      const vh = window.innerHeight;
+      if (vh > 0) {
+        const focusY = vh * 0.48;
+        let bestId: JobbyAnchorId | null = null;
+        let bestDist = Infinity;
+        anchorsRef.current.forEach((el, id) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          if (rect.bottom <= 60 || rect.top >= vh) return;
+          const dist = Math.abs(rect.top + rect.height / 2 - focusY);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestId = id;
+          }
+        });
+        if (bestId) {
+          setActiveAnchorId(bestId);
+        }
+      }
     };
 
     onScroll();

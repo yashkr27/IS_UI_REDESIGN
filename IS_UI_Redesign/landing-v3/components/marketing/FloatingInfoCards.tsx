@@ -53,11 +53,6 @@ export function FloatingInfoCards({
     triggerReaction("card-hover", tiltDir);
   };
 
-  const cardRing = (idx: number) =>
-    activeIdx === idx
-      ? "ring-1 ring-surge-fg/55 shadow-medium bg-white/95"
-      : "bg-white/88 backdrop-blur-[2px]";
-
   return (
     <div data-hero-spotlight={activeIdx}>
       {/* Card 1: Top-left peripheral safe zone (lg+) */}
@@ -68,7 +63,8 @@ export function FloatingInfoCards({
         scrollY={cardAY}
         scrollOpacity={cardOpacity}
         onEngage={() => focusCard(0, -1)}
-        className={`pointer-events-auto absolute left-0 top-2 z-10 hidden w-[198px] transition-all duration-300 lg:block xl:w-[208px] ${cardRing(0)}`}
+        active={activeIdx === 0}
+        className="pointer-events-auto absolute left-0 top-2 z-10 hidden w-[198px] lg:block xl:w-[208px]"
       >
         <div
           onMouseLeave={() => setHoveredIdx(null)}
@@ -101,7 +97,8 @@ export function FloatingInfoCards({
         scrollY={cardBY}
         scrollOpacity={cardOpacity}
         onEngage={() => focusCard(1, -0.8)}
-        className={`pointer-events-auto absolute bottom-14 left-0 z-10 hidden w-[204px] transition-all duration-300 xl:block ${cardRing(1)}`}
+        active={activeIdx === 1}
+        className="pointer-events-auto absolute bottom-14 left-0 z-10 hidden w-[204px] xl:block"
       >
         <div onMouseLeave={() => setHoveredIdx(null)}>
           <div className="flex items-center justify-between gap-2">
@@ -137,7 +134,8 @@ export function FloatingInfoCards({
         scrollY={cardCY}
         scrollOpacity={cardOpacity}
         onEngage={() => focusCard(2, 1)}
-        className={`pointer-events-auto absolute bottom-16 right-0 z-10 hidden w-[198px] transition-all duration-300 lg:block xl:w-[208px] ${cardRing(2)}`}
+        active={activeIdx === 2}
+        className="pointer-events-auto absolute bottom-16 right-0 z-10 hidden w-[198px] lg:block xl:w-[208px]"
       >
         <div
           onMouseLeave={() => setHoveredIdx(null)}

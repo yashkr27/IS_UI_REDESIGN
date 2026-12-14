@@ -19,6 +19,8 @@ interface FloatingCardProps {
   scrollOpacity?: MotionValue<number>;
   /** Optional callback when hovered/focused so Jobby acknowledges with a subtle tilt. */
   onEngage?: () => void;
+  /** Highlights the card during Jobby's autonomous Hero tour spotlight. */
+  active?: boolean;
 }
 
 export function FloatingCard({
@@ -30,6 +32,7 @@ export function FloatingCard({
   scrollY,
   scrollOpacity,
   onEngage,
+  active = false,
 }: FloatingCardProps) {
   const { reduceMotion, motionPaused } = useLandingMotion();
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -74,7 +77,11 @@ export function FloatingCard({
         }
         onMouseEnter={onEngage}
         onFocus={onEngage}
-        className="rounded-2xl border border-surge-border bg-surge-surface/95 p-3.5 shadow-medium transition-shadow duration-300 hover:border-surge-borderStrong hover:shadow-large"
+        className={`rounded-2xl border p-3.5 backdrop-blur-[2px] transition-all duration-300 ${
+          active
+            ? "border-surge-fg/65 bg-white/96 shadow-large ring-1 ring-surge-fg/20"
+            : "border-surge-border bg-white/88 shadow-medium hover:border-surge-borderStrong hover:shadow-large"
+        }`}
       >
         {children}
       </motion.div>
