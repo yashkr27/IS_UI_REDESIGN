@@ -1,53 +1,61 @@
 "use client";
 
-import { motion, useReducedMotion, type MotionValue } from "framer-motion";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motion, type MotionValue } from "framer-motion";
+import { useLandingMotion } from "@/components/motion/LandingMotionProvider";
 
 interface FloatingCardProps {
   children: ReactNode;
   className?: string;
-  /** Gentle idle bobbing amplitude in pixels (default 5px). */
+  /** Subtle idle bobbing amplitude in pixels (3-6px). */
   floatDistance?: number;
-  /** Loop duration in seconds (default 4.6s). */
+  /** Loop duration in seconds. */
   duration?: number;
-  /** Phase offset in seconds so cards never move in mechanical lockstep. */
+  /** Phase offset in seconds so cards move organically. */
   delay?: number;
-  /** Subtle tilt angle in degrees on hover. */
-  hoverRotate?: number;
   /** Optional scroll-linked parallax Y motion value from HeroScrollBridge. */
   scrollY?: MotionValue<number>;
   /** Optional scroll-linked opacity motion value from HeroScrollBridge. */
   scrollOpacity?: MotionValue<number>;
+  /** Optional callback when hovered/focused so Jobby acknowledges with a subtle tilt. */
+  onEngage?: () => void;
 }
 
 export function FloatingCard({
   children,
   className = "",
-  floatDistance = 5,
-  duration = 4.6,
+  floatDistance = 4,
+  duration = 5.0,
   delay = 0,
-  hoverRotate = 0.8,
   scrollY,
   scrollOpacity,
+  onEngage,
 }: FloatingCardProps) {
-  const reduceMotion = useReducedMotion();
+  const { reduceMotion, motionPaused } = useLandingMotion();
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [onScreen, setOnScreen] = useState(true);
+
+  useEffect(() => {
+    const el = wrapperRef.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const obs = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting));
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  const staticMotion = reduceMotion || motionPaused || !onScreen;
 
   return (
     <motion.div
-      style={reduceMotion ? undefined : { y: scrollY, opacity: scrollOpacity }}
+      ref={wrapperRef}
+      style={reduceMotion || motionPaused ? undefined : { y: scrollY, opacity: scrollOpacity }}
       className={className}
     >
       <motion.div
-        animate={
-          reduceMotion
-            ? undefined
-            : {
-                y: [0, -floatDistance, 0],
-              }
-        }
+        animate={staticMotion ? { y: 0 } : { y: [0, -floatDistance, 0] }}
         transition={
-          reduceMotion
-            ? undefined
+          staticMotion
+            ? { duration: 0.2 }
             : {
                 duration,
                 delay,
@@ -56,14 +64,16 @@ export function FloatingCard({
               }
         }
         whileHover={
-          reduceMotion
+          reduceMotion || motionPaused
             ? undefined
             : {
-                y: -4,
-                rotate: hoverRotate,
-                transition: { type: "spring", stiffness: 280, damping: 22 },
+                y: -3,
+                scale: 1.015,
+                transition: { type: "spring", stiffness: 280, damping: 24 },
               }
         }
+        onMouseEnter={onEngage}
+        onFocus={onEngage}
         className="rounded-2xl border border-surge-border bg-surge-surface/95 p-3.5 shadow-medium transition-shadow duration-300 hover:border-surge-borderStrong hover:shadow-large"
       >
         {children}

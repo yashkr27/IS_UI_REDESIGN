@@ -1,4 +1,8 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   ALLOWANCE_HEADLINE,
   FREE_TRIAL_LINE,
@@ -6,10 +10,45 @@ import {
 } from "@/lib/marketing/package-offer";
 import { FROM_PRICE } from "@/lib/marketing/packages";
 import { Icon } from "@/components/marketing/Icon";
+import {
+  JobbyAnchorSlot,
+  useLandingMotion,
+} from "@/components/motion/LandingMotionProvider";
 
+/**
+ * V4 Final CTA:
+ * - Resolves the story calmly with Jobby's final anchor and an organized dossier emblem.
+ * - One gentle final shine/settle when approached; never competes with CTA buttons.
+ */
 export function FinalCta() {
+  const { triggerReaction } = useLandingMotion();
+  const [shinedOnce, setShinedOnce] = useState(false);
+
   return (
-    <section className="flex w-full flex-col items-center py-space-2xl text-center">
+    <motion.section
+      viewport={{ once: true, amount: 0.4 }}
+      onViewportEnter={() => {
+        if (!shinedOnce) {
+          setShinedOnce(true);
+          triggerReaction("shine");
+        }
+      }}
+      className="relative flex w-full flex-col items-center py-space-2xl text-center"
+    >
+      {/* Subtle dotted guide concluding cleanly before the footer */}
+      <div
+        aria-hidden="true"
+        className="mb-6 flex flex-col items-center gap-2"
+      >
+        <div className="h-10 w-px border-l border-dashed border-surge-borderStrong" />
+        <JobbyAnchorSlot
+          id="final-cta"
+          showMobileBadge={true}
+          ariaLabel="Jobby resting above the final call to action"
+          className="h-24 w-24 lg:h-32 lg:w-32"
+        />
+      </div>
+
       <div className="mb-space-xs text-label-caps font-semibold uppercase tracking-widest text-surge-muted">
         Ready to take control?
       </div>
@@ -48,6 +87,6 @@ export function FinalCta() {
         After that, three packages from {FROM_PRICE} — each {ALLOWANCE_HEADLINE}, good for{" "}
         {PACKAGE_VALIDITY}, bought once.
       </p>
-    </section>
+    </motion.section>
   );
 }

@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeBlinkScale,
   computeDotForce,
+  computeRayPulseOffset,
   DOT_FIELD_CONFIG,
+  interpolateWorldPose,
   JOBBY_CYCLE_DURATION,
+  projectAnchorToWorld,
   sampleJobbyCycle,
 } from "@/lib/motion-math";
 
@@ -27,49 +31,132 @@ describe("computeDotForce", () => {
     expect(res.opacity).toBeGreaterThan(DOT_FIELD_CONFIG.baseOpacity);
   });
 
-  it("handles exact cursor overlap without NaN", () => {
-    const res = computeDotForce(0, 0);
-    expect(Number.isNaN(res.targetX)).toBe(false);
-    expect(Number.isNaN(res.targetY)).toBe(false);
-    expect(res.scale).toBeCloseTo(1.2, 5);
+  it("handles exact cursor overlap and non-finite inputs safely", () => {
+    const overlap = computeDotForce(0, 0);
+    expect(Number.isFinite(overlap.targetX)).toBe(true);
+    expect(Number.isFinite(overlap.targetY)).toBe(true);
+    expect(overlap.scale).toBeCloseTo(1.2, 5);
+
+    const bad = computeDotForce(Number.NaN, Number.POSITIVE_INFINITY);
+    expect(bad.force).toBe(0);
+    expect(bad.targetX).toBe(0);
+    expect(bad.targetY).toBe(0);
   });
 });
 
 describe("sampleJobbyCycle", () => {
-  it("progresses through all 4 phases (rest -> rise -> shine -> settle) smoothly", () => {
+  it("progresses through all 6 phases (rest -> anticipation -> rise -> shine -> descent -> settle)", () => {
     const rest = sampleJobbyCycle(0.4);
-    const rise = sampleJobbyCycle(1.45);
-    const shine = sampleJobbyCycle(1.925);
-    const landingSquash = sampleJobbyCycle(2.55);
-    const quiet = sampleJobbyCycle(3.2);
+    const anticipation = sampleJobbyCycle(1.28);
+    const rise = sampleJobbyCycle(1.52);
+    const shinePeak = sampleJobbyCycle(1.925);
+    const descent = sampleJobbyCycle(2.32);
+    const landingSquash = sampleJobbyCycle(2.625);
+    const quiet = sampleJobbyCycle(3.4);
 
     expect(rest.phase).toBe("rest");
-    expect(Math.abs(rest.y)).toBeLessThan(0.05);
-    expect(rest.glowIntensity).toBeLessThan(0.25);
+    expect(rest.glowIntensity).toBe(0);
+    expect(rest.rayPulse).toBe(0);
+
+    expect(anticipation.phase).toBe("anticipation");
+    expect(anticipation.y).toBeLessThan(0);
+    expect(anticipation.scaleX).toBeGreaterThan(anticipation.scaleY);
 
     expect(rise.phase).toBe("rise");
-    expect(rise.y).toBeGreaterThan(0.1);
-    expect(rise.glowIntensity).toBeGreaterThan(rest.glowIntensity);
+    expect(rise.y).toBeGreaterThan(0.15);
+    expect(rise.glowIntensity).toBeGreaterThan(anticipation.glowIntensity);
 
-    expect(shine.phase).toBe("shine");
-    expect(shine.y).toBeGreaterThan(0.24);
-    expect(shine.glowIntensity).toBeCloseTo(1.0, 2);
-    expect(shine.rayScale).toBeCloseTo(1.08, 2);
-    expect(shine.shineProgress).toBeGreaterThan(0.4);
-    expect(shine.shineProgress).toBeLessThan(0.6);
+    expect(shinePeak.phase).toBe("shine");
+    expect(shinePeak.y).toBeGreaterThan(0.38);
+    expect(shinePeak.glowIntensity).toBeCloseTo(1.0, 2);
+    expect(shinePeak.rayPulse).toBeCloseTo(1.0, 2);
+    expect(shinePeak.shineProgress).toBeGreaterThan(0.45);
+    expect(shinePeak.shineProgress).toBeLessThan(0.55);
+
+    expect(descent.phase).toBe("descent");
+    expect(descent.y).toBeGreaterThan(0);
+    expect(descent.y).toBeLessThan(shinePeak.y);
 
     expect(landingSquash.phase).toBe("settle");
     expect(landingSquash.scaleX).toBeGreaterThan(landingSquash.scaleY);
 
     expect(quiet.phase).toBe("settle");
-    expect(quiet.glowIntensity).toBeCloseTo(0.18, 2);
-    expect(quiet.rayScale).toBe(1);
+    expect(quiet.glowIntensity).toBe(0);
+    expect(quiet.rayPulse).toBe(0);
   });
 
-  it("wraps cyclically over JOBBY_CYCLE_DURATION", () => {
-    const a = sampleJobbyCycle(1.8);
-    const b = sampleJobbyCycle(1.8 + JOBBY_CYCLE_DURATION * 3);
-    expect(b.y).toBeCloseTo(a.y, 5);
-    expect(b.glowIntensity).toBeCloseTo(a.glowIntensity, 5);
+  it("maintains C0 continuity across every phase boundary and wrap-around", () => {
+    const boundaries = [0, 1.2, 1.35, 1.7, 2.15, 2.5, 2.75, JOBBY_CYCLE_DURATION];
+    const eps = 1e-4;
+
+    for (const b of boundaries) {
+      const before = sampleJobbyCycle(b - eps);
+      const after = sampleJobbyCycle(b + eps);
+      expect(Math.abs(after.y - before.y), `y continuity at ${b}`).toBeLessThan(0.01);
+      expect(Math.abs(after.scaleX - before.scaleX), `scaleX continuity at ${b}`).toBeLessThan(
+        0.01,
+      );
+      expect(Math.abs(after.scaleY - before.scaleY), `scaleY continuity at ${b}`).toBeLessThan(
+        0.01,
+      );
+      expect(Math.abs(after.rotZ - before.rotZ), `rotZ continuity at ${b}`).toBeLessThan(0.01);
+      expect(
+        Math.abs(after.glowIntensity - before.glowIntensity),
+        `glow continuity at ${b}`,
+      ).toBeLessThan(0.02);
+      expect(Math.abs(after.rayPulse - before.rayPulse), `rayPulse continuity at ${b}`).toBeLessThan(
+        0.02,
+      );
+    }
+  });
+
+  it("returns finite values for negative, huge, and non-finite elapsed seconds", () => {
+    for (const t of [-12.34, 0, 1e6, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const s = sampleJobbyCycle(t);
+      expect(Number.isFinite(s.y)).toBe(true);
+      expect(Number.isFinite(s.scaleX)).toBe(true);
+      expect(Number.isFinite(s.scaleY)).toBe(true);
+      expect(Number.isFinite(s.rotZ)).toBe(true);
+      expect(Number.isFinite(s.glowIntensity)).toBe(true);
+      expect(Number.isFinite(s.rayPulse)).toBe(true);
+    }
+  });
+});
+
+describe("ray pulse, blink, and world anchor projection", () => {
+  it("computes bounded radial ray offsets and restores zero at rest", () => {
+    expect(computeRayPulseOffset([0, 1, 0], 0)).toEqual([0, 0, 0]);
+    const peak = computeRayPulseOffset([0, 1, 0], 1, 0.16);
+    expect(peak[1]).toBeCloseTo(0.16, 5);
+  });
+
+  it("keeps eye blink scale inside [0.1, 1.0]", () => {
+    for (let t = 0; t < 6; t += 0.05) {
+      const s = computeBlinkScale(t);
+      expect(s).toBeGreaterThanOrEqual(0.1);
+      expect(s).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("projects screen anchors into finite world coordinates and interpolates smoothly", () => {
+    const hero = projectAnchorToWorld(
+      { centerX: 1080, bottomY: 560, heightPx: 300, facingYaw: -0.08, visibility: 1 },
+      1440,
+      900,
+    );
+    const walkthrough = projectAnchorToWorld(
+      { centerX: 240, bottomY: 320, heightPx: 140, facingYaw: -0.14, visibility: 1 },
+      1440,
+      900,
+    );
+
+    expect(hero.x).toBeGreaterThan(0);
+    expect(walkthrough.x).toBeLessThan(0);
+    expect(hero.scale).toBeGreaterThan(walkthrough.scale);
+
+    const mid = interpolateWorldPose(hero, walkthrough, 0.5);
+    expect(mid.x).toBeCloseTo((hero.x + walkthrough.x) / 2, 3);
+    expect(mid.scale).toBeGreaterThan(walkthrough.scale);
+    expect(mid.scale).toBeLessThan(hero.scale);
   });
 });

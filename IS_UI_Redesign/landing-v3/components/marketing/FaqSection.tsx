@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import {
   ALLOWANCE_HEADLINE,
   APPLICATION_ALLOWANCE,
@@ -6,6 +9,7 @@ import {
   PACKAGE_VALIDITY,
 } from "@/lib/marketing/package-offer";
 import { FROM_PRICE } from "@/lib/marketing/packages";
+import { useLandingMotion } from "@/components/motion/LandingMotionProvider";
 
 interface FaqItem {
   question: string;
@@ -63,47 +67,113 @@ export const COMMON_FAQ_ITEMS: FaqItem[] = [
   },
 ];
 
+/**
+ * V4 Airy Editorial Split FAQ:
+ * - Left sticky heading + quiet architectural mark; right 10 smooth disclosure rows.
+ * - Full SSR HTML availability, CSS grid-template-rows smooth height expansion without
+ *   clipping, instant open under reduced motion, keyboard & ARIA expanded semantics.
+ */
 export function FaqSection() {
+  const { reduceMotion, motionPaused, triggerReaction } = useLandingMotion();
+  const staticMotion = reduceMotion || motionPaused;
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [reactedOnce, setReactedOnce] = useState(false);
+
+  const toggleItem = (idx: number) => {
+    setOpenIndex((prev) => (prev === idx ? null : idx));
+    if (!reactedOnce) {
+      setReactedOnce(true);
+      triggerReaction("nod");
+    }
+  };
+
   return (
-    <section id="faq" className="relative scroll-mt-24 pb-space-xl">
-      <div className="mx-auto max-w-3xl">
-        <div className="text-center">
-          <span className="text-xs font-semibold uppercase tracking-[0.22em] text-surge-mutedStrong">
-            Common questions
-          </span>
-          <h2 className="mt-4 font-serif text-3xl font-normal tracking-tight text-surge-fg sm:text-4xl md:text-5xl">
-            Straight <em className="italic text-surge-muted">answers.</em>
-          </h2>
+    <section id="faq" className="relative scroll-mt-24 pb-space-2xl">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+        {/* Left editorial column */}
+        <div className="lg:col-span-4">
+          <div className="lg:sticky lg:top-[calc(var(--app-header-h)+2rem)]">
+            <span className="text-xs font-semibold uppercase tracking-[0.22em] text-surge-mutedStrong">
+              Common questions
+            </span>
+            <h2 className="mt-3 font-serif text-3xl font-normal tracking-tight text-surge-fg sm:text-4xl lg:text-headline-lg">
+              Straight <em className="italic text-surge-muted">answers.</em>
+            </h2>
+            <p className="mt-3 text-body-md leading-relaxed text-surge-muted">
+              Plain details on how applications are prepared, how the trial works, and what you pay.
+            </p>
+            {/* Quiet monochrome architectural line emblem */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 120 40"
+              fill="none"
+              className="mt-6 hidden h-8 w-28 text-surge-borderStrong lg:block"
+            >
+              <line x1="0" y1="20" x2="72" y2="20" stroke="currentColor" strokeWidth="1.25" />
+              <circle cx="84" cy="20" r="4" stroke="currentColor" strokeWidth="1.25" />
+              <circle cx="100" cy="20" r="2.5" fill="currentColor" />
+            </svg>
+          </div>
         </div>
 
-        <div className="mt-12 space-y-3">
-          {COMMON_FAQ_ITEMS.map((item) => (
-            <details
-              key={item.question}
-              className="group rounded-2xl border border-surge-border bg-surge-surface/90 transition-colors hover:border-surge-borderStrong"
-            >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 text-base font-semibold text-surge-fg [&::-webkit-details-marker]:hidden">
-                <span>{item.question}</span>
-                <svg
-                  aria-hidden="true"
-                  className="h-4 w-4 shrink-0 text-surge-mutedStrong transition-transform duration-300 group-open:rotate-180"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={2}
-                  stroke="currentColor"
+        {/* Right accessible disclosure rows */}
+        <div className="space-y-3 lg:col-span-8">
+          {COMMON_FAQ_ITEMS.map((item, idx) => {
+            const isOpen = openIndex === idx;
+            const panelId = `faq-panel-${idx}`;
+            const buttonId = `faq-trigger-${idx}`;
+            return (
+              <div
+                key={item.question}
+                className="rounded-2xl border border-surge-border bg-surge-surface/95 transition-colors hover:border-surge-borderStrong"
+              >
+                <h3 className="m-0 text-base font-semibold">
+                  <button
+                    id={buttonId}
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => toggleItem(idx)}
+                    className="flex w-full items-center justify-between gap-4 rounded-2xl px-6 py-5 text-left text-base font-semibold text-surge-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg"
+                  >
+                    <span>{item.question}</span>
+                    <svg
+                      aria-hidden="true"
+                      className={`h-4 w-4 shrink-0 text-surge-mutedStrong ${
+                        staticMotion ? "" : "transition-transform duration-300"
+                      } ${isOpen ? "rotate-180" : ""}`}
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={2}
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M19.5 8.25l-7.5 7.5-7.5-7.5"
+                      />
+                    </svg>
+                  </button>
+                </h3>
+
+                {/* Smooth height transition without clipping; SSR content stays present */}
+                <div
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={buttonId}
+                  className={`grid ${
+                    staticMotion ? "" : "transition-[grid-template-rows] duration-300 ease-out"
+                  } ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M19.5 8.25l-7.5 7.5-7.5-7.5"
-                  />
-                </svg>
-              </summary>
-              <div className="border-t border-surge-border px-6 py-5 text-sm leading-relaxed text-surge-muted">
-                {item.answer}
+                  <div className="overflow-hidden">
+                    <div className="border-t border-surge-border px-6 py-5 text-sm leading-relaxed text-surge-muted">
+                      {item.answer}
+                    </div>
+                  </div>
+                </div>
               </div>
-            </details>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>

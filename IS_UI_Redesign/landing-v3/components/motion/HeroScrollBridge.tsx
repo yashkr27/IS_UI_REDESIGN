@@ -1,112 +1,103 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
-import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 import { DotField } from "@/components/motion/DotField";
 import { HeroSection } from "@/components/marketing/HeroSection";
+import { useLandingMotion } from "@/components/motion/LandingMotionProvider";
 
 interface HeroScrollBridgeProps {
-  /** The next section (ConsoleWalkthrough) revealed seamlessly out of the hero. */
+  /** The next section (ConsoleWalkthrough) rendered at full opacity 1 at all times. */
   nextSection: ReactNode;
 }
 
 /**
- * Continuous scroll choreography bridging the Hero into the Platform Walkthrough:
- * - No scroll-jacking or pinned traps; pure smooth scroll-linked transforms.
- * - The interactive dot field spans the hero and dissolves smoothly into the next section.
- * - As the visitor scrolls past the hero, copy lifts softly, Jobby scales down and glides
- *   slightly downward to guide the eye, floating cards peel subtly with parallax, and the
- *   walkthrough reveals cleanly in place.
+ * V4 Hero-to-Walkthrough bridge:
+ * - GUARANTEES `nextSection` (ConsoleWalkthrough) ALWAYS stays at `opacity: 1` and
+ *   `transform: none` so direct anchor links (`#how-it-works`), fast/slow/reverse scrolls,
+ *   SSR, and reduced motion are never dimmed or washed out.
+ * - Hero headline, body copy, and CTAs stay at full `opacity: 1` while visible.
+ * - Interactive `DotField` spans the hero and dissolves seamlessly across the bridge
+ *   into a custom SVG guide path that draws itself as the single WebGL Jobby travels
+ *   down from the Hero studio anchor to the Walkthrough guide anchor.
  */
 export function HeroScrollBridge({ nextSection }: HeroScrollBridgeProps) {
-  const heroTrackRef = useRef<HTMLDivElement>(null);
-  const walkthroughRef = useRef<HTMLDivElement>(null);
-  const reduceMotion = useReducedMotion();
+  const bridgeRef = useRef<HTMLDivElement>(null);
+  const { reduceMotion, motionPaused } = useLandingMotion();
+  const staticMotion = reduceMotion || motionPaused;
 
-  const { scrollYProgress: heroExitProgress } = useScroll({
-    target: heroTrackRef,
+  const { scrollYProgress } = useScroll({
+    target: bridgeRef,
     offset: ["start start", "end start"],
   });
 
-  const smoothHeroExit = useSpring(heroExitProgress, {
-    stiffness: 120,
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 110,
     damping: 26,
     mass: 0.3,
   });
 
-  const { scrollYProgress: walkthroughEnterProgress } = useScroll({
-    target: walkthroughRef,
-    offset: ["start 92%", "start 38%"],
-  });
-
-  const smoothWalkthroughEnter = useSpring(walkthroughEnterProgress, {
-    stiffness: 110,
-    damping: 24,
-    mass: 0.3,
-  });
-
-  // Hero exit choreography
-  const copyY = useTransform(smoothHeroExit, [0, 1], [0, -34]);
-  const copyOpacity = useTransform(smoothHeroExit, [0, 0.85], [1, 0.55]);
-
-  const mascotY = useTransform(smoothHeroExit, [0, 1], [0, 44]);
-  const mascotScale = useTransform(smoothHeroExit, [0, 1], [1, 0.88]);
-  const mascotOpacity = useTransform(smoothHeroExit, [0, 0.9], [1, 0.7]);
-
-  const cardAY = useTransform(smoothHeroExit, [0, 1], [0, -26]);
-  const cardBY = useTransform(smoothHeroExit, [0, 1], [0, -14]);
-  const cardCY = useTransform(smoothHeroExit, [0, 1], [0, -22]);
-  const cardOpacity = useTransform(smoothHeroExit, [0, 0.72], [1, 0.2]);
-
-  const cueOpacity = useTransform(smoothHeroExit, [0, 0.25], [1, 0]);
-  const dotY = useTransform(smoothHeroExit, [0, 1], [0, 26]);
-
-  // Next section reveal choreography
-  const nextY = useTransform(smoothWalkthroughEnter, [0, 1], [32, 0]);
-  const nextOpacity = useTransform(smoothWalkthroughEnter, [0, 1], [0.45, 1]);
-  const nextScale = useTransform(smoothWalkthroughEnter, [0, 1], [0.985, 1]);
+  // Only decorative peripheral artifacts peel gently as Hero exits
+  const cardAY = useTransform(smoothProgress, [0, 0.85], [0, -24]);
+  const cardBY = useTransform(smoothProgress, [0, 0.85], [0, -14]);
+  const cardCY = useTransform(smoothProgress, [0, 0.85], [0, -20]);
+  const cardOpacity = useTransform(smoothProgress, [0.15, 0.8], [1, 0.35]);
+  const cueOpacity = useTransform(smoothProgress, [0, 0.25], [1, 0]);
+  const guidePathLength = useTransform(smoothProgress, [0.05, 0.65], [0, 1]);
 
   return (
     <div className="relative overflow-x-clip">
-      {/* Shared interactive dotted canvas covering the Hero + bleeding softly into the Walkthrough */}
-      <div
-        ref={heroTrackRef}
-        data-dot-host
-        className="relative"
-      >
-        <motion.div
-          style={reduceMotion ? undefined : { y: dotY }}
-          className="pointer-events-none absolute inset-x-0 -bottom-28 top-0 z-0"
-        >
+      {/* Bounded Hero + Bridge zone sharing one interactive DotField */}
+      <div ref={bridgeRef} data-dot-host className="relative">
+        <div className="pointer-events-none absolute inset-x-0 -bottom-24 top-0 z-0">
           <DotField />
-        </motion.div>
+        </div>
 
         <HeroSection
-          copyY={copyY}
-          copyOpacity={copyOpacity}
-          mascotY={mascotY}
-          mascotScale={mascotScale}
-          mascotOpacity={mascotOpacity}
-          cardAY={cardAY}
-          cardBY={cardBY}
-          cardCY={cardCY}
-          cardOpacity={cardOpacity}
-          cueOpacity={cueOpacity}
+          cardAY={staticMotion ? undefined : cardAY}
+          cardBY={staticMotion ? undefined : cardBY}
+          cardCY={staticMotion ? undefined : cardCY}
+          cardOpacity={staticMotion ? undefined : cardOpacity}
+          cueOpacity={staticMotion ? undefined : cueOpacity}
         />
+
+        {/* Editorial SVG trajectory guide path connecting Hero studio -> Walkthrough anchor */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none relative z-10 mx-auto hidden h-20 w-full max-w-[1200px] px-gutter lg:block lg:px-gutter-lg"
+        >
+          <svg
+            viewBox="0 0 1120 84"
+            fill="none"
+            className="h-full w-full overflow-visible"
+            preserveAspectRatio="none"
+          >
+            {/* Subtle base dashed guide */}
+            <path
+              d="M 820 4 C 820 46, 200 28, 172 80"
+              stroke="rgba(10, 10, 10, 0.1)"
+              strokeWidth="1.5"
+              strokeDasharray="4 6"
+            />
+            {/* Scroll-drawn crisp editorial ink line */}
+            <motion.path
+              d="M 820 4 C 820 46, 200 28, 172 80"
+              stroke="rgba(10, 10, 10, 0.38)"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              pathLength={1}
+              style={staticMotion ? undefined : { pathLength: guidePathLength }}
+            />
+            <circle cx="820" cy="4" r="3" fill="rgba(10, 10, 10, 0.28)" />
+            <circle cx="172" cy="80" r="3.5" fill="rgba(10, 10, 10, 0.48)" />
+          </svg>
+        </div>
       </div>
 
-      {/* Walkthrough container rises seamlessly out of the fading dot lattice */}
-      <motion.div
-        ref={walkthroughRef}
-        style={
-          reduceMotion
-            ? undefined
-            : { y: nextY, opacity: nextOpacity, scale: nextScale }
-        }
-        className="relative z-10 mx-auto w-full max-w-[1200px] px-gutter pt-4 lg:px-gutter-lg"
-      >
+      {/* Walkthrough foreground — strictly full opacity 1, transform none */}
+      <div className="relative z-10 mx-auto w-full max-w-[1200px] px-gutter pt-4 lg:px-gutter-lg">
         {nextSection}
-      </motion.div>
+      </div>
     </div>
   );
 }

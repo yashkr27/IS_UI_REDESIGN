@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import * as React from "react";
 import { renderToString } from "react-dom/server";
@@ -31,20 +33,30 @@ vi.mock("next/image", async () => {
 
 import HomePage from "@/app/page";
 import { HeroSection } from "@/components/marketing/HeroSection";
-import { FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS, LIST_PRICE } from "@/lib/marketing/package-offer";
-import { FROM_PRICE } from "@/lib/marketing/packages";
+import { COMMON_FAQ_ITEMS } from "@/components/marketing/FaqSection";
+import { SURGE_POINTS, TRADITIONAL_POINTS } from "@/components/marketing/StrategicShift";
+import {
+  FREE_TRIAL_APPLICATIONS,
+  FREE_TRIAL_DAYS,
+  FREE_TRIAL_LINE,
+  LIST_PRICE,
+} from "@/lib/marketing/package-offer";
+import { FROM_PRICE, MARKETING_PACKAGES, PACKAGE_COMPARISON } from "@/lib/marketing/packages";
 
 function visibleText(html: string): string {
   return html
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<[^>]*>/g, " ")
-    .replace(/&amp;/g, "&");
+    .replace(/&amp;/g, "&")
+    .replace(/&#x27;/g, "'")
+    .replace(/&rsquo;/g, "’")
+    .replace(/&apos;/g, "'");
 }
 
 const BANNED_WORD =
   /pipeline|transmit|automat\w*|placement|auto-(?!renewal)|real[\s-]time|optimi[sz]\w*/i;
 
-describe("V3 Landing Page SSR & InterviewSurge claim discipline", () => {
+describe("V4 Landing Page SSR, Asset Gate & InterviewSurge claim discipline", () => {
   const heroHtml = renderToString(React.createElement(HeroSection));
   const homeHtml = renderToString(React.createElement(HomePage));
   const homeText = visibleText(homeHtml);
@@ -53,6 +65,16 @@ describe("V3 Landing Page SSR & InterviewSurge claim discipline", () => {
     expect(homeHtml).toContain("Stop applying.");
     expect(homeHtml).toContain("Start interviewing.");
     expect(homeHtml).toContain("/logo.png");
+    expect(homeHtml).toContain("/models/jobby-poster.png");
+  });
+
+  it("removes ProceduralJobbyModel from the active scene renderer", () => {
+    const canvasSrc = readFileSync(
+      path.resolve(__dirname, "../components/motion/JobbyCanvas.tsx"),
+      "utf8",
+    );
+    expect(canvasSrc).not.toContain("ProceduralJobbyModel");
+    expect(canvasSrc).not.toContain("transmission=");
   });
 
   it("preserves hero CTAs, trust badges, and drops forbidden claims/prices", () => {
@@ -82,7 +104,7 @@ describe("V3 Landing Page SSR & InterviewSurge claim discipline", () => {
     ).toBeNull();
   });
 
-  it("mounts all 8 interactive walkthrough stages", () => {
+  it("mounts all 8 interactive walkthrough stages and keeps disclaimer visible", () => {
     const probes = [
       "Define your dream career parameters",
       "Verified matches + recruiter contacts",
@@ -95,6 +117,36 @@ describe("V3 Landing Page SSR & InterviewSurge claim discipline", () => {
     ];
     for (const probe of probes) {
       expect(homeHtml).toContain(probe);
+    }
+    expect(homeText).toContain("Illustrative product preview");
+    expect(homeText).toContain("not a live feed");
+  });
+
+  it("preserves full content parity across comparison, pricing, trial, and all 10 FAQ items", () => {
+    for (const pt of TRADITIONAL_POINTS) {
+      expect(homeText).toContain(pt.detail);
+    }
+    for (const pt of SURGE_POINTS) {
+      expect(homeText).toContain(pt.detail);
+    }
+
+    for (const pkg of MARKETING_PACKAGES) {
+      expect(homeText).toContain(pkg.name);
+      expect(homeText).toContain(pkg.price);
+      expect(homeText).toContain(pkg.listPrice);
+    }
+
+    for (const section of PACKAGE_COMPARISON) {
+      expect(homeText).toContain(section.heading);
+      for (const row of section.rows) {
+        expect(homeText).toContain(row.feature);
+      }
+    }
+
+    expect(homeText).toContain(FREE_TRIAL_LINE);
+
+    for (const faq of COMMON_FAQ_ITEMS) {
+      expect(homeText).toContain(faq.question);
     }
   });
 });

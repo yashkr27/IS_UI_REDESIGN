@@ -22,7 +22,7 @@
     --shadow-md: 0 4px 12px -2px hsl(0 0% 0% / 0.06), 0 2px 4px -2px hsl(0 0% 0% / 0.04);
     --shadow-lg: 0 12px 24px -4px hsl(0 0% 0% / 0.08), 0 4px 8px -4px hsl(0 0% 0% / 0.04);
     --shadow-xl: 0 22px 36px -8px hsl(0 0% 0% / 0.09), 0 8px 14px -6px hsl(0 0% 0% / 0.04);
-    --shadow-glow: 0 0 36px hsl(40 80% 60% / 0.16);
+    --shadow-glow: 0 0 36px hsl(0 0% 0% / 0.08);
   }
 
   * {

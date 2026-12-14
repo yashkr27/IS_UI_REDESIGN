@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { computeDotForce, DOT_FIELD_CONFIG } from "@/lib/motion-math";
+import { useLandingMotion } from "@/components/motion/LandingMotionProvider";
 
 interface DotState {
   homeX: number;
@@ -17,16 +18,20 @@ interface DotFieldProps {
 }
 
 /**
- * Lightweight interactive canvas dot field.
+ * Interactive proximity dot field (24px spacing, 120px influence radius, max 8px repulsion).
  *
- * - Dots within 120px of the cursor gently push away (up to 8px), scale up to 1.2x,
- *   and subtly darken.
- * - On pointer leave, the loop keeps easing every displaced dot smoothly back to its
- *   resting position before stopping automatically (zero idle CPU).
- * - Touch devices and `prefers-reduced-motion: reduce` draw a crisp static lattice once.
+ * V4 lifecycle fixes:
+ * - Parks rAF automatically whenever stationary/settled (even while pointer stays inside the host)
+ *   and wakes instantaneously on the next pointer move.
+ * - Handles `pointerleave`, `pointercancel`, offscreen reentry, visibility restore, resize,
+ *   dynamic `prefers-reduced-motion`, and global `motionPaused` without freezing displaced dots.
+ * - Supports hybrid touch/mouse devices cleanly via `event.pointerType !== "touch"`.
  */
 export function DotField({ className = "" }: DotFieldProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { reduceMotion, motionPaused } = useLandingMotion();
+  const staticModeRef = useRef<boolean>(reduceMotion || motionPaused);
+  staticModeRef.current = reduceMotion || motionPaused;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -35,9 +40,7 @@ export function DotField({ className = "" }: DotFieldProps) {
     const context = canvas?.getContext("2d");
     if (!canvas || !sizeHost || !pointerHost || !context) return;
 
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const touchDevice = window.matchMedia("(hover: none), (pointer: coarse)").matches;
-    const staticOnly = reduceMotion || touchDevice;
+    const coarseOnlyMq = window.matchMedia("(hover: none) and (pointer: coarse)");
 
     const dots: DotState[] = [];
     const pointer = {
@@ -55,9 +58,14 @@ export function DotField({ className = "" }: DotFieldProps) {
     let disposed = false;
     let onScreen = true;
     let tabVisible = !document.hidden;
+    let hasDisplacement = false;
 
     const { spacing, baseRadius, baseOpacity, pointerLerp, dotLerp, settleEpsilon } =
       DOT_FIELD_CONFIG;
+
+    function isStaticOnly(): boolean {
+      return staticModeRef.current || coarseOnlyMq.matches;
+    }
 
     function clearFallbackBg() {
       if (canvas && canvas.style.backgroundImage !== "none") {
@@ -75,6 +83,16 @@ export function DotField({ className = "" }: DotFieldProps) {
     function stopLoop() {
       running = false;
       cancelPendingFrame();
+    }
+
+    function resetDotsToRest() {
+      for (const dot of dots) {
+        dot.offsetX = 0;
+        dot.offsetY = 0;
+        dot.scale = 1;
+        dot.opacity = baseOpacity;
+      }
+      hasDisplacement = false;
     }
 
     function drawStatic() {
@@ -96,19 +114,33 @@ export function DotField({ className = "" }: DotFieldProps) {
       }
       frameId = 0;
 
-      if (staticOnly || !onScreen || !tabVisible) {
+      if (isStaticOnly()) {
+        resetDotsToRest();
+        drawStatic();
+        running = false;
+        return;
+      }
+
+      if (!onScreen || !tabVisible) {
         running = false;
         return;
       }
 
       context.clearRect(0, 0, width, height);
 
+      let pointerMoving = false;
       if (pointer.active) {
-        pointer.x += (pointer.targetX - pointer.x) * pointerLerp;
-        pointer.y += (pointer.targetY - pointer.y) * pointerLerp;
+        const pdx = pointer.targetX - pointer.x;
+        const pdy = pointer.targetY - pointer.y;
+        pointer.x += pdx * pointerLerp;
+        pointer.y += pdy * pointerLerp;
+        if (Math.abs(pdx) > 0.2 || Math.abs(pdy) > 0.2) {
+          pointerMoving = true;
+        }
       }
 
-      let maxResidual = 0;
+      let maxDelta = 0;
+      let maxDisplacement = 0;
 
       for (const dot of dots) {
         let targetX = 0;
@@ -124,17 +156,22 @@ export function DotField({ className = "" }: DotFieldProps) {
           targetOpacity = result.opacity;
         }
 
-        dot.offsetX += (targetX - dot.offsetX) * dotLerp;
-        dot.offsetY += (targetY - dot.offsetY) * dotLerp;
-        dot.scale += (targetScale - dot.scale) * dotLerp;
-        dot.opacity += (targetOpacity - dot.opacity) * dotLerp;
+        const dxStep = (targetX - dot.offsetX) * dotLerp;
+        const dyStep = (targetY - dot.offsetY) * dotLerp;
+        const dsStep = (targetScale - dot.scale) * dotLerp;
+        const doStep = (targetOpacity - dot.opacity) * dotLerp;
 
-        const residual =
-          Math.abs(dot.offsetX) +
-          Math.abs(dot.offsetY) +
-          Math.abs(dot.scale - 1) * 10 +
-          Math.abs(dot.opacity - baseOpacity) * 10;
-        if (residual > maxResidual) maxResidual = residual;
+        dot.offsetX += dxStep;
+        dot.offsetY += dyStep;
+        dot.scale += dsStep;
+        dot.opacity += doStep;
+
+        const deltaMag =
+          Math.abs(dxStep) + Math.abs(dyStep) + Math.abs(dsStep) * 10 + Math.abs(doStep) * 10;
+        if (deltaMag > maxDelta) maxDelta = deltaMag;
+
+        const dispMag = Math.abs(dot.offsetX) + Math.abs(dot.offsetY);
+        if (dispMag > maxDisplacement) maxDisplacement = dispMag;
 
         const radius = baseRadius * dot.scale;
         context.beginPath();
@@ -144,24 +181,22 @@ export function DotField({ className = "" }: DotFieldProps) {
       }
 
       clearFallbackBg();
+      hasDisplacement = maxDisplacement > settleEpsilon;
 
-      if (pointer.active || maxResidual > settleEpsilon) {
+      // Park rAF as soon as pointer is stationary and dots converged to their target state
+      if (pointerMoving || maxDelta > settleEpsilon) {
         frameId = requestAnimationFrame(step);
       } else {
-        // Snap tiny sub-pixel remainder cleanly and park the rAF loop.
-        for (const dot of dots) {
-          dot.offsetX = 0;
-          dot.offsetY = 0;
-          dot.scale = 1;
-          dot.opacity = baseOpacity;
+        if (!pointer.active) {
+          resetDotsToRest();
+          drawStatic();
         }
-        drawStatic();
         running = false;
       }
     }
 
     function startLoop() {
-      if (disposed || staticOnly || !onScreen || !tabVisible) return;
+      if (disposed || isStaticOnly() || !onScreen || !tabVisible) return;
       if (running || frameId) return;
       running = true;
       frameId = requestAnimationFrame(step);
@@ -193,9 +228,10 @@ export function DotField({ className = "" }: DotFieldProps) {
           });
         }
       }
+      hasDisplacement = false;
 
       stopLoop();
-      if (!staticOnly && pointer.active && onScreen && tabVisible) {
+      if (!isStaticOnly() && pointer.active && onScreen && tabVisible) {
         startLoop();
       } else {
         drawStatic();
@@ -203,13 +239,12 @@ export function DotField({ className = "" }: DotFieldProps) {
     }
 
     function onPointerMove(event: PointerEvent) {
-      if (!canvas) return;
+      if (event.pointerType === "touch" || isStaticOnly() || !canvas) return;
       const bounds = canvas.getBoundingClientRect();
       const localX = event.clientX - bounds.left;
       const localY = event.clientY - bounds.top;
 
       if (!pointer.active) {
-        // Seed pointer at entry point so dots don't drag in from (-1000, -1000).
         pointer.x = localX;
         pointer.y = localY;
       }
@@ -221,42 +256,49 @@ export function DotField({ className = "" }: DotFieldProps) {
 
     function onPointerLeave() {
       pointer.active = false;
-      // Keep running so dots ease smoothly back to their home lattice, then auto-park.
-      startLoop();
+      if (hasDisplacement && !isStaticOnly()) {
+        startLoop();
+      }
     }
 
     function onVisibilityChange() {
       tabVisible = !document.hidden;
       if (!tabVisible) {
+        pointer.active = false;
         stopLoop();
-      } else if (pointer.active) {
+      } else if (hasDisplacement && !isStaticOnly() && onScreen) {
+        // Finish easing displaced dots cleanly back to rest on tab restore
         startLoop();
+      } else {
+        drawStatic();
       }
     }
 
     rebuildLattice();
 
     const resizeObserver =
-      typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(() => rebuildLattice())
-        : null;
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => rebuildLattice()) : null;
     resizeObserver?.observe(sizeHost);
     window.addEventListener("resize", rebuildLattice, { passive: true });
+    pointerHost.addEventListener("pointermove", onPointerMove, { passive: true });
+    pointerHost.addEventListener("pointerleave", onPointerLeave, { passive: true });
+    pointerHost.addEventListener("pointercancel", onPointerLeave, { passive: true });
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     let intersectionObserver: IntersectionObserver | null = null;
-    if (!staticOnly) {
-      pointerHost.addEventListener("pointermove", onPointerMove, { passive: true });
-      pointerHost.addEventListener("pointerleave", onPointerLeave, { passive: true });
-      document.addEventListener("visibilitychange", onVisibilityChange);
-
-      if ("IntersectionObserver" in window) {
-        intersectionObserver = new IntersectionObserver(([entry]) => {
-          onScreen = entry.isIntersecting;
-          if (!onScreen) stopLoop();
-          else if (pointer.active && tabVisible) startLoop();
-        });
-        intersectionObserver.observe(pointerHost);
-      }
+    if ("IntersectionObserver" in window) {
+      intersectionObserver = new IntersectionObserver(([entry]) => {
+        onScreen = entry.isIntersecting;
+        if (!onScreen) {
+          pointer.active = false;
+          stopLoop();
+        } else if (hasDisplacement && !isStaticOnly() && tabVisible) {
+          startLoop();
+        } else {
+          drawStatic();
+        }
+      });
+      intersectionObserver.observe(pointerHost);
     }
 
     return () => {
@@ -265,13 +307,12 @@ export function DotField({ className = "" }: DotFieldProps) {
       resizeObserver?.disconnect();
       intersectionObserver?.disconnect();
       window.removeEventListener("resize", rebuildLattice);
-      if (!staticOnly) {
-        pointerHost.removeEventListener("pointermove", onPointerMove);
-        pointerHost.removeEventListener("pointerleave", onPointerLeave);
-        document.removeEventListener("visibilitychange", onVisibilityChange);
-      }
+      pointerHost.removeEventListener("pointermove", onPointerMove);
+      pointerHost.removeEventListener("pointerleave", onPointerLeave);
+      pointerHost.removeEventListener("pointercancel", onPointerLeave);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, []);
+  }, [reduceMotion, motionPaused]);
 
   return (
     <canvas
