@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import {
+  computeAmbientLatticeWave,
   computeDotForce,
   computeRippleBoost,
   DOT_FIELD_CONFIG,
@@ -32,28 +33,24 @@ interface DotFieldProps {
 }
 
 /**
- * V5 Full-Viewport Elastic Gravity-Well Lattice:
- * - Renders a clean ~1cm (32px) monochrome dot lattice across the entire viewport.
- * - Hovering or dragging acts like a tangible gravity ball: nearby nodes visibly pull
- *   inward, swell upward (1.35px -> 4.0px+), darken crisply, and reveal delicate bending
- *   elastic lattice hairlines inside the gravity well.
- * - True spring-damper physics (`vx, vy`) creates a silky elastic wake while dragging,
- *   plus a subtle expanding ripple wave on drag release or open-canvas click.
- * - Smoothly settles back to exact resting values when the pointer leaves and parks rAF
- *   automatically when stationary/idle.
+ * V6 Full-Viewport Living Elastic Gravity-Well Lattice:
+ * - Active by default on load (only pauses when the user clicks "Pause motion").
+ * - Layer 1 (Ambient): a calm, continuous diagonal gravitational wave gently ripples
+ *   through the ~1 cm (32px) lattice so the background always feels unmistakably alive.
+ * - Layer 2 (Interactive Gravity Ball): hovering or dragging pulls surrounding lattice
+ *   dots sharply inward, lifts/swells them (1.45px -> 4.4px+), darkens them, and draws
+ *   bending elastic lattice hairlines across the well; drag release spawns an outward ripple.
  */
 export function DotField({ className = "" }: DotFieldProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { reduceMotion, motionPaused } = useLandingMotion();
-  const staticModeRef = useRef<boolean>(reduceMotion || motionPaused);
-  staticModeRef.current = reduceMotion || motionPaused;
+  const { motionPaused } = useLandingMotion();
+  const pausedRef = useRef<boolean>(motionPaused);
+  pausedRef.current = motionPaused;
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;
-
-    const coarseOnlyMq = window.matchMedia("(hover: none) and (pointer: coarse)");
 
     let nodes: LatticeNode[] = [];
     let cols = 0;
@@ -75,7 +72,8 @@ export function DotField({ className = "" }: DotFieldProps) {
     let running = false;
     let disposed = false;
     let tabVisible = !document.hidden;
-    let hasEnergy = false;
+    let lastFrameMs = 0;
+    let ambientTimeSec = 0;
 
     const {
       spacing,
@@ -87,12 +85,7 @@ export function DotField({ className = "" }: DotFieldProps) {
       dragMaxPull,
       springStiffness,
       springDamping,
-      settleEpsilon,
     } = DOT_FIELD_CONFIG;
-
-    function isStaticOnly(): boolean {
-      return staticModeRef.current || coarseOnlyMq.matches;
-    }
 
     function clearFallbackBg() {
       if (canvas && canvas.style.backgroundImage !== "none") {
@@ -109,6 +102,7 @@ export function DotField({ className = "" }: DotFieldProps) {
 
     function stopLoop() {
       running = false;
+      lastFrameMs = 0;
       cancelPendingFrame();
     }
 
@@ -123,13 +117,12 @@ export function DotField({ className = "" }: DotFieldProps) {
         n.energy = 0;
       }
       ripples.length = 0;
-      hasEnergy = false;
     }
 
     function drawStatic() {
       if (disposed || !context) return;
       context.clearRect(0, 0, width, height);
-      context.fillStyle = `rgba(20, 21, 20, ${baseOpacity})`;
+      context.fillStyle = `rgba(16, 17, 16, ${baseOpacity})`;
       for (const n of nodes) {
         context.beginPath();
         context.arc(n.homeX, n.homeY, baseRadius, 0, Math.PI * 2);
@@ -138,159 +131,157 @@ export function DotField({ className = "" }: DotFieldProps) {
       clearFallbackBg();
     }
 
-    function step() {
+    function step(now: number) {
       if (disposed || !context) {
         running = false;
         return;
       }
       frameId = 0;
 
-      if (isStaticOnly()) {
+      if (pausedRef.current) {
         resetNodesToRest();
         drawStatic();
         running = false;
+        lastFrameMs = 0;
         return;
       }
 
       if (!tabVisible) {
         running = false;
+        lastFrameMs = 0;
         return;
       }
 
+      const elapsedMs = lastFrameMs > 0 ? Math.min(200, Math.max(4, now - lastFrameMs)) : 16.67;
+      lastFrameMs = now;
+      ambientTimeSec += elapsedMs / 1000;
+
+      // Frame-rate-independent bounded substeps (identical crisp feel on 10fps–144Hz)
+      const dt60 = elapsedMs / 16.67;
+      const substeps = Math.max(1, Math.ceil(dt60));
+      const h = dt60 / substeps;
+      const pointerEase = 1 - Math.pow(0.74, h);
+      const isReturning = !pointer.active && ripples.length === 0;
+      const damp = Math.pow(isReturning ? 0.68 : springDamping, h);
+      const propEase = 1 - Math.pow(isReturning ? 0.7 : 0.78, h);
+      const rippleDecay = Math.pow(0.93, h);
+
       context.clearRect(0, 0, width, height);
-
-      let pointerMoving = false;
-      if (pointer.active) {
-        const pdx = pointer.targetX - pointer.x;
-        const pdy = pointer.targetY - pointer.y;
-        pointer.x += pdx * 0.24;
-        pointer.y += pdy * 0.24;
-        if (Math.abs(pdx) > 0.25 || Math.abs(pdy) > 0.25) {
-          pointerMoving = true;
-        }
-      }
-
-      // Advance expanding gravity ripples
-      for (let i = ripples.length - 1; i >= 0; i--) {
-        ripples[i].radius += 7.5;
-        ripples[i].strength *= 0.93;
-        if (ripples[i].strength < 0.02 || ripples[i].radius > 320) {
-          ripples.splice(i, 1);
-        }
-      }
 
       const activeRadius = pointer.dragging ? dragInfluenceRadius : influenceRadius;
       const activePull = pointer.dragging ? dragMaxPull : maxPull;
 
-      let maxMotion = 0;
-      let maxEnergy = 0;
-
-      // 1. Update spring-damper physics for every lattice node
-      for (const n of nodes) {
-        let targetX = 0;
-        let targetY = 0;
-        let targetScale = 1;
-        let targetOpacity: number = baseOpacity;
-        let targetEnergy = 0;
-
+      for (let s = 0; s < substeps; s++) {
         if (pointer.active) {
-          const res = computeDotForce(
-            n.homeX - pointer.x,
-            n.homeY - pointer.y,
-            activeRadius,
-            activePull,
-          );
-          targetX = res.targetX;
-          targetY = res.targetY;
-          targetScale = res.scale * (pointer.dragging ? 1.12 : 1);
-          targetOpacity = Math.min(0.68, res.opacity + (pointer.dragging ? 0.1 : 0));
-          targetEnergy = res.force;
+          pointer.x += (pointer.targetX - pointer.x) * pointerEase;
+          pointer.y += (pointer.targetY - pointer.y) * pointerEase;
         }
 
-        for (const r of ripples) {
-          const rip = computeRippleBoost(
-            n.homeX - r.x,
-            n.homeY - r.y,
-            r.radius,
-            r.strength,
-          );
-          if (rip.boost > 0) {
-            targetX += rip.ox;
-            targetY += rip.oy;
-            targetScale += rip.boost * 0.9;
-            targetOpacity = Math.min(0.65, targetOpacity + rip.boost * 0.25);
-            targetEnergy = Math.min(1, targetEnergy + rip.boost * 0.8);
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          ripples[i].radius += 8.0 * h;
+          ripples[i].strength *= rippleDecay;
+          if (ripples[i].strength < 0.02 || ripples[i].radius > 340) {
+            ripples.splice(i, 1);
           }
         }
 
-        // Elastic spring-damper integration
-        const ax = (targetX - n.offsetX) * springStiffness;
-        const ay = (targetY - n.offsetY) * springStiffness;
-        n.vx = (n.vx + ax) * springDamping;
-        n.vy = (n.vy + ay) * springDamping;
-        n.offsetX += n.vx;
-        n.offsetY += n.vy;
+        // Update spring-damper physics + living ambient wave for every lattice node
+        for (const n of nodes) {
+          const amb = computeAmbientLatticeWave(n.homeX, n.homeY, ambientTimeSec);
+          let targetX = amb.ox;
+          let targetY = amb.oy;
+          let targetScale = 1 + amb.scaleBoost;
+          let targetOpacity: number = baseOpacity + amb.opacityBoost;
+          let targetEnergy = amb.energy;
 
-        const dScale = (targetScale - n.scale) * 0.2;
-        const dOp = (targetOpacity - n.opacity) * 0.2;
-        const dEn = (targetEnergy - n.energy) * 0.2;
-        n.scale += dScale;
-        n.opacity += dOp;
-        n.energy += dEn;
+          if (pointer.active) {
+            const res = computeDotForce(
+              n.homeX - pointer.x,
+              n.homeY - pointer.y,
+              activeRadius,
+              activePull,
+            );
+            if (res.force > 0) {
+              targetX += res.targetX;
+              targetY += res.targetY;
+              targetScale = Math.max(targetScale, res.scale * (pointer.dragging ? 1.14 : 1));
+              targetOpacity = Math.min(
+                0.76,
+                Math.max(targetOpacity, res.opacity + (pointer.dragging ? 0.12 : 0)),
+              );
+              targetEnergy = Math.min(1, Math.max(targetEnergy, res.force));
+            }
+          }
 
-        const motionMag =
-          Math.abs(n.vx) +
-          Math.abs(n.vy) +
-          Math.abs(targetX - n.offsetX) +
-          Math.abs(targetY - n.offsetY) +
-          Math.abs(dScale) * 8;
-        if (motionMag > maxMotion) maxMotion = motionMag;
+          for (const r of ripples) {
+            const rip = computeRippleBoost(
+              n.homeX - r.x,
+              n.homeY - r.y,
+              r.radius,
+              r.strength,
+            );
+            if (rip.boost > 0) {
+              targetX += rip.ox;
+              targetY += rip.oy;
+              targetScale += rip.boost * 0.95;
+              targetOpacity = Math.min(0.72, targetOpacity + rip.boost * 0.28);
+              targetEnergy = Math.min(1, targetEnergy + rip.boost * 0.85);
+            }
+          }
 
-        const nodeEnergy =
-          Math.abs(n.offsetX) + Math.abs(n.offsetY) + Math.abs(n.scale - 1) * 5 + n.energy * 5;
-        if (nodeEnergy > maxEnergy) maxEnergy = nodeEnergy;
+          const ax = (targetX - n.offsetX) * springStiffness * h;
+          const ay = (targetY - n.offsetY) * springStiffness * h;
+          n.vx = (n.vx + ax) * damp;
+          n.vy = (n.vy + ay) * damp;
+          n.offsetX += n.vx * h;
+          n.offsetY += n.vy * h;
+
+          n.scale += (targetScale - n.scale) * propEase;
+          n.opacity += (targetOpacity - n.opacity) * propEase;
+          n.energy += (targetEnergy - n.energy) * propEase;
+        }
       }
 
-      // 2. Draw delicate bending elastic lattice links inside active gravity well
+      // Draw delicate bending elastic lattice links inside active gravity well & ambient crests
       context.lineWidth = 1;
       for (let r = 0; r < rows; r++) {
         const rowStart = r * cols;
         for (let c = 0; c < cols; c++) {
           const a = nodes[rowStart + c];
-          if (a.energy < 0.04) continue;
+          if (a.energy < 0.12) continue;
 
           const ax = a.homeX + a.offsetX;
           const ay = a.homeY + a.offsetY;
 
-          // Horizontal neighbor link
           if (c + 1 < cols) {
             const b = nodes[rowStart + c + 1];
             const linkEnergy = Math.max(a.energy, b.energy);
-            if (linkEnergy > 0.06) {
+            if (linkEnergy > 0.14) {
+              const alpha = Math.min(0.24, (linkEnergy - 0.1) * 0.24);
               context.beginPath();
               context.moveTo(ax, ay);
               context.lineTo(b.homeX + b.offsetX, b.homeY + b.offsetY);
-              context.strokeStyle = `rgba(10, 10, 10, ${(linkEnergy * 0.17).toFixed(3)})`;
+              context.strokeStyle = `rgba(10, 10, 10, ${alpha.toFixed(3)})`;
               context.stroke();
             }
           }
 
-          // Vertical neighbor link
           if (r + 1 < rows) {
             const d = nodes[rowStart + cols + c];
             const linkEnergy = Math.max(a.energy, d.energy);
-            if (linkEnergy > 0.06) {
+            if (linkEnergy > 0.14) {
+              const alpha = Math.min(0.24, (linkEnergy - 0.1) * 0.24);
               context.beginPath();
               context.moveTo(ax, ay);
               context.lineTo(d.homeX + d.offsetX, d.homeY + d.offsetY);
-              context.strokeStyle = `rgba(10, 10, 10, ${(linkEnergy * 0.17).toFixed(3)})`;
+              context.strokeStyle = `rgba(10, 10, 10, ${alpha.toFixed(3)})`;
               context.stroke();
             }
           }
         }
       }
 
-      // 3. Draw elevated lattice dots
+      // Draw elevated lattice dots
       for (const n of nodes) {
         const radius = baseRadius * n.scale;
         context.beginPath();
@@ -300,23 +291,16 @@ export function DotField({ className = "" }: DotFieldProps) {
       }
 
       clearFallbackBg();
-      hasEnergy = maxEnergy > settleEpsilon || ripples.length > 0;
 
-      if (pointerMoving || ripples.length > 0 || maxMotion > settleEpsilon) {
-        frameId = requestAnimationFrame(step);
-      } else {
-        if (!pointer.active) {
-          resetNodesToRest();
-          drawStatic();
-        }
-        running = false;
-      }
+      // Continuous living ambient lattice loop while unpaused and tab visible
+      frameId = requestAnimationFrame(step);
     }
 
     function startLoop() {
-      if (disposed || isStaticOnly() || !tabVisible) return;
+      if (disposed || pausedRef.current || !tabVisible) return;
       if (running || frameId) return;
       running = true;
+      lastFrameMs = 0;
       frameId = requestAnimationFrame(step);
     }
 
@@ -353,10 +337,9 @@ export function DotField({ className = "" }: DotFieldProps) {
           });
         }
       }
-      hasEnergy = false;
 
       stopLoop();
-      if (!isStaticOnly() && pointer.active && tabVisible) {
+      if (!pausedRef.current && tabVisible) {
         startLoop();
       } else {
         drawStatic();
@@ -364,7 +347,7 @@ export function DotField({ className = "" }: DotFieldProps) {
     }
 
     function onPointerMove(event: PointerEvent) {
-      if (event.pointerType === "touch" || isStaticOnly()) return;
+      if (event.pointerType === "touch" || pausedRef.current) return;
       const localX = event.clientX;
       const localY = event.clientY;
 
@@ -379,7 +362,7 @@ export function DotField({ className = "" }: DotFieldProps) {
     }
 
     function onPointerDown(event: PointerEvent) {
-      if (event.pointerType === "touch" || isStaticOnly()) return;
+      if (event.pointerType === "touch" || pausedRef.current) return;
       const target = event.target as HTMLElement | null;
       if (target && target.closest("input, select, textarea")) return;
       pointer.dragging = true;
@@ -390,14 +373,14 @@ export function DotField({ className = "" }: DotFieldProps) {
     }
 
     function onPointerUp(event: PointerEvent) {
-      if (event.pointerType === "touch" || isStaticOnly()) return;
+      if (event.pointerType === "touch" || pausedRef.current) return;
       if (pointer.dragging) {
         pointer.dragging = false;
         ripples.push({
           x: event.clientX,
           y: event.clientY,
           radius: 14,
-          strength: 0.9,
+          strength: 0.95,
         });
         if (ripples.length > 3) ripples.shift();
         startLoop();
@@ -407,9 +390,6 @@ export function DotField({ className = "" }: DotFieldProps) {
     function onPointerLeave() {
       pointer.active = false;
       pointer.dragging = false;
-      if (hasEnergy && !isStaticOnly()) {
-        startLoop();
-      }
     }
 
     function onVisibilityChange() {
@@ -418,7 +398,7 @@ export function DotField({ className = "" }: DotFieldProps) {
         pointer.active = false;
         pointer.dragging = false;
         stopLoop();
-      } else if (hasEnergy && !isStaticOnly()) {
+      } else if (!pausedRef.current) {
         startLoop();
       } else {
         drawStatic();
@@ -446,7 +426,7 @@ export function DotField({ className = "" }: DotFieldProps) {
       window.removeEventListener("blur", onPointerLeave);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [reduceMotion, motionPaused]);
+  }, [motionPaused]);
 
   return (
     <canvas
@@ -455,7 +435,7 @@ export function DotField({ className = "" }: DotFieldProps) {
       data-gravity-lattice="true"
       className={`dot-field-mask pointer-events-none fixed inset-0 z-0 h-full w-full ${className}`}
       style={{
-        backgroundImage: `radial-gradient(circle, rgba(20, 21, 20, ${DOT_FIELD_CONFIG.baseOpacity}) ${DOT_FIELD_CONFIG.baseRadius}px, transparent ${DOT_FIELD_CONFIG.baseRadius + 0.08}px)`,
+        backgroundImage: `radial-gradient(circle, rgba(16, 17, 16, ${DOT_FIELD_CONFIG.baseOpacity}) ${DOT_FIELD_CONFIG.baseRadius}px, transparent ${DOT_FIELD_CONFIG.baseRadius + 0.08}px)`,
         backgroundSize: `${DOT_FIELD_CONFIG.spacing}px ${DOT_FIELD_CONFIG.spacing}px`,
       }}
     />

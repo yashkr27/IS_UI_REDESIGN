@@ -10,12 +10,10 @@ import React, {
   useState,
   type ReactNode,
 } from "react";
-import type {
-  JobbyReactionSignal,
-  JobbySpinState,
-} from "@/components/motion/JobbyModel";
+import type { JobbyReactionSignal } from "@/components/motion/JobbyModel";
 import { JobbyPosterFallback, PersistentJobbyOverlay } from "@/components/motion/JobbyScene";
 import { DotField } from "@/components/motion/DotField";
+import { TourChapterRail } from "@/components/motion/TourChapterRail";
 
 export type JobbyAnchorId =
   | "hero"
@@ -36,13 +34,15 @@ interface LandingMotionContextValue {
   activeSection: NavSectionId;
   activeWalkthroughStage: number;
   setActiveWalkthroughStage: (stage: number) => void;
+  heroSpotlightIndex: number;
+  setHeroSpotlightIndex: (idx: number) => void;
+  /** True only when the visitor explicitly pauses ambient motion via the always-visible toggle. */
   reduceMotion: boolean;
   motionPaused: boolean;
   toggleMotionPaused: () => void;
   syncEpochMs: number;
   pointerRef: React.MutableRefObject<{ x: number; y: number; hovered: boolean }>;
   reactionRef: React.MutableRefObject<JobbyReactionSignal>;
-  userSpinRef: React.MutableRefObject<JobbySpinState>;
   triggerReaction: (type: JobbyReactionSignal["type"], tiltDir?: number) => void;
   webglFailed: boolean;
   setWebglFailed: (failed: boolean) => void;
@@ -60,13 +60,14 @@ const DEFAULT_CONTEXT: LandingMotionContextValue = {
   activeSection: "home",
   activeWalkthroughStage: 1,
   setActiveWalkthroughStage: () => undefined,
+  heroSpotlightIndex: 0,
+  setHeroSpotlightIndex: () => undefined,
   reduceMotion: false,
   motionPaused: false,
   toggleMotionPaused: () => undefined,
   syncEpochMs: 0,
   pointerRef: { current: { x: 0, y: 0, hovered: false } },
   reactionRef: { current: { type: "none", triggeredAtMs: 0 } },
-  userSpinRef: { current: { angle: 0, velocity: 0, dragging: false, lastInteractionMs: 0 } },
   triggerReaction: () => undefined,
   webglFailed: false,
   setWebglFailed: () => undefined,
@@ -95,7 +96,7 @@ export function JobbyAnchorSlot({
   showMobileBadge?: boolean;
   ariaLabel?: string;
 }) {
-  const { registerAnchor, webglFailed, triggerReaction } = useLandingMotion();
+  const { registerAnchor, webglFailed } = useLandingMotion();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -109,8 +110,7 @@ export function JobbyAnchorSlot({
     <div
       ref={ref}
       data-jobby-anchor={id}
-      onClick={() => triggerReaction("spin-hop")}
-      className={`relative flex cursor-pointer items-center justify-center ${className}`}
+      className={`relative flex items-center justify-center ${className}`}
     >
       {showMobileBadge ? (
         <div
@@ -129,16 +129,16 @@ export function JobbyAnchorSlot({
   );
 }
 
+/**
+ * V6 Living Guided Tour Motion Provider:
+ * - Animations are ACTIVE BY DEFAULT across every desktop & mobile session (never silently
+ *   killed by OS shell animation settings), paired with an always-visible one-click
+ *   "Pause motion" / "Resume motion" control in the bottom-right corner.
+ */
 export function LandingMotionProvider({ children }: { children: ReactNode }) {
   const anchorsRef = useRef<Map<JobbyAnchorId, HTMLElement>>(new Map());
   const pointerRef = useRef({ x: 0, y: 0, hovered: false });
   const reactionRef = useRef<JobbyReactionSignal>({ type: "none", triggeredAtMs: 0 });
-  const userSpinRef = useRef<JobbySpinState>({
-    angle: 0,
-    velocity: 0,
-    dragging: false,
-    lastInteractionMs: 0,
-  });
 
   const [syncEpochMs] = useState<number>(() =>
     typeof performance !== "undefined" ? performance.now() : 0,
@@ -146,18 +146,10 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
   const [activeAnchorId, setActiveAnchorId] = useState<JobbyAnchorId>("hero");
   const [activeSection, setActiveSection] = useState<NavSectionId>("home");
   const [activeWalkthroughStage, setActiveWalkthroughStage] = useState<number>(1);
-  const [reduceMotion, setReduceMotion] = useState<boolean>(false);
+  const [heroSpotlightIndex, setHeroSpotlightIndex] = useState<number>(0);
   const [motionPaused, setMotionPaused] = useState<boolean>(false);
   const [webglFailed, setWebglFailed] = useState<boolean>(false);
   const [jobbyLoaded, setJobbyLoaded] = useState<boolean>(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduceMotion(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
 
   useEffect(() => {
     const ids: Array<{ id: string; nav: NavSectionId }> = [
@@ -195,14 +187,14 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
 
   const triggerReaction = useCallback(
     (type: JobbyReactionSignal["type"], tiltDir?: number) => {
-      if (reduceMotion || motionPaused) return;
+      if (motionPaused) return;
       reactionRef.current = {
         type,
         triggeredAtMs: typeof performance !== "undefined" ? performance.now() : Date.now(),
         tiltDir,
       };
     },
-    [reduceMotion, motionPaused],
+    [motionPaused],
   );
 
   const toggleMotionPaused = useCallback(() => {
@@ -218,13 +210,14 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
       activeSection,
       activeWalkthroughStage,
       setActiveWalkthroughStage,
-      reduceMotion,
+      heroSpotlightIndex,
+      setHeroSpotlightIndex,
+      reduceMotion: motionPaused,
       motionPaused,
       toggleMotionPaused,
       syncEpochMs,
       pointerRef,
       reactionRef,
-      userSpinRef,
       triggerReaction,
       webglFailed,
       setWebglFailed,
@@ -236,7 +229,7 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
       activeAnchorId,
       activeSection,
       activeWalkthroughStage,
-      reduceMotion,
+      heroSpotlightIndex,
       motionPaused,
       toggleMotionPaused,
       syncEpochMs,
@@ -248,15 +241,19 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
 
   return (
     <LandingMotionContext.Provider value={value}>
-      {/* Full-viewport interactive elastic gravity-well lattice behind the entire page */}
-      <DotField />
+      <div data-motion-paused={motionPaused ? "true" : "false"}>
+        {/* Full-viewport living ambient + gravity-well dot lattice */}
+        <DotField />
 
-      <div className="relative z-10">{children}</div>
+        <div className="relative z-10">{children}</div>
 
-      {/* Single persistent desktop 3D Jobby flying smoothly across all 7 sections */}
-      <PersistentJobbyOverlay />
+        {/* Single persistent desktop 3D Jobby grounded strictly inside each active tour section */}
+        <PersistentJobbyOverlay />
 
-      {!reduceMotion ? (
+        {/* Subtle 7-stop guided tour rail (xl+ desktop) */}
+        <TourChapterRail />
+
+        {/* Always-visible one-click pause/resume motion control */}
         <div className="fixed bottom-4 right-4 z-40">
           <button
             type="button"
@@ -268,13 +265,13 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
             <span
               aria-hidden="true"
               className={`h-2 w-2 rounded-full ${
-                motionPaused ? "bg-surge-muted" : "bg-surge-fg"
+                motionPaused ? "bg-surge-muted" : "bg-emerald-600"
               }`}
             />
             {motionPaused ? "Resume motion" : "Pause motion"}
           </button>
         </div>
-      ) : null}
+      </div>
     </LandingMotionContext.Provider>
   );
 }

@@ -110,16 +110,16 @@ export function HeroSection({
         </div>
       </div>
 
-      {/* Continuity cue guiding into the Guided Product Showcase */}
+      {/* Clean typographic continuity cue (no pill clutter) */}
       <motion.div
         style={reduceMotion || motionPaused ? undefined : { opacity: cueOpacity }}
         className="mt-6 flex justify-center lg:mt-8"
       >
         <a
           href="#how-it-works"
-          className="group inline-flex items-center gap-2 rounded-full border border-surge-border bg-surge-surface/90 px-4 py-1.5 text-label-caps font-semibold uppercase tracking-widest text-surge-muted shadow-soft transition-colors hover:border-surge-borderStrong hover:text-surge-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg"
+          className="group inline-flex items-center gap-1.5 py-1 text-xs font-medium tracking-wide text-surge-muted transition-colors hover:text-surge-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg"
         >
-          See how it works
+          Follow the tour below
           <Icon
             name="arrow-down"
             className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-y-0.5"

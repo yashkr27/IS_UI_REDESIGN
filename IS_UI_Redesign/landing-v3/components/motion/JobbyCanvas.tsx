@@ -7,7 +7,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import {
   JobbyModel,
   type JobbyReactionSignal,
-  type JobbySpinState,
+  type JobbySectionRole,
 } from "@/components/motion/JobbyModel";
 import type { WorldPose } from "@/lib/motion-math";
 
@@ -19,8 +19,10 @@ export interface JobbyCanvasProps {
   isVisible: boolean;
   pointerRef: React.MutableRefObject<{ x: number; y: number; hovered: boolean }>;
   worldPoseRef?: React.MutableRefObject<WorldPose>;
+  anchorsRef?: React.MutableRefObject<Map<JobbySectionRole, HTMLElement>>;
+  activeAnchorRef?: React.MutableRefObject<JobbySectionRole | null>;
+  heroSpotlightRef?: React.MutableRefObject<number>;
   reactionRef?: React.MutableRefObject<JobbyReactionSignal>;
-  userSpinRef?: React.MutableRefObject<JobbySpinState>;
   cameraZ?: number;
   fov?: number;
   staticYaw?: number;
@@ -81,6 +83,24 @@ function NeutralStudioEnvironment() {
   return null;
 }
 
+function ScrollInvalidator({ active }: { active: boolean }) {
+  const { invalidate } = useThree();
+
+  useEffect(() => {
+    if (!active) return;
+    const onScroll = () => invalidate();
+    invalidate();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [active, invalidate]);
+
+  return null;
+}
+
 function ContextLossHandler({ onLost }: { onLost: () => void }) {
   const { gl } = useThree();
 
@@ -127,8 +147,10 @@ export default function JobbyCanvas({
   isVisible,
   pointerRef,
   worldPoseRef,
+  anchorsRef,
+  activeAnchorRef,
+  heroSpotlightRef,
   reactionRef,
-  userSpinRef,
   cameraZ = 6.0,
   fov = 34,
   staticYaw = 0,
@@ -186,6 +208,7 @@ export default function JobbyCanvas({
         aria-label="Jobby, the InterviewSurge 3D mascot"
       >
         <ContextLossHandler onLost={handleFatal} />
+        <ScrollInvalidator active={!shouldRunLoop && isVisible} />
         <NeutralStudioEnvironment />
 
         {/* Neutral editorial studio lighting — zero amber tint */}
@@ -202,8 +225,12 @@ export default function JobbyCanvas({
               isMobile={isMobile}
               pointerRef={pointerRef}
               worldPoseRef={worldPoseRef}
+              anchorsRef={anchorsRef}
+              activeAnchorRef={activeAnchorRef}
+              heroSpotlightRef={heroSpotlightRef}
+              cameraZ={cameraZ}
+              fov={fov}
               reactionRef={reactionRef}
-              userSpinRef={userSpinRef}
               staticYaw={staticYaw}
               onLoaded={onLoaded}
             />

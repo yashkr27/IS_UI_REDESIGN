@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/marketing/Icon";
-import { JobbyIdeaBubble } from "@/components/motion/JobbyIdeaBubble";
+import { JobbyTourSpeech } from "@/components/motion/JobbyTourSpeech";
 import {
   JobbyAnchorSlot,
   useLandingMotion,
@@ -23,17 +23,17 @@ import {
   TailoredCvStage,
 } from "@/components/marketing/walkthrough/StageViews";
 
-const AUTOPLAY_MS = 4500;
+const AUTOPLAY_MS = 4200;
 
-const STAGE_IDEAS: Record<number, string> = {
-  1: "Lock in your titles, level, and pay rules.",
-  2: "Matched roles plus the decision-maker to contact.",
-  3: "Deep alignment check against each role.",
-  4: "Your real experience, tailored for the job.",
-  5: "Human-checked before anything goes out.",
-  6: "Approve once — our team submits for you!",
-  7: "Track every application in one private view.",
-  8: "Spend your energy on interviews, not forms.",
+const STAGE_NARRATION: Record<number, string> = {
+  1: "Step 1 of 8 — Lock in your target titles, level, and pay rules.",
+  2: "Step 2 of 8 — Matched roles surfaced alongside the decision-maker.",
+  3: "Step 3 of 8 — Deep alignment check against every role requirement.",
+  4: "Step 4 of 8 — Your real experience, tailored for that specific job.",
+  5: "Step 5 of 8 — Human-checked dossier waiting for your approval.",
+  6: "Step 6 of 8 — Approve once and our team handles the entire submission.",
+  7: "Step 7 of 8 — Track every application cleanly in one private view.",
+  8: "Step 8 of 8 — Spend your energy preparing for interviews, not forms.",
 };
 
 /**
@@ -73,6 +73,21 @@ export function ConsoleWalkthrough() {
 
   const staticMotion = reduceMotion || motionPaused;
 
+  const fireStageReaction = useCallback(
+    (next: number) => {
+      if (next === 6 || next === 8) {
+        triggerReaction("spin-hop");
+      } else if (next === 3) {
+        triggerReaction("shine");
+      } else if (next === 4 || next === 5) {
+        triggerReaction("nod");
+      } else {
+        triggerReaction("hop");
+      }
+    },
+    [triggerReaction],
+  );
+
   const commitStage = useCallback(
     (next: number, manual: boolean) => {
       setStageState(next);
@@ -84,17 +99,9 @@ export function ConsoleWalkthrough() {
       if (manual) {
         setUserPaused(true);
       }
-      if (next === 6 || next === 8) {
-        triggerReaction("spin-hop");
-      } else if (next === 3) {
-        triggerReaction("shine");
-      } else if (next === 4 || next === 5) {
-        triggerReaction("nod");
-      } else {
-        triggerReaction("hop");
-      }
+      fireStageReaction(next);
     },
-    [setActiveWalkthroughStage, triggerReaction],
+    [setActiveWalkthroughStage, fireStageReaction],
   );
 
   // IntersectionObserver visibility gate (threshold 0.35)
@@ -143,6 +150,7 @@ export function ConsoleWalkthrough() {
           setStageState((curr) => {
             const next = (curr % 8) + 1;
             setActiveWalkthroughStage(next);
+            fireStageReaction(next);
             return next;
           });
         }
@@ -162,7 +170,7 @@ export function ConsoleWalkthrough() {
       lastTickRef.current = null;
       if (frameId) cancelAnimationFrame(frameId);
     };
-  }, [staticMotion, userPaused, setActiveWalkthroughStage]);
+  }, [staticMotion, userPaused, setActiveWalkthroughStage, fireStageReaction]);
 
   // Center active pill inside mobile rail without scrolling the page
   useEffect(() => {
@@ -301,11 +309,11 @@ export function ConsoleWalkthrough() {
             <h2 className="font-serif text-2xl font-normal tracking-tight text-surge-fg sm:text-headline-md">
               {title}
             </h2>
-            <div className="mt-2">
-              <JobbyIdeaBubble
+            <div className="mt-1.5">
+              <JobbyTourSpeech
                 anchor="walkthrough"
-                tag={`Step ${stage}/8`}
-                text={STAGE_IDEAS[stage] ?? STAGE_IDEAS[1]}
+                align="left"
+                text={STAGE_NARRATION[stage] ?? STAGE_NARRATION[1]}
               />
             </div>
           </div>
@@ -345,12 +353,12 @@ export function ConsoleWalkthrough() {
         className="grid grid-cols-1 gap-5 lg:grid-cols-12"
       >
         {/* Mobile/Tablet horizontal step rail + Desktop vertical step rail */}
-        <div className="lg:col-span-3">
+        <div className="min-w-0 lg:col-span-3">
           <div
             ref={mobileRailRef}
             role="tablist"
             aria-label="Walkthrough stages"
-            className="no-scrollbar flex flex-row gap-1.5 overflow-x-auto rounded-2xl border border-surge-border bg-surge-surface p-2 shadow-soft lg:flex-col lg:overflow-visible"
+            className="no-scrollbar flex flex-row gap-1.5 overflow-x-auto rounded-2xl border border-surge-border bg-white/92 p-2 shadow-soft backdrop-blur-[2px] lg:flex-col lg:overflow-visible"
           >
             {STAGES.map((item) => {
               const active = item.n === stage;
@@ -393,7 +401,7 @@ export function ConsoleWalkthrough() {
         </div>
 
         {/* Central Stage Showcase Surface */}
-        <div className="rounded-2xl border border-surge-border bg-surge-surface p-5 shadow-medium sm:p-7 lg:col-span-9 lg:min-h-[470px]">
+        <div className="min-w-0 rounded-2xl border border-surge-border bg-white/92 p-5 shadow-medium backdrop-blur-[2px] sm:p-7 lg:col-span-9 lg:min-h-[470px]">
           {STAGES.map(({ n }) => {
             const active = n === stage;
             return (

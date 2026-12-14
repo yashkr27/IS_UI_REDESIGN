@@ -94,6 +94,15 @@ describe("V4 Landing Page SSR, Asset Gate & InterviewSurge claim discipline", ()
     expect(heroHtml).not.toContain("ATS");
     expect(heroHtml).not.toContain("Start free");
     expect(heroHtml).not.toContain(">live<");
+    expect(heroHtml).not.toContain("Drag to rotate");
+    expect(heroHtml).not.toContain("click to hop");
+  });
+
+  it("includes V6 guided-tour elements: falling trial papers, Ask Jobby Anything FAQ, and collapsed pricing matrix", () => {
+    expect(homeHtml).toContain('data-falling-papers="true"');
+    expect(homeHtml).toContain("Ask Jobby anything");
+    expect(homeHtml).toContain("faq-ask-jobby-input");
+    expect(homeHtml).toContain("Compare all 14 features");
   });
 
   it("contains zero banned machinery words across all visible landing copy", () => {

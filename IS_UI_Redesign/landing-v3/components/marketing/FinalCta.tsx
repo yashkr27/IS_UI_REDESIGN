@@ -10,16 +10,16 @@ import {
 } from "@/lib/marketing/package-offer";
 import { FROM_PRICE } from "@/lib/marketing/packages";
 import { Icon } from "@/components/marketing/Icon";
-import { JobbyIdeaBubble } from "@/components/motion/JobbyIdeaBubble";
+import { JobbyTourSpeech } from "@/components/motion/JobbyTourSpeech";
 import {
   JobbyAnchorSlot,
   useLandingMotion,
 } from "@/components/motion/LandingMotionProvider";
 
 /**
- * V4 Final CTA:
- * - Resolves the story calmly with Jobby's final anchor and an organized dossier emblem.
- * - One gentle final shine/settle when approached; never competes with CTA buttons.
+ * V6 Clean Tour Finale CTA:
+ * - Resolves Jobby's tour cleanly with generous breathing room above the eyebrow and
+ *   zero boxed pill clutter.
  */
 export function FinalCta() {
   const { triggerReaction } = useLandingMotion();
@@ -37,7 +37,7 @@ export function FinalCta() {
       className="relative flex w-full flex-col items-center py-space-2xl text-center"
     >
       {/* Generous dedicated stage above eyebrow so Jobby never touches text */}
-      <div className="mb-8 flex flex-col items-center gap-3">
+      <div className="mb-8 flex flex-col items-center gap-2.5">
         <div
           aria-hidden="true"
           className="h-8 w-px border-l border-dashed border-surge-borderStrong"
@@ -45,13 +45,12 @@ export function FinalCta() {
         <JobbyAnchorSlot
           id="final-cta"
           showMobileBadge={true}
-          ariaLabel="Jobby resting above the final call to action"
-          className="h-32 w-32 lg:h-40 lg:w-40"
+          ariaLabel="Jobby wrapping up the tour above the final call to action"
+          className="h-32 w-32 lg:h-36 lg:w-36"
         />
-        <JobbyIdeaBubble
+        <JobbyTourSpeech
           anchor="final-cta"
-          tag="Ready"
-          text="Ready when you are — let's get you interviewing!"
+          text="Ready when you are — let's get you interviewing."
         />
       </div>
 

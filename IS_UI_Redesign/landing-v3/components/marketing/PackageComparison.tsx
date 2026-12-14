@@ -74,7 +74,7 @@ export function PackageComparison({
   highlightedKey?: PackageKey;
 }) {
   return (
-    <div className="w-full max-w-full overflow-hidden rounded-2xl border border-surge-border bg-surge-surface shadow-soft lg:overflow-clip">
+    <div className="relative w-full max-w-full overflow-hidden rounded-2xl border border-surge-border bg-surge-surface shadow-soft lg:overflow-clip">
       {/* Desktop: What it is header row aligned to 40/20/20/20 */}
       <div
         data-testid="package-identities"
@@ -97,7 +97,7 @@ export function PackageComparison({
 
       {/* Scrollable wrapper on < lg; overflow-visible on lg so sticky thead binds to viewport */}
       <div
-        className="w-full max-w-full overflow-x-auto lg:overflow-visible"
+        className="relative w-full max-w-full overflow-x-auto lg:overflow-visible"
         role="region"
         aria-label="Full package feature comparison"
       >

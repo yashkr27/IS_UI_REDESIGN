@@ -59,10 +59,123 @@
   .dot-field-mask {
     opacity: 1;
   }
+
+  .signal-flow-in {
+    stroke-dasharray: 20 130;
+    animation: signalFlowDash 1.9s linear infinite;
+  }
+
+  .signal-flow-out {
+    stroke-dasharray: 22 128;
+    animation: signalFlowDash 1.7s linear infinite;
+  }
+
+  .signal-flow-fast {
+    stroke-dasharray: 28 96;
+    animation: signalFlowDash 1.05s linear infinite;
+  }
+
+  .signal-flow-stutter {
+    stroke-dasharray: 8 28;
+    animation: signalFlowStutter 2.6s ease-in-out infinite;
+  }
+
+  .signal-hub-ping {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: signalHubPing 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+
+  .falling-paper-sheet {
+    will-change: transform, opacity;
+    animation-name: paperCascade;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+
+  .pricing-sweep-beam {
+    animation: pricingSweep 6.4s ease-in-out infinite;
+  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+@keyframes signalFlowDash {
+  from {
+    stroke-dashoffset: 150;
   }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes signalFlowStutter {
+  0%,
+  100% {
+    stroke-dashoffset: 36;
+    opacity: 0.25;
+  }
+  50% {
+    stroke-dashoffset: 18;
+    opacity: 0.55;
+  }
+}
+
+@keyframes signalHubPing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.95);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.95);
+    opacity: 0;
+  }
+}
+
+@keyframes paperCascade {
+  0% {
+    transform: translate3d(var(--sway-start, 0px), -42px, 0) rotate(var(--rot-start, -10deg));
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--sheet-opacity, 0.96);
+  }
+  35% {
+    transform: translate3d(var(--sway-mid, 14px), 78px, 0) rotate(var(--rot-mid, 8deg));
+    opacity: var(--sheet-opacity, 0.96);
+  }
+  70% {
+    transform: translate3d(var(--sway-low, -10px), 178px, 0) rotate(var(--rot-low, -5deg));
+    opacity: var(--sheet-opacity, 0.96);
+  }
+  90% {
+    transform: translate3d(var(--land-x, 0px), 232px, 0) rotate(var(--rot-end, 0deg));
+    opacity: var(--sheet-opacity, 0.96);
+  }
+  100% {
+    transform: translate3d(var(--land-x, 0px), 240px, 0) rotate(var(--rot-end, 0deg));
+    opacity: 0;
+  }
+}
+
+@keyframes pricingSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+/* Explicit user pause freezes all CSS animations cleanly without hiding or dimming content */
+[data-motion-paused="true"] .signal-flow-in,
+[data-motion-paused="true"] .signal-flow-out,
+[data-motion-paused="true"] .signal-flow-fast,
+[data-motion-paused="true"] .signal-flow-stutter,
+[data-motion-paused="true"] .signal-hub-ping,
+[data-motion-paused="true"] .falling-paper-sheet,
+[data-motion-paused="true"] .pricing-sweep-beam {
+  animation-play-state: paused;
 }

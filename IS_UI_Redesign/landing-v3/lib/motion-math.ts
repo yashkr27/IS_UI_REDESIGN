@@ -1,15 +1,15 @@
 export const DOT_FIELD_CONFIG = {
   /** ~1 cm architectural lattice rhythm on standard desktop screens. */
   spacing: 32,
-  baseRadius: 1.35,
-  influenceRadius: 185,
-  dragInfluenceRadius: 245,
+  baseRadius: 1.45,
+  influenceRadius: 205,
+  dragInfluenceRadius: 270,
   /** Gravity pull strength (pixels toward cursor gravity ball). */
-  maxPull: 15,
-  dragMaxPull: 24,
-  baseOpacity: 0.16,
-  hoverOpacityBoost: 0.42,
-  maxScaleBoost: 1.9,
+  maxPull: 18,
+  dragMaxPull: 28,
+  baseOpacity: 0.2,
+  hoverOpacityBoost: 0.48,
+  maxScaleBoost: 2.05,
   springStiffness: 0.14,
   springDamping: 0.76,
   settleEpsilon: 0.025,
@@ -97,6 +97,41 @@ export function computeRippleBoost(
     ox: (dx / dist) * boost * 9,
     oy: (dy / dist) * boost * 9,
     boost,
+  };
+}
+
+export interface AmbientWaveSample {
+  ox: number;
+  oy: number;
+  scaleBoost: number;
+  opacityBoost: number;
+  energy: number;
+}
+
+/**
+ * Computes a gentle, continuous architectural gravitational wave drifting across the
+ * ~1 cm dot lattice so the background feels unmistakably alive even before mouse movement.
+ */
+export function computeAmbientLatticeWave(
+  homeX: number,
+  homeY: number,
+  timeSec: number,
+): AmbientWaveSample {
+  if (!Number.isFinite(homeX) || !Number.isFinite(homeY) || !Number.isFinite(timeSec)) {
+    return { ox: 0, oy: 0, scaleBoost: 0, opacityBoost: 0, energy: 0 };
+  }
+  const phase1 = homeX * 0.0082 + homeY * 0.0058 - timeSec * 1.45;
+  const phase2 = homeX * 0.0046 - homeY * 0.0084 + timeSec * 0.95;
+  const combined = Math.sin(phase1) * 0.68 + Math.cos(phase2) * 0.32;
+  const normalized = (combined + 1) * 0.5;
+  const crest = normalized * normalized * normalized;
+
+  return {
+    ox: Math.cos(phase1) * crest * 3.4,
+    oy: Math.sin(phase2) * crest * 3.4,
+    scaleBoost: crest * 0.58,
+    opacityBoost: crest * 0.16,
+    energy: crest * 0.28,
   };
 }
 

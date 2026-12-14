@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { StruckPrice } from "@/components/marketing/StruckPrice";
 import { PackageComparison } from "@/components/marketing/PackageComparison";
 import {
@@ -13,7 +12,7 @@ import {
 } from "@/lib/marketing/packages";
 import { ALLOWANCE_HEADLINE, PACKAGE_VALIDITY } from "@/lib/marketing/package-offer";
 import { Icon } from "@/components/marketing/Icon";
-import { JobbyIdeaBubble } from "@/components/motion/JobbyIdeaBubble";
+import { JobbyTourSpeech } from "@/components/motion/JobbyTourSpeech";
 import {
   JobbyAnchorSlot,
   useLandingMotion,
@@ -52,60 +51,62 @@ const LEAD_INS: Record<Exclude<PackageKey, "starter">, string> = {
   end_to_end: "Everything in Professional, plus:",
 };
 
-const TIER_LAYERS: Record<PackageKey, ReadonlyArray<{ title: string; subtitle: string }>> = {
-  starter: [
-    { title: ALLOWANCE_HEADLINE, subtitle: "Curated matches + per-role CVs + manual submission" },
-  ],
-  professional: [
-    { title: ALLOWANCE_HEADLINE, subtitle: "Curated matches + per-role CVs + manual submission" },
-    {
-      title: "Profile + Recruiter Layer",
-      subtitle: "CV & LinkedIn makeover · Hiring contacts · 100 Instant CVs",
-    },
-  ],
-  end_to_end: [
-    { title: ALLOWANCE_HEADLINE, subtitle: "Curated matches + per-role CVs + manual submission" },
-    {
-      title: "Profile + Recruiter Layer",
-      subtitle: "CV & LinkedIn makeover · Hiring contacts · 100 Instant CVs",
-    },
-    {
-      title: "Interview & Offer Layer",
-      subtitle: "Top 100 network advocacy · Mock interviews · Dossiers · Negotiation prep",
-    },
-  ],
+const TIER_DEPTH: Record<PackageKey, { level: number; scopeLabel: string; note: string }> = {
+  starter: {
+    level: 1,
+    scopeLabel: "Layer 1 · Core delivery",
+    note: "Core 600 job packages: curated roles, per-role CVs, and manual submission.",
+  },
+  professional: {
+    level: 2,
+    scopeLabel: "Layer 2 · + Profile & outreach",
+    note: "Most popular — adds CV & LinkedIn makeover, hiring contacts, and 100 Instant CVs.",
+  },
+  end_to_end: {
+    level: 3,
+    scopeLabel: "Layer 3 · + Interview & offer",
+    note: "Full concierge — adds Top 100 advocacy, mock interviews, dossiers, and negotiation prep.",
+  },
 };
+
+const TIER_ORDER: readonly PackageKey[] = ["starter", "professional", "end_to_end"];
 
 /**
- * V4 Pricing Composition:
- * - Visual tier progression: shows the shared 600-job-package document foundation with
- *   service layers stacking cleanly as the user selects Starter / Professional / End-to-end.
- * - Prices, struck list prices, and CTAs stay flat, crisp, and accessible (never tilted).
- * - Full 14-row semantic comparison matrix available on BOTH desktop and mobile via
- *   accessible disclosure (expanded by default so all 14 rows remain immediately readable & SSR-verifiable).
+ * V6 Zero-Crowd Unified Pricing Showcase:
+ * - Eliminates the previous 3x repetition (no separate duplicate layer box, and the full
+ *   14-row matrix starts cleanly collapsed behind "Compare all 14 features" while staying
+ *   present in SSR HTML for accessibility and parity).
+ * - A single sleek architectural progression ribbon sits above 3 airy tier cards with
+ *   visual 3-segment depth meters and net-new highlights only.
  */
-const TIER_IDEAS: Record<PackageKey, string> = {
-  starter: "600 job packages + tailored CVs + manual submission.",
-  professional: "Most popular — adds makeover, contacts & 100 Instant CVs.",
-  end_to_end: "Full interview prep, dossiers, and recruiter advocacy.",
-};
-
 export function PricingTeaser() {
-  const { reduceMotion, motionPaused, triggerReaction } = useLandingMotion();
-  const staticMotion = reduceMotion || motionPaused;
+  const { motionPaused, triggerReaction } = useLandingMotion();
   const [selectedTier, setSelectedTier] = useState<PackageKey>("professional");
-  const [showMatrix, setShowMatrix] = useState<boolean>(true);
+  const [userLocked, setUserLocked] = useState(false);
+  const [showMatrix, setShowMatrix] = useState<boolean>(false);
+
+  // Subtle auto-tour spotlight across Starter -> Professional -> End-to-end until user interacts
+  useEffect(() => {
+    if (motionPaused || userLocked) return;
+    const id = window.setInterval(() => {
+      setSelectedTier((curr) => {
+        const nextIdx = (TIER_ORDER.indexOf(curr) + 1) % TIER_ORDER.length;
+        return TIER_ORDER[nextIdx];
+      });
+    }, 3600);
+    return () => window.clearInterval(id);
+  }, [motionPaused, userLocked]);
 
   const selectTier = (key: PackageKey) => {
+    setUserLocked(true);
     setSelectedTier(key);
-    triggerReaction(key === "end_to_end" ? "spin-hop" : "hop");
+    triggerReaction(key === "end_to_end" ? "spin-hop" : "nod");
   };
-
-  const activeLayers = TIER_LAYERS[selectedTier];
 
   return (
     <section id="pricing" className="w-full scroll-mt-24 pb-space-3xl">
-      <div className="mx-auto mb-space-xl max-w-2xl text-center">
+      {/* Editorial Header + Compact Grounded Jobby Guide */}
+      <div className="mx-auto mb-space-lg flex max-w-3xl flex-col items-center text-center">
         <div className="mb-space-xs text-label-caps font-semibold uppercase tracking-widest text-surge-muted">
           Transparent investment
         </div>
@@ -113,142 +114,138 @@ export function PricingTeaser() {
           One payment. <em className="italic text-surge-muted">No subscription.</em>
         </h2>
         <p className="mt-space-sm text-body-md text-surge-muted">{PACKAGES_AXIS_LINE}</p>
+
+        <div className="mt-5 flex flex-col items-center gap-1.5 sm:flex-row sm:gap-4">
+          <JobbyAnchorSlot
+            id="pricing"
+            showMobileBadge={true}
+            ariaLabel="Jobby introducing the three one-time packages"
+            className="h-24 w-24 shrink-0 lg:h-28 lg:w-28"
+          />
+          <JobbyTourSpeech
+            anchor="pricing"
+            align="left"
+            text={TIER_DEPTH[selectedTier].note}
+            className="max-w-sm"
+          />
+        </div>
       </div>
 
-      {/* Shared 600-package visual layer diagram + Jobby Pricing Anchor */}
-      <div className="mx-auto mb-8 max-w-4xl rounded-2xl border border-surge-border bg-surge-surface/95 p-5 shadow-soft">
-        <div className="grid grid-cols-1 items-center gap-5 lg:grid-cols-12">
-          <div className="flex flex-col items-center gap-2 lg:col-span-3">
-            <JobbyAnchorSlot
-              id="pricing"
-              showMobileBadge={true}
-              ariaLabel="Jobby highlighting the three one-time packages"
-              className="h-24 w-24 lg:h-32 lg:w-32"
-            />
-            <JobbyIdeaBubble
-              anchor="pricing"
-              tag="Tip"
-              text={TIER_IDEAS[selectedTier]}
-              className="text-center"
-            />
-          </div>
-
-          <div className="lg:col-span-9">
-            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-              <div>
-                <p className="text-label-caps font-semibold uppercase tracking-widest text-surge-muted">
-                  Same core foundation · Layered concierge support
-                </p>
-                <p className="mt-1 text-body-sm text-surge-muted">
-                  Select a package below to see which layers stack onto your {ALLOWANCE_HEADLINE}.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Preview tier layers">
-                {MARKETING_PACKAGES.map((pkg) => {
-                  const active = selectedTier === pkg.key;
-                  return (
-                    <button
-                      key={pkg.key}
-                      type="button"
-                      onClick={() => selectTier(pkg.key)}
-                      aria-pressed={active}
-                      className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg ${
-                        active
-                          ? "bg-surge-fg text-surge-bg"
-                          : "bg-surge-containerLow text-surge-muted hover:text-surge-fg"
-                      }`}
-                    >
-                      {pkg.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Layered visual blocks (subtle depth, flat readable labels) */}
-            <div className="mt-4 space-y-2" style={{ perspective: "900px" }}>
-              {activeLayers.map((layer, idx) => (
-                <motion.div
-                  key={layer.title}
-                  layout={!staticMotion}
-                  initial={staticMotion ? false : { y: -8, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ duration: staticMotion ? 0 : 0.28, delay: idx * 0.05 }}
-                  className={`flex flex-col justify-between gap-1 rounded-xl border px-4 py-3 sm:flex-row sm:items-center ${
-                    idx === activeLayers.length - 1
-                      ? "border-surge-fg bg-surge-containerLow/90 shadow-soft"
-                      : "border-surge-border bg-surge-surface"
+      {/* Single Compact Shared-Foundation Depth Ribbon (zero duplicate card stack) */}
+      <div className="relative mb-6 overflow-hidden rounded-2xl border border-surge-border bg-white/90 px-4 py-3 shadow-soft backdrop-blur-[2px]">
+        {!motionPaused ? (
+          <div
+            aria-hidden="true"
+            className="pricing-sweep-beam pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-surge-fg/[0.04] to-transparent"
+          />
+        ) : null}
+        <div className="relative z-10 flex flex-col items-center justify-between gap-3 md:flex-row">
+          <span className="text-xs font-semibold uppercase tracking-widest text-surge-fg">
+            Shared base: {ALLOWANCE_HEADLINE} · {PACKAGE_VALIDITY}
+          </span>
+          <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-surge-muted">
+            {MARKETING_PACKAGES.map((pkg, idx) => {
+              const active = selectedTier === pkg.key;
+              return (
+                <button
+                  key={pkg.key}
+                  type="button"
+                  onClick={() => selectTier(pkg.key)}
+                  className={`inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg ${
+                    active ? "font-semibold text-surge-fg" : "hover:text-surge-fg"
                   }`}
                 >
-                  <span className="inline-flex items-center gap-2 text-body-sm font-semibold text-surge-fg">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-surge-fg text-[11px] text-surge-bg">
-                      {idx + 1}
-                    </span>
-                    {layer.title}
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full transition-colors ${
+                      active ? "bg-surge-fg" : "bg-surge-borderStrong"
+                    }`}
+                  />
+                  <span>
+                    0{idx + 1} {pkg.name}
                   </span>
-                  <span className="text-xs text-surge-muted">{layer.subtitle}</span>
-                </motion.div>
-              ))}
-            </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* Three selectable tier columns (all breakpoints) */}
+      {/* Three Clean, Uncluttered Tier Cards */}
       <div className="grid grid-cols-1 gap-space-lg md:grid-cols-3">
         {MARKETING_PACKAGES.map((pkg) => {
           const bullets = pkg.key === "starter" ? starterBullets() : upgradeRows(pkg.key);
           const leadIn = pkg.key === "starter" ? null : LEAD_INS[pkg.key];
+          const depth = TIER_DEPTH[pkg.key];
           const isSelected = selectedTier === pkg.key;
+
           return (
             <div
               key={pkg.key}
+              onMouseEnter={() => selectTier(pkg.key)}
               onClick={() => selectTier(pkg.key)}
-              className={`flex cursor-pointer flex-col justify-between rounded-2xl bg-surge-surface/95 p-6 transition-all duration-200 ${
+              className={`flex cursor-pointer flex-col justify-between rounded-2xl bg-white/92 p-6 backdrop-blur-[2px] transition-all duration-300 ${
                 isSelected
-                  ? "shadow-xl ring-2 ring-surge-fg"
+                  ? "-translate-y-0.5 shadow-xl ring-2 ring-surge-fg"
                   : "border border-surge-border shadow-soft hover:border-surge-borderStrong"
               }`}
             >
               <div>
-                <div className="mb-space-sm flex items-center justify-between gap-2">
+                <div className="mb-2 flex items-center justify-between gap-2">
                   <h3 className="text-headline-sm font-semibold text-surge-fg">{pkg.name}</h3>
                   {pkg.mostPopular ? (
-                    <span className="rounded-full bg-surge-fg px-3 py-1 text-label-caps font-semibold uppercase tracking-wider text-surge-bg">
-                      Most popular
+                    <span className="text-[11px] font-semibold uppercase tracking-widest text-surge-fg">
+                      ★ Most popular
                     </span>
                   ) : null}
                 </div>
+
+                {/* Crisp 3-segment visual depth meter */}
+                <div className="mb-4 flex items-center gap-2">
+                  <div className="flex gap-1" aria-hidden="true">
+                    {[1, 2, 3].map((step) => (
+                      <span
+                        key={step}
+                        className={`h-1.5 w-6 rounded-full transition-colors duration-300 ${
+                          step <= depth.level ? "bg-surge-fg" : "bg-surge-border"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-[11px] font-medium text-surge-muted">
+                    {depth.scopeLabel}
+                  </span>
+                </div>
+
                 <p className="mb-space-md text-body-sm text-surge-muted">{pkg.identity}</p>
-                <div className="mb-space-lg">
+
+                <div className="mb-space-lg border-y border-surge-border/70 py-4">
                   <StruckPrice
                     listPrice={pkg.listPrice}
                     price={pkg.price}
                     priceClassName="text-4xl font-semibold tracking-tight text-surge-fg"
                   />
-                  <div className="mt-1 text-body-sm text-surge-muted">{pkg.payment}</div>
+                  <div className="mt-1 text-xs text-surge-muted">
+                    {pkg.payment} · {ALLOWANCE_HEADLINE}
+                  </div>
                 </div>
-                <ul className="mb-space-lg space-y-2.5 text-body-sm">
+
+                <ul className="mb-space-lg space-y-2 text-body-sm">
                   {leadIn ? (
-                    <li className="flex items-start gap-2 font-medium text-surge-fg">
-                      <Icon
-                        name="check"
-                        className="mt-0.5 h-[18px] w-[18px] shrink-0 text-emerald-600"
-                      />
-                      <span>{leadIn}</span>
-                    </li>
+                    <li className="font-medium text-surge-fg">{leadIn}</li>
                   ) : null}
                   {bullets.map((label) => (
-                    <li key={pkg.key + label} className="flex items-start gap-2 text-surge-fg">
+                    <li key={pkg.key + label} className="flex items-start gap-2 text-surge-fg/90">
                       <Icon
                         name="check"
-                        className="mt-0.5 h-[18px] w-[18px] shrink-0 text-emerald-600"
+                        className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
                       />
                       <span>{label}</span>
                     </li>
                   ))}
                 </ul>
               </div>
+
               <Link
                 href="/book-a-call"
                 onClick={(e) => e.stopPropagation()}
@@ -266,33 +263,30 @@ export function PricingTeaser() {
         })}
       </div>
 
-      {/* Accessible "Compare all 14 features" disclosure (works on desktop AND mobile) */}
+      {/* Full 14-Row Matrix: Cleanly Collapsed by Default, One Click Away */}
       <div className="mt-8">
-        <div className="mb-4 flex justify-center">
+        <div className="flex flex-col items-center gap-2">
           <button
             type="button"
             onClick={() => setShowMatrix((prev) => !prev)}
             aria-expanded={showMatrix}
             aria-controls="full-package-comparison-matrix"
-            className="inline-flex items-center gap-2 rounded-full border border-surge-borderStrong bg-surge-surface px-5 py-2.5 text-label-md font-semibold text-surge-fg shadow-soft transition-colors hover:border-surge-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg"
+            className="inline-flex items-center gap-2 rounded-full border border-surge-borderStrong bg-white/92 px-5 py-2.5 text-label-md font-semibold text-surge-fg shadow-soft transition-colors hover:border-surge-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg"
           >
-            {showMatrix ? "Hide full feature comparison" : "Compare all 14 features"}
+            {showMatrix ? "Hide full 14-feature breakdown" : "Compare all 14 features"}
             <Icon
               name="expand-more"
               className={`h-4 w-4 transition-transform duration-200 ${showMatrix ? "rotate-180" : ""}`}
             />
           </button>
+          <p className="text-center text-body-sm text-surge-muted">
+            Yours for {PACKAGE_VALIDITY}, bought once — never a subscription.
+          </p>
         </div>
 
-        <div id="full-package-comparison-matrix" hidden={!showMatrix}>
+        <div id="full-package-comparison-matrix" hidden={!showMatrix} className="mt-6">
           <PackageComparison highlightedKey={selectedTier} />
         </div>
-      </div>
-
-      <div className="mt-space-lg text-center">
-        <p className="mx-auto max-w-xl text-body-sm text-surge-muted">
-          Yours for {PACKAGE_VALIDITY}, bought once — never a subscription.
-        </p>
       </div>
     </section>
   );

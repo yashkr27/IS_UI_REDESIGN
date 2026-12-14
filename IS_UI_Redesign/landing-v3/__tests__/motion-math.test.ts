@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeAmbientLatticeWave,
   computeBlinkScale,
   computeDotForce,
   computeRayPulseOffset,
@@ -56,6 +57,20 @@ describe("computeDotForce (gravity-well lattice)", () => {
     expect(bad.force).toBe(0);
     expect(bad.targetX).toBe(0);
     expect(bad.targetY).toBe(0);
+  });
+
+  it("produces continuous bounded ambient wave motion across time even without pointer input", () => {
+    const a = computeAmbientLatticeWave(160, 220, 0.2);
+    const b = computeAmbientLatticeWave(160, 220, 1.4);
+    expect(Number.isFinite(a.ox)).toBe(true);
+    expect(Number.isFinite(a.oy)).toBe(true);
+    expect(Math.abs(a.ox - b.ox) + Math.abs(a.oy - b.oy)).toBeGreaterThan(0.05);
+    expect(a.scaleBoost).toBeGreaterThanOrEqual(0);
+    expect(a.scaleBoost).toBeLessThanOrEqual(0.65);
+
+    const badWave = computeAmbientLatticeWave(Number.NaN, 100, 1);
+    expect(badWave.ox).toBe(0);
+    expect(badWave.scaleBoost).toBe(0);
   });
 });
 

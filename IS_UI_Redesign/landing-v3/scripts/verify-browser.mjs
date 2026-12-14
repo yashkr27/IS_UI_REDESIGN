@@ -1,15 +1,6 @@
 /**
- * Comprehensive V5 real-browser verification script against a live production build.
- * Verifies:
- *   1. Asset gate (GET /models/Jobby.glb magic bytes + exact size, real poster PNG)
- *   2. Real-time Jobby 3D hop, porcelain glow, 5-ray burst, Hero drag-to-spin 360°, and click-to-hop
- *   3. Full-viewport elastic gravity-well lattice hover + drag + exact spring return to rest
- *   4. All 7 Jobby section anchors + contextual Idea Bubbles (Hero, Walkthrough, Shift, Pricing, Trial, FAQ, Final CTA)
- *   5. Hero bridge & direct anchor `#how-it-works` opacity === 1
- *   6. All 8 walkthrough stages, keyboard roving tabindex, Stage 5 Edit, Stage 7 filters, Stage 8 Restart
- *   7. Responsive zero-overflow across 7 widths (360, 390, 768, 1024, 1280, 1440, 1920)
- *   8. Blocked-GLB + reduced-motion real poster fallback
- *   9. Deliverable screenshots (`v5-*.png`) + desktop screen recording (`v5-desktop-walkthrough.webm`)
+ * Comprehensive V6 real-browser verification script against the live isolated production build.
+ * Tests BOTH standard desktop/mobile AND Windows `reducedMotion: "reduce"` emulation.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -77,7 +68,7 @@ try {
     { status: posterRes.status, bytes: posterBuf.length },
   );
 
-  // ── 2. Desktop Full Journey + Video Recording (1440x900) ─────────────────
+  // ── 2. Desktop Full Guided Tour Journey + Video Recording (1440x900) ─────
   const desktopContext = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     recordVideo: {
@@ -97,46 +88,55 @@ try {
 
   await page.goto(BASE_URL, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(800);
 
-  // Typography, canvas count & 7 anchors present
+  // Typography, 7 anchors, TourChapterRail, zero gimmicks
   const heroMetrics = await page.evaluate(() => {
     const h1 = document.querySelector("h1");
-    const body = document.body;
     const h1Style = h1 ? getComputedStyle(h1) : null;
-    const bodyStyle = getComputedStyle(body);
+    const bodyStyle = getComputedStyle(document.body);
     const webglCanvases = Array.from(document.querySelectorAll("canvas")).filter(
       (c) => !c.hasAttribute("data-gravity-lattice"),
     );
     const anchorIds = Array.from(document.querySelectorAll("[data-jobby-anchor]")).map((el) =>
       el.getAttribute("data-jobby-anchor"),
     );
+    const bodyText = document.body.innerText;
     return {
       h1Font: h1Style?.fontFamily || "",
       bodyFont: bodyStyle.fontFamily,
       bodyBg: bodyStyle.backgroundColor,
       webglCanvasCount: webglCanvases.length,
       anchorIds,
+      tourRailVisible: Boolean(document.querySelector('[data-tour-rail="true"]')),
+      hasDragGimmick: /drag to rotate|click to hop/i.test(bodyText),
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
     };
   });
-
   record(
-    "desktop_typography_and_7_anchors",
+    "desktop_typography_7_anchors_and_clean_tour",
     heroMetrics.webglCanvasCount <= 1 &&
       heroMetrics.scrollWidth <= heroMetrics.innerWidth &&
       heroMetrics.h1Font.toLowerCase().includes("serif") &&
-      heroMetrics.anchorIds.length === 7,
+      heroMetrics.anchorIds.length === 7 &&
+      heroMetrics.tourRailVisible &&
+      !heroMetrics.hasDragGimmick,
     heroMetrics,
   );
 
-  // Sample Jobby real-time 3.2s living loop (hop + glow + 5 rays)
+  // Hero autonomous 3-pillar tour (advances automatically WITHOUT clicking!)
+  const spotlightBefore = await page
+    .locator("[data-hero-spotlight]")
+    .getAttribute("data-hero-spotlight");
+  const speechBefore = await page.locator('[data-jobby-speech="hero"]').innerText();
+
+  // Sample Jobby real-time 3.2s living loop during the 3.4s wait (zero clicks)
   const jobbySamples = [];
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 16; i++) {
     const rt = await page.evaluate(() => window.__JOBBY_RUNTIME__ || null);
     if (rt) jobbySamples.push(rt);
-    await page.waitForTimeout(210);
+    await page.waitForTimeout(215);
   }
   const minY = Math.min(...jobbySamples.map((s) => s.localY));
   const maxY = Math.max(...jobbySamples.map((s) => s.localY));
@@ -154,85 +154,67 @@ try {
     },
   );
 
-  // Test Hero Interactive Drag-to-Rotate 360° on Jobby!
-  const jobbyBox = await page.locator('[data-jobby-interactive="true"]').boundingBox();
-  const yawBeforeDrag = await page.evaluate(() => window.__JOBBY_RUNTIME__?.yaw ?? 0);
-  if (jobbyBox) {
-    const cx = jobbyBox.x + jobbyBox.width / 2;
-    const cy = jobbyBox.y + jobbyBox.height / 2;
-    await page.mouse.move(cx - 50, cy);
-    await page.mouse.down();
-    await page.mouse.move(cx + 95, cy, { steps: 10 });
-    await page.waitForTimeout(120);
-  }
-  const yawDuringDrag = await page.evaluate(() => window.__JOBBY_RUNTIME__?.yaw ?? 0);
-  await page.mouse.up();
-  await page.waitForTimeout(220);
-  record("jobby_hero_drag_to_rotate", Math.abs(yawDuringDrag - yawBeforeDrag) > 0.6, {
-    yawBeforeDrag: +yawBeforeDrag.toFixed(3),
-    yawDuringDrag: +yawDuringDrag.toFixed(3),
-  });
+  const spotlightAfter = await page
+    .locator("[data-hero-spotlight]")
+    .getAttribute("data-hero-spotlight");
+  const speechAfter = await page.locator('[data-jobby-speech="hero"]').innerText();
+  record(
+    "hero_auto_tour_spotlight",
+    spotlightBefore !== spotlightAfter && speechBefore !== speechAfter,
+    { spotlightBefore, spotlightAfter, speechBefore, speechAfter },
+  );
 
-  // Capture Hero desktop screenshot (showing rotated/alive Jobby + elastic gravity lattice!)
-  await page.mouse.move(540, 340);
-  await page.waitForTimeout(320);
-  const heroPath = path.join(ARTIFACT_DIR, "v5-hero-desktop.png");
+  // Living background lattice: ambient wave motion at rest + cursor gravity well + pause toggle
+  const sampleLatticeRegion = () =>
+    page.evaluate(() => {
+      const c = document.querySelector("canvas[data-gravity-lattice]");
+      const ctx = c?.getContext("2d");
+      if (!ctx) return { alphaSum: 0, nonZero: 0, hash: 0 };
+      const d = ctx.getImageData(480, 260, 120, 120).data;
+      let alphaSum = 0;
+      let nonZero = 0;
+      let hash = 0;
+      for (let i = 3; i < d.length; i += 4) {
+        const a = d[i];
+        if (a > 0) {
+          nonZero++;
+          alphaSum += a;
+          hash = (hash + a * ((i >> 2) % 97)) % 1000000007;
+        }
+      }
+      return { alphaSum, nonZero, hash };
+    });
+
+  const ambientA = await sampleLatticeRegion();
+  await page.waitForTimeout(800);
+  const ambientB = await sampleLatticeRegion();
+
+  await page.mouse.move(540, 320);
+  await page.waitForTimeout(380);
+  const latticeHover = await sampleLatticeRegion();
+
+  const heroPath = path.join(ARTIFACT_DIR, "v6-hero-desktop.png");
   await page.screenshot({ path: heroPath });
   results.screenshots.push(heroPath);
 
-  // Full-viewport elastic gravity-well lattice hover + exact return check
-  await page.evaluate(() => {
-    document.documentElement.dispatchEvent(new PointerEvent("pointerleave"));
-  });
-  await page.waitForTimeout(1100);
-  const latticeRestBefore = await page.evaluate(() => {
-    const c = document.querySelector("canvas[data-gravity-lattice]");
-    const ctx = c?.getContext("2d");
-    return ctx ? Array.from(ctx.getImageData(480, 260, 120, 120).data).reduce((a, b) => a + b, 0) : 0;
-  });
-  await page.mouse.move(540, 320);
-  await page.waitForTimeout(380);
-  const latticeHover = await page.evaluate(() => {
-    const c = document.querySelector("canvas[data-gravity-lattice]");
-    const ctx = c?.getContext("2d");
-    return ctx ? Array.from(ctx.getImageData(480, 260, 120, 120).data).reduce((a, b) => a + b, 0) : 0;
-  });
-  await page.evaluate(() => {
-    document.documentElement.dispatchEvent(new PointerEvent("pointerleave"));
-  });
-  await page.waitForTimeout(1200);
-  const latticeRestAfter = await page.evaluate(() => {
-    const c = document.querySelector("canvas[data-gravity-lattice]");
-    const ctx = c?.getContext("2d");
-    return ctx ? Array.from(ctx.getImageData(480, 260, 120, 120).data).reduce((a, b) => a + b, 0) : 0;
-  });
-  record(
-    "gravity_lattice_hover_and_spring_return",
-    latticeHover > latticeRestBefore * 1.15 && Math.abs(latticeRestAfter - latticeRestBefore) < 50,
-    { latticeRestBefore, latticeHover, latticeRestAfter },
-  );
-
-  // Pause motion toggle check
   const pauseBtn = page.locator("button[aria-label$='ambient animations']");
   await pauseBtn.click();
   const pausedPressed = await pauseBtn.getAttribute("aria-pressed");
   await pauseBtn.click();
   const resumedPressed = await pauseBtn.getAttribute("aria-pressed");
-  record("global_pause_motion_toggle", pausedPressed === "true" && resumedPressed === "false", {
-    pausedPressed,
-    resumedPressed,
-  });
 
-  // Hero -> Walkthrough scroll bridge + computed opacity === 1
-  await page.evaluate(() => window.scrollTo({ top: 520, behavior: "instant" }));
-  await page.waitForTimeout(450);
-  const bridgePath = path.join(ARTIFACT_DIR, "v5-scroll-bridge.png");
-  await page.screenshot({ path: bridgePath });
-  results.screenshots.push(bridgePath);
+  record(
+    "living_dot_lattice_ambient_and_gravity_well",
+    ambientA.hash !== ambientB.hash &&
+      latticeHover.alphaSum > Math.max(ambientA.alphaSum, ambientB.alphaSum) * 2.5 &&
+      pausedPressed === "true" &&
+      resumedPressed === "false",
+    { ambientA, ambientB, latticeHover, pausedPressed, resumedPressed },
+  );
 
+  // Walkthrough foreground opacity === 1 + interactions + clean tour speech
   await page.locator("#how-it-works").scrollIntoViewIfNeeded();
   await page.waitForTimeout(550);
-
   const walkthroughOpacity = await page.evaluate(() => {
     const el = document.getElementById("how-it-works");
     const opacities = [];
@@ -249,95 +231,160 @@ try {
     walkthroughOpacity,
   );
 
-  // Walkthrough stages + Idea Bubble update + keyboard nav + Stage 5 Edit + Stage 7 filter + Stage 8 Restart
   await page.getByRole("tab", { name: "1. Preferences" }).focus();
   await page.keyboard.press("ArrowRight");
   const stage2Selected = await page
     .getByRole("tab", { name: "2. Matched Jobs" })
     .getAttribute("aria-selected");
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(350);
 
   await page.getByRole("tab", { name: "3. CV Analyzer" }).click();
-  await page.waitForTimeout(650);
-  const walkIdeaStage3 = await page.locator('[data-jobby-idea="walkthrough"]').innerText();
-  const walkStage3Path = path.join(ARTIFACT_DIR, "v5-walkthrough-stage3.png");
+  await page.waitForTimeout(450);
+  const walkSpeechStage3 = await page.locator('[data-jobby-speech="walkthrough"]').innerText();
+  const walkStage3Path = path.join(ARTIFACT_DIR, "v6-walkthrough-stage3.png");
   await page.screenshot({ path: walkStage3Path });
   results.screenshots.push(walkStage3Path);
 
   await page.getByRole("tab", { name: "5. App Prep" }).click();
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(300);
   await page.getByRole("button", { name: "Edit dossier" }).click();
   const backToStage4 = await page
     .getByRole("tab", { name: "4. Tailored CV" })
     .getAttribute("aria-selected");
 
   await page.getByRole("tab", { name: "7. Dashboard" }).click();
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(300);
   await page.getByRole("button", { name: "Interviewing (1)" }).click();
   const interviewRows = await page.locator("#walkthrough-stage-panel-7 tbody tr").count();
   await page.getByRole("button", { name: "All (5)" }).click();
   const allRows = await page.locator("#walkthrough-stage-panel-7 tbody tr").count();
 
   await page.getByRole("tab", { name: "8. Live Tracking" }).click();
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(350);
   await page.getByRole("button", { name: "Restart demo" }).click();
   const restartedTo1 = await page
     .getByRole("tab", { name: "1. Preferences" })
     .getAttribute("aria-selected");
 
   record(
-    "walkthrough_interactions_and_idea_bubble",
+    "walkthrough_interactions_and_speech",
     stage2Selected === "true" &&
       backToStage4 === "true" &&
       interviewRows === 1 &&
       allRows === 5 &&
       restartedTo1 === "true" &&
-      walkIdeaStage3.includes("Step 3/8"),
-    { stage2Selected, backToStage4, interviewRows, allRows, restartedTo1, walkIdeaStage3 },
+      /step 3 of 8/i.test(walkSpeechStage3),
+    { stage2Selected, backToStage4, interviewRows, allRows, restartedTo1, walkSpeechStage3 },
   );
 
-  // Strategic Shift section + toggle
+  // Strategic Shift live animated signal circuit + row hover tracing
   await page.locator("#strategic-shift").scrollIntoViewIfNeeded();
   await page.waitForTimeout(550);
-  await page.getByRole("button", { name: "Manual search" }).click();
-  await page.waitForTimeout(400);
-  await page.getByRole("button", { name: "Side by side" }).click();
-  await page.waitForTimeout(550);
-  const shiftPath = path.join(ARTIFACT_DIR, "v5-strategic-shift.png");
+  await page.getByText("Repetitive portal forms").hover();
+  await page.waitForTimeout(350);
+  const signalCircuit = await page.evaluate(() => {
+    const el = document.querySelector('[data-signal-circuit="true"]');
+    const packets = el ? el.querySelectorAll("animateMotion").length : 0;
+    const activeLane = el?.getAttribute("data-active-lane") ?? null;
+    const speech = document.querySelector('[data-jobby-speech="comparison"]')?.textContent ?? "";
+    const jobbyRect = document
+      .querySelector('[data-jobby-anchor="comparison"]')
+      ?.getBoundingClientRect();
+    return {
+      packets,
+      activeLane,
+      speech,
+      anchorVisible: Boolean(jobbyRect && jobbyRect.top > 60 && jobbyRect.bottom < window.innerHeight),
+    };
+  });
+  record(
+    "strategic_shift_live_signal_circuit",
+    signalCircuit.packets >= 10 &&
+      signalCircuit.activeLane === "2" &&
+      /portal forms/i.test(signalCircuit.speech),
+    signalCircuit,
+  );
+  const shiftPath = path.join(ARTIFACT_DIR, "v6-strategic-shift.png");
   await page.screenshot({ path: shiftPath });
   results.screenshots.push(shiftPath);
 
-  // Pricing section + Jobby anchor + layer switcher + 14-row matrix
+  // Pricing zero-crowd check: 14-row matrix starts collapsed, expands cleanly on click
   await page.locator("#pricing").scrollIntoViewIfNeeded();
   await page.waitForTimeout(550);
-  await page.getByRole("button", { name: "End-to-end" }).click();
-  await page.waitForTimeout(450);
+  const matrixHiddenInitially = await page
+    .locator("#full-package-comparison-matrix")
+    .evaluate((el) => el.hasAttribute("hidden"));
+  const pricingPath = path.join(ARTIFACT_DIR, "v6-pricing.png");
+  await page.screenshot({ path: pricingPath });
+  results.screenshots.push(pricingPath);
+
+  await page.getByRole("button", { name: "Compare all 14 features" }).click();
+  await page.waitForTimeout(300);
+  const matrixVisibleAfterClick = await page
+    .locator("#full-package-comparison-matrix")
+    .evaluate((el) => !el.hasAttribute("hidden"));
   const matrixRows = await page
     .locator("#full-package-comparison-matrix tbody th[scope='row']")
     .count();
-  const pricingPath = path.join(ARTIFACT_DIR, "v5-pricing.png");
-  await page.screenshot({ path: pricingPath });
-  results.screenshots.push(pricingPath);
-  record("pricing_14_rows_and_jobby_tip", matrixRows === 14, { matrixRows });
+  await page.getByRole("button", { name: "Hide full 14-feature breakdown" }).click();
+  record(
+    "pricing_zero_crowd_collapsed_then_expand",
+    matrixHiddenInitially && matrixVisibleAfterClick && matrixRows === 14,
+    { matrixHiddenInitially, matrixVisibleAfterClick, matrixRows },
+  );
 
-  // Trial Studio + FAQ + Final CTA
+  // Free Trial continuous Falling Papers animation (zero stuck opacity: 0.25!)
   await page.getByText("Experience the entire workflow").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(650);
-  const trialPath = path.join(ARTIFACT_DIR, "v5-trial-studio.png");
+  await page.waitForTimeout(600);
+  const trialMetrics = await page.evaluate(() => {
+    const stage = document.querySelector('[data-falling-papers="true"]');
+    const sheets = Array.from(document.querySelectorAll('[data-falling-sheet="true"]'));
+    const runningCount = sheets.filter(
+      (s) => getComputedStyle(s).animationPlayState === "running",
+    ).length;
+    const hasReplayBtn = /replay pack stack/i.test(document.body.innerText);
+    return {
+      stagePresent: Boolean(stage),
+      sheetCount: sheets.length,
+      runningCount,
+      hasReplayBtn,
+    };
+  });
+  record(
+    "trial_falling_papers_active",
+    trialMetrics.stagePresent &&
+      trialMetrics.sheetCount >= 10 &&
+      trialMetrics.runningCount >= 10 &&
+      !trialMetrics.hasReplayBtn,
+    trialMetrics,
+  );
+  const trialPath = path.join(ARTIFACT_DIR, "v6-trial-falling-papers.png");
   await page.screenshot({ path: trialPath });
   results.screenshots.push(trialPath);
 
+  // FAQ "Ask Jobby Anything" advocate search + live speech bubble update
   await page.locator("#faq").scrollIntoViewIfNeeded();
   await page.waitForTimeout(550);
-  await page.getByRole("button", { name: "Is this a subscription?" }).click();
-  await page.waitForTimeout(400);
-  const faqPath = path.join(ARTIFACT_DIR, "v5-faq.png");
+  await page.locator("#faq-ask-jobby-input").fill("subscription");
+  await page.waitForTimeout(350);
+  const faqMetrics = await page.evaluate(() => {
+    const q4Expanded = document.getElementById("faq-trigger-3")?.getAttribute("aria-expanded");
+    const speech = document.querySelector('[data-jobby-speech="faq"]')?.textContent ?? "";
+    return { q4Expanded, speech };
+  });
+  record(
+    "faq_ask_jobby_anything_advocate",
+    faqMetrics.q4Expanded === "true" && /zero subscriptions/i.test(faqMetrics.speech),
+    faqMetrics,
+  );
+  const faqPath = path.join(ARTIFACT_DIR, "v6-faq-ask-jobby.png");
   await page.screenshot({ path: faqPath });
   results.screenshots.push(faqPath);
 
+  // Final CTA clean tour wrap-up
   await page.getByText("Stop spending your time applying.").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(650);
-  const finalPath = path.join(ARTIFACT_DIR, "v5-final-cta.png");
+  await page.waitForTimeout(550);
+  const finalPath = path.join(ARTIFACT_DIR, "v6-final-cta.png");
   await page.screenshot({ path: finalPath });
   results.screenshots.push(finalPath);
 
@@ -345,7 +392,7 @@ try {
   await desktopContext.close();
   if (videoObj) {
     const rawVideoPath = await videoObj.path();
-    const targetVideoPath = path.join(ARTIFACT_DIR, "v5-desktop-walkthrough.webm");
+    const targetVideoPath = path.join(ARTIFACT_DIR, "v6-desktop-walkthrough.webm");
     fs.copyFileSync(rawVideoPath, targetVideoPath);
     if (rawVideoPath !== targetVideoPath) {
       try {
@@ -370,12 +417,15 @@ try {
   });
   await anchorPage.close();
 
-  // ── 4. Responsive overflow matrix across 7 widths ────────────────────────
+  // ── 4. Responsive zero-overflow matrix across 7 widths (including expanded matrix) ─
   const widths = [360, 390, 768, 1024, 1280, 1440, 1920];
   const overflowReport = [];
   const respPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await respPage.goto(BASE_URL, { waitUntil: "networkidle" });
-  await respPage.waitForTimeout(900);
+  await respPage.waitForTimeout(700);
+  // Expand the 14-row comparison table to prove zero horizontal overflow even when open on 360/390px!
+  await respPage.getByRole("button", { name: "Compare all 14 features" }).click();
+  await respPage.waitForTimeout(250);
 
   for (const w of widths) {
     await respPage.setViewportSize({ width: w, height: w < 768 ? 844 : 900 });
@@ -384,13 +434,15 @@ try {
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
       shiftVisible: getComputedStyle(document.getElementById("strategic-shift")).display !== "none",
-      matrixVisible:
-        getComputedStyle(document.getElementById("full-package-comparison-matrix")).display !==
-        "none",
+      matrixVisible: !document
+        .getElementById("full-package-comparison-matrix")
+        ?.hasAttribute("hidden"),
     }));
     overflowReport.push({ width: w, ...check });
     if (w === 390) {
-      const mobileHeroPath = path.join(ARTIFACT_DIR, "v5-hero-mobile-390.png");
+      await respPage.evaluate(() => window.scrollTo(0, 0));
+      await respPage.waitForTimeout(250);
+      const mobileHeroPath = path.join(ARTIFACT_DIR, "v6-hero-mobile-390.png");
       await respPage.screenshot({ path: mobileHeroPath });
       results.screenshots.push(mobileHeroPath);
     }
@@ -401,10 +453,61 @@ try {
   record("responsive_7_widths_no_overflow_and_parity", noOverflow, overflowReport);
   await respPage.close();
 
-  // ── 5. Reduced-Motion + Blocked GLB Poster Fallback Gate ─────────────────
-  const fallbackContext = await browser.newContext({
+  // ── 5. Windows OS `reducedMotion: "reduce"` Active-By-Default Verification ─
+  const winRmContext = await browser.newContext({
     viewport: { width: 1280, height: 800 },
     reducedMotion: "reduce",
+  });
+  const winRmPage = await winRmContext.newPage();
+  await winRmPage.goto(BASE_URL, { waitUntil: "networkidle" });
+  await winRmPage.waitForTimeout(600);
+
+  const sampleRmLattice = () =>
+    winRmPage.evaluate(() => {
+      const c = document.querySelector("canvas[data-gravity-lattice]");
+      const ctx = c?.getContext("2d");
+      if (!ctx) return { alphaSum: 0, hash: 0 };
+      const d = ctx.getImageData(480, 260, 120, 120).data;
+      let alphaSum = 0;
+      let hash = 0;
+      for (let i = 3; i < d.length; i += 4) {
+        if (d[i] > 0) {
+          alphaSum += d[i];
+          hash = (hash + d[i] * ((i >> 2) % 97)) % 1000000007;
+        }
+      }
+      return { alphaSum, hash };
+    });
+
+  const rmAmbA = await sampleRmLattice();
+  await winRmPage.waitForTimeout(750);
+  const rmAmbB = await sampleRmLattice();
+  await winRmPage.mouse.move(540, 320);
+  await winRmPage.waitForTimeout(350);
+  const rmHover = await sampleRmLattice();
+
+  const rmStatus = await winRmPage.evaluate(() => ({
+    pauseBtnVisible: Boolean(document.querySelector("button[aria-label$='ambient animations']")),
+    signalPackets: document.querySelectorAll('[data-signal-circuit="true"] animateMotion').length,
+    fallingRunning: Array.from(document.querySelectorAll('[data-falling-sheet="true"]')).filter(
+      (s) => getComputedStyle(s).animationPlayState === "running",
+    ).length,
+  }));
+
+  record(
+    "windows_reduced_motion_still_active_by_default",
+    rmStatus.pauseBtnVisible &&
+      rmStatus.signalPackets >= 10 &&
+      rmStatus.fallingRunning >= 10 &&
+      rmAmbA.hash !== rmAmbB.hash &&
+      rmHover.alphaSum > rmAmbA.alphaSum * 2.5,
+    { rmAmbA, rmAmbB, rmHover, ...rmStatus },
+  );
+  await winRmContext.close();
+
+  // ── 6. Blocked GLB Real Poster Fallback Gate ─────────────────────────────
+  const fallbackContext = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
   });
   const fallbackPage = await fallbackContext.newPage();
   await fallbackPage.route("**/models/Jobby.glb", (route) => route.abort("failed"));
@@ -414,16 +517,16 @@ try {
     const img = document.querySelector('img[src="/models/jobby-poster.png"]');
     return Boolean(img && img.complete && img.naturalWidth > 0);
   });
-  const fallbackShot = path.join(ARTIFACT_DIR, "v5-fallback-poster.png");
+  const fallbackShot = path.join(ARTIFACT_DIR, "v6-fallback-poster.png");
   await fallbackPage.screenshot({ path: fallbackShot });
   results.screenshots.push(fallbackShot);
-  record("blocked_glb_and_reduced_motion_fallback", posterVisible, { posterVisible });
+  record("blocked_glb_poster_fallback", posterVisible, { posterVisible });
   await fallbackContext.close();
 } finally {
   await browser.close();
 }
 
-const reportPath = path.join(ARTIFACT_DIR, "v5-browser-report.json");
+const reportPath = path.join(ARTIFACT_DIR, "v6-browser-report.json");
 fs.writeFileSync(reportPath, JSON.stringify(results, null, 2));
 console.log("Saved report:", reportPath);
 
