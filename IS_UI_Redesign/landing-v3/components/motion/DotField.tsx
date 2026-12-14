@@ -239,7 +239,21 @@ export function DotField({ className = "" }: DotFieldProps) {
     }
 
     function onPointerMove(event: PointerEvent) {
-      if (event.pointerType === "touch" || isStaticOnly() || !canvas) return;
+      if (event.pointerType === "touch" || isStaticOnly() || !canvas || !pointerHost) return;
+      const hostRect = pointerHost.getBoundingClientRect();
+      const insideHost =
+        event.clientX >= hostRect.left &&
+        event.clientX <= hostRect.right &&
+        event.clientY >= hostRect.top &&
+        event.clientY <= hostRect.bottom;
+
+      if (!insideHost) {
+        if (pointer.active) {
+          onPointerLeave();
+        }
+        return;
+      }
+
       const bounds = canvas.getBoundingClientRect();
       const localX = event.clientX - bounds.left;
       const localY = event.clientY - bounds.top;
@@ -280,9 +294,9 @@ export function DotField({ className = "" }: DotFieldProps) {
       typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => rebuildLattice()) : null;
     resizeObserver?.observe(sizeHost);
     window.addEventListener("resize", rebuildLattice, { passive: true });
-    pointerHost.addEventListener("pointermove", onPointerMove, { passive: true });
-    pointerHost.addEventListener("pointerleave", onPointerLeave, { passive: true });
-    pointerHost.addEventListener("pointercancel", onPointerLeave, { passive: true });
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerleave", onPointerLeave, { passive: true });
+    window.addEventListener("pointercancel", onPointerLeave, { passive: true });
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     let intersectionObserver: IntersectionObserver | null = null;
@@ -307,9 +321,9 @@ export function DotField({ className = "" }: DotFieldProps) {
       resizeObserver?.disconnect();
       intersectionObserver?.disconnect();
       window.removeEventListener("resize", rebuildLattice);
-      pointerHost.removeEventListener("pointermove", onPointerMove);
-      pointerHost.removeEventListener("pointerleave", onPointerLeave);
-      pointerHost.removeEventListener("pointercancel", onPointerLeave);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerleave", onPointerLeave);
+      window.removeEventListener("pointercancel", onPointerLeave);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [reduceMotion, motionPaused]);

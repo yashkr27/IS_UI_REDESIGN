@@ -31,6 +31,8 @@ interface LandingMotionContextValue {
   triggerReaction: (type: JobbyReactionSignal["type"], tiltDir?: number) => void;
   webglFailed: boolean;
   setWebglFailed: (failed: boolean) => void;
+  jobbyLoaded: boolean;
+  setJobbyLoaded: (loaded: boolean) => void;
 }
 
 const DEFAULT_ANCHORS = new Map<JobbyAnchorId, HTMLElement>();
@@ -50,6 +52,8 @@ const DEFAULT_CONTEXT: LandingMotionContextValue = {
   triggerReaction: () => undefined,
   webglFailed: false,
   setWebglFailed: () => undefined,
+  jobbyLoaded: false,
+  setJobbyLoaded: () => undefined,
 };
 
 const LandingMotionContext = createContext<LandingMotionContextValue>(DEFAULT_CONTEXT);
@@ -121,6 +125,7 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
   const [reduceMotion, setReduceMotion] = useState<boolean>(false);
   const [motionPaused, setMotionPaused] = useState<boolean>(false);
   const [webglFailed, setWebglFailed] = useState<boolean>(false);
+  const [jobbyLoaded, setJobbyLoaded] = useState<boolean>(false);
 
   // Dynamic prefers-reduced-motion listener
   useEffect(() => {
@@ -198,6 +203,8 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
       triggerReaction,
       webglFailed,
       setWebglFailed,
+      jobbyLoaded,
+      setJobbyLoaded,
     }),
     [
       registerAnchor,
@@ -209,6 +216,7 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
       syncEpochMs,
       triggerReaction,
       webglFailed,
+      jobbyLoaded,
     ],
   );
 

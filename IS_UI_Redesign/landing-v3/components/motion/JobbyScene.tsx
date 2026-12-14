@@ -73,6 +73,7 @@ export function PersistentJobbyOverlay() {
     reactionRef,
     setWebglFailed,
     webglFailed,
+    setJobbyLoaded,
   } = useLandingMotion();
 
   const [isDesktop, setIsDesktop] = useState(false);
@@ -262,7 +263,7 @@ export function PersistentJobbyOverlay() {
     <div
       aria-hidden="true"
       data-jobby-persistent-layer="true"
-      className="pointer-events-none fixed inset-0 z-20"
+      className="pointer-events-none fixed inset-0 z-20 [&_*]:!pointer-events-none"
     >
       <JobbyCanvas
         syncEpochMs={syncEpochMs}
@@ -275,6 +276,10 @@ export function PersistentJobbyOverlay() {
         reactionRef={reactionRef}
         cameraZ={PERSISTENT_CAMERA_Z}
         fov={PERSISTENT_FOV}
+        onLoaded={() => {
+          setJobbyLoaded(true);
+          recomputePose();
+        }}
         onWebglError={() => setWebglFailed(true)}
       />
     </div>
@@ -304,6 +309,8 @@ export function JobbyScene({ className = "" }: JobbySceneProps) {
     reactionRef,
     webglFailed,
     setWebglFailed,
+    jobbyLoaded,
+    setJobbyLoaded,
   } = useLandingMotion();
 
   const [isDesktop, setIsDesktop] = useState<boolean | null>(null);
@@ -333,7 +340,7 @@ export function JobbyScene({ className = "" }: JobbySceneProps) {
     return () => obs.disconnect();
   }, []);
 
-  const showPosterFallback = isDesktop === null || webglFailed;
+  const showPosterFallback = isDesktop === null || webglFailed || !jobbyLoaded;
   const showBoundedMobileCanvas = isDesktop === false && !webglFailed;
 
   return (
@@ -357,7 +364,7 @@ export function JobbyScene({ className = "" }: JobbySceneProps) {
       ) : null}
 
       {showBoundedMobileCanvas ? (
-        <div className="relative z-10 h-full w-full">
+        <div className="absolute inset-0 z-10 h-full w-full [&_*]:!pointer-events-none">
           <JobbyCanvas
             syncEpochMs={syncEpochMs}
             reduceMotion={reduceMotion}
@@ -368,6 +375,7 @@ export function JobbyScene({ className = "" }: JobbySceneProps) {
             reactionRef={reactionRef}
             cameraZ={4.6}
             fov={34}
+            onLoaded={() => setJobbyLoaded(true)}
             onWebglError={() => setWebglFailed(true)}
           />
         </div>

@@ -127,37 +127,58 @@ try {
     heroMetrics,
   );
 
+  // Sample Jobby runtime motion across a cycle to verify live 3D hop + glow + rays
+  const jobbySamples = [];
+  for (let i = 0; i < 16; i++) {
+    const rt = await page.evaluate(() => window.__JOBBY_RUNTIME__ || null);
+    if (rt) jobbySamples.push(rt);
+    await page.waitForTimeout(260);
+  }
+  const minY = Math.min(...jobbySamples.map((s) => s.localY));
+  const maxY = Math.max(...jobbySamples.map((s) => s.localY));
+  const maxGlow = Math.max(...jobbySamples.map((s) => s.glow));
+  const maxRay = Math.max(...jobbySamples.map((s) => s.rayPulse));
+  record(
+    "jobby_live_3d_hop_and_shine",
+    jobbySamples.length > 0 && maxY - minY > 0.2 && maxGlow > 0.5 && maxRay > 0.5,
+    { samples: jobbySamples.length, minY: +minY.toFixed(3), maxY: +maxY.toFixed(3), maxGlow: +maxGlow.toFixed(3), maxRay: +maxRay.toFixed(3) },
+  );
+
   // Capture Hero desktop rest + jump apex screenshots
   const heroRestPath = path.join(ARTIFACT_DIR, "v4-hero-desktop.png");
   await page.screenshot({ path: heroRestPath });
   results.screenshots.push(heroRestPath);
 
-  await page.waitForTimeout(1750);
-  const heroApexPath = path.join(ARTIFACT_DIR, "v4-hero-jobby-apex.png");
-  await page.screenshot({ path: heroApexPath });
-  results.screenshots.push(heroApexPath);
-
   // Dot hover interaction & canvas pixel change check
-  const dotHashBefore = await page.evaluate(() => {
+  const dotSumBefore = await page.evaluate(() => {
     const c = document.querySelector("canvas.dot-field-mask");
-    return c ? c.toDataURL().slice(0, 200) + c.toDataURL().length : "";
+    const ctx = c?.getContext("2d");
+    return ctx ? Array.from(ctx.getImageData(450, 220, 80, 80).data).reduce((a, b) => a + b, 0) : 0;
   });
   await page.mouse.move(480, 320);
-  await page.waitForTimeout(260);
-  await page.mouse.move(540, 360);
-  await page.waitForTimeout(260);
-  const dotHashHover = await page.evaluate(() => {
+  await page.waitForTimeout(240);
+  await page.mouse.move(505, 335);
+  await page.waitForTimeout(240);
+  const dotSumHover = await page.evaluate(() => {
     const c = document.querySelector("canvas.dot-field-mask");
-    return c ? c.toDataURL().slice(0, 200) + c.toDataURL().length : "";
+    const ctx = c?.getContext("2d");
+    return ctx ? Array.from(ctx.getImageData(450, 220, 80, 80).data).reduce((a, b) => a + b, 0) : 0;
   });
   await page.mouse.move(10, 10);
-  await page.waitForTimeout(450);
-  record("dot_field_hover_reaction", dotHashBefore !== dotHashHover, {
-    changed: dotHashBefore !== dotHashHover,
+  await page.waitForTimeout(600);
+  const dotSumReturn = await page.evaluate(() => {
+    const c = document.querySelector("canvas.dot-field-mask");
+    const ctx = c?.getContext("2d");
+    return ctx ? Array.from(ctx.getImageData(450, 220, 80, 80).data).reduce((a, b) => a + b, 0) : 0;
   });
+  record(
+    "dot_field_hover_reaction",
+    dotSumBefore !== dotSumHover && Math.abs(dotSumReturn - dotSumBefore) < 350,
+    { dotSumBefore, dotSumHover, dotSumReturn },
+  );
 
   // Pause motion toggle check
-  const pauseBtn = page.getByRole("button", { name: /Pause ambient animations/i });
+  const pauseBtn = page.locator("button[aria-label$='ambient animations']");
   await pauseBtn.click();
   const pausedPressed = await pauseBtn.getAttribute("aria-pressed");
   await pauseBtn.click();

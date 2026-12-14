@@ -46,6 +46,8 @@ export interface JobbyModelProps {
   reactionRef?: React.MutableRefObject<JobbyReactionSignal>;
   /** Optional static yaw override (e.g. for front vs 3/4 inspection). */
   staticYaw?: number;
+  /** Fires once the GLTF model is mounted and ready to draw. */
+  onLoaded?: () => void;
 }
 
 /**
@@ -93,6 +95,7 @@ export function JobbyModel({
   worldPoseRef,
   reactionRef,
   staticYaw = 0,
+  onLoaded,
 }: JobbyModelProps) {
   const { scene } = useGLTF(JOBBY_MODEL_URL);
 
@@ -249,6 +252,10 @@ export function JobbyModel({
   }, [scene]);
 
   useEffect(() => {
+    onLoaded?.();
+  }, [onLoaded]);
+
+  useEffect(() => {
     return () => {
       for (const mat of rig.ownedMaterials) {
         mat.dispose();
@@ -368,6 +375,18 @@ export function JobbyModel({
 
     // Apply local jump, anticipation/landing squash, and gentle sway
     localRig.position.y = totalY;
+    if (typeof window !== "undefined") {
+      (window as unknown as Record<string, unknown>).__JOBBY_RUNTIME__ = {
+        phase: sample.phase,
+        localY: totalY,
+        glow: totalGlow,
+        rayPulse: totalRay,
+        worldX: anchorGroup.position.x,
+        worldY: anchorGroup.position.y,
+        scale: anchorGroup.scale.x,
+        visible: anchorGroup.visible,
+      };
+    }
     localRig.scale.set(
       1 + (sample.scaleX - 1) * amp,
       1 + (sample.scaleY - 1) * amp,
