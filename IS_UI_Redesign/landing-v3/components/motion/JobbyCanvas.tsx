@@ -7,6 +7,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import {
   JobbyModel,
   type JobbyReactionSignal,
+  type JobbySpinState,
 } from "@/components/motion/JobbyModel";
 import type { WorldPose } from "@/lib/motion-math";
 
@@ -19,6 +20,7 @@ export interface JobbyCanvasProps {
   pointerRef: React.MutableRefObject<{ x: number; y: number; hovered: boolean }>;
   worldPoseRef?: React.MutableRefObject<WorldPose>;
   reactionRef?: React.MutableRefObject<JobbyReactionSignal>;
+  userSpinRef?: React.MutableRefObject<JobbySpinState>;
   cameraZ?: number;
   fov?: number;
   staticYaw?: number;
@@ -126,6 +128,7 @@ export default function JobbyCanvas({
   pointerRef,
   worldPoseRef,
   reactionRef,
+  userSpinRef,
   cameraZ = 6.0,
   fov = 34,
   staticYaw = 0,
@@ -200,6 +203,7 @@ export default function JobbyCanvas({
               pointerRef={pointerRef}
               worldPoseRef={worldPoseRef}
               reactionRef={reactionRef}
+              userSpinRef={userSpinRef}
               staticYaw={staticYaw}
               onLoaded={onLoaded}
             />

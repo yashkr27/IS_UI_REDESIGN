@@ -29,9 +29,16 @@ interface RayRigItem {
 }
 
 export interface JobbyReactionSignal {
-  type: "none" | "shine" | "hop" | "nod" | "card-hover" | "celebrate";
+  type: "none" | "shine" | "hop" | "nod" | "shake" | "card-hover" | "celebrate" | "spin-hop";
   triggeredAtMs: number;
   tiltDir?: number;
+}
+
+export interface JobbySpinState {
+  angle: number;
+  velocity: number;
+  dragging: boolean;
+  lastInteractionMs: number;
 }
 
 export interface JobbyModelProps {
@@ -40,20 +47,13 @@ export interface JobbyModelProps {
   motionPaused: boolean;
   isMobile: boolean;
   pointerRef: React.MutableRefObject<{ x: number; y: number; hovered: boolean }>;
-  /** Optional world-pose ref for persistent single-canvas travel across sections. */
   worldPoseRef?: React.MutableRefObject<WorldPose>;
-  /** Optional one-shot reaction signal from walkthrough stages, card hover, or trial entry. */
   reactionRef?: React.MutableRefObject<JobbyReactionSignal>;
-  /** Optional static yaw override (e.g. for front vs 3/4 inspection). */
+  userSpinRef?: React.MutableRefObject<JobbySpinState>;
   staticYaw?: number;
-  /** Fires once the GLTF model is mounted and ready to draw. */
   onLoaded?: () => void;
 }
 
-/**
- * Generates a soft radial monochrome shadow texture once for the grounded shadow disc
- * directly beneath Jobby's base (avoids expensive per-frame ContactShadows render passes).
- */
 function createGroundShadowTexture(): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
   const size = 128;
@@ -64,7 +64,7 @@ function createGroundShadowTexture(): THREE.CanvasTexture | null {
   if (!ctx) return null;
 
   const grad = ctx.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size / 2);
-  grad.addColorStop(0, "rgba(10, 10, 10, 0.24)");
+  grad.addColorStop(0, "rgba(10, 10, 10, 0.25)");
   grad.addColorStop(0.45, "rgba(10, 10, 10, 0.11)");
   grad.addColorStop(0.8, "rgba(10, 10, 10, 0.03)");
   grad.addColorStop(1, "rgba(10, 10, 10, 0)");
@@ -76,15 +76,21 @@ function createGroundShadowTexture(): THREE.CanvasTexture | null {
   return texture;
 }
 
+function wrapAngleRad(angle: number): number {
+  let a = angle % (Math.PI * 2);
+  if (a > Math.PI) a -= Math.PI * 2;
+  if (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
 /**
- * Authentic Jobby.glb rig:
- * - Preserves all 20 meshes and 5 original opaque ceramic/matte materials.
- * - Deep-clones materials per role so cached GLTF materials are never mutated.
- * - Animates neutral-white luminescence strictly on `Bulb body` only (leaving white bands,
- *   charcoal trim, glossy black eyes, highlights, cheeks, and wavy mouth crisp and untouched).
- * - Normalizes height to `JOBBY_NORMALIZED_HEIGHT` with bottom-centered pivot at local y = 0.
- * - Pulses the 5 actual named idea ray meshes radially outward during Shine Peak.
- * - Reparents eye + glint pairs into local eye-center pivot groups for artifact-free blinks.
+ * V5 Authentic Jobby.glb Rig:
+ * - Preserves all 20 original meshes & 5 porcelain/charcoal materials (no glass/filament).
+ * - Uses real monotonic wall-clock timing (never slows down on lower-FPS GPUs).
+ * - Supports interactive 360° drag-to-spin with smooth inertia + gentle return-to-front.
+ * - Expressive repertoire: energetic hop, neutral porcelain Bulb-body shine, 5 real idea
+ *   rays popping radially outward, eye-center blinks, curious glances, mid-flight travel
+ *   banking, and rich reaction impulses (`spin-hop`, `celebrate`, `nod`, `shake`, `shine`).
  */
 export function JobbyModel({
   syncEpochMs,
@@ -94,6 +100,7 @@ export function JobbyModel({
   pointerRef,
   worldPoseRef,
   reactionRef,
+  userSpinRef,
   staticYaw = 0,
   onLoaded,
 }: JobbyModelProps) {
@@ -104,9 +111,10 @@ export function JobbyModel({
   const shadowMeshRef = useRef<THREE.Mesh>(null);
   const shineRimLightRef = useRef<THREE.DirectionalLight>(null);
 
-  // Active-clock accumulator so pausing motion freezes Jobby cleanly without jumping on resume
+  // Real monotonic wall-clock accumulator (pauses cleanly when hidden/paused)
   const activeElapsedRef = useRef(0);
-  const lastFrameTimeRef = useRef<number | null>(null);
+  const lastWallMsRef = useRef<number | null>(null);
+  const prevAnchorXRef = useRef<number>(0);
 
   const shadowTexture = useMemo(() => createGroundShadowTexture(), []);
 
@@ -120,7 +128,6 @@ export function JobbyModel({
     const clone = scene.clone(true);
     clone.updateMatrixWorld(true);
 
-    // Compute exact bounds across all 20 meshes
     const bounds = new THREE.Box3().setFromObject(clone);
     const size = new THREE.Vector3();
     const center = new THREE.Vector3();
@@ -130,7 +137,6 @@ export function JobbyModel({
     const rawHeight = Math.max(size.y, 0.001);
     const scaleFactor = JOBBY_NORMALIZED_HEIGHT / rawHeight;
 
-    // Bottom-centered offset in raw model coordinates
     const offsetX = -center.x;
     const offsetY = -bounds.min.y;
     const offsetZ = -center.z;
@@ -139,10 +145,7 @@ export function JobbyModel({
     const roleMaterialCache = new Map<string, THREE.Material>();
     let bulbBodyMaterial: THREE.MeshStandardMaterial | null = null;
     const rays: RayRigItem[] = [];
-
-    // Locate bulb body center in raw space for accurate radial ray outward vectors
     const bulbCenterRaw = new THREE.Vector3(0, 1.55, 0.02);
-
     const eyeMeshes: Record<string, THREE.Mesh> = {};
 
     clone.traverse((node) => {
@@ -151,8 +154,6 @@ export function JobbyModel({
       mesh.castShadow = false;
       mesh.receiveShadow = false;
 
-      // Deep-clone material(s) per explicit role so shared Porcelain white on bands
-      // is strictly separated from Bulb body illumination.
       const cloneMatForRole = (mat: THREE.Material): THREE.Material => {
         const isBulbBody = mesh.name === "Bulb body";
         const roleKey = isBulbBody ? "role:bulb-body" : `role:${mat.name || mat.uuid}`;
@@ -205,7 +206,6 @@ export function JobbyModel({
       }
     });
 
-    // Reparent eye + glint pairs into eye-center pivot groups so scaling Y blinks both together
     const eyePivots: THREE.Group[] = [];
     const buildEyePivot = (eyeName: string, glintName: string) => {
       const eye = eyeMeshes[eyeName];
@@ -236,7 +236,6 @@ export function JobbyModel({
     buildEyePivot("Left eye", "Left eye glint");
     buildEyePivot("Right eye", "Right eye glint");
 
-    // Wrap normalized scene in an inner alignment group with bottom-centered pivot at y = 0
     const normalizedRoot = new THREE.Group();
     normalizedRoot.scale.setScalar(scaleFactor);
     clone.position.set(offsetX, offsetY, offsetZ);
@@ -269,17 +268,30 @@ export function JobbyModel({
     if (!anchorGroup || !localRig) return;
 
     const nowMs = performance.now();
-    const clampedDelta = Math.min(delta, 0.05);
+    // Real monotonic wall-clock delta (capped only against background-tab multi-second jumps)
+    const realDt =
+      lastWallMsRef.current === null
+        ? 0.016
+        : Math.min(0.45, Math.max(0, (nowMs - lastWallMsRef.current) / 1000));
+    lastWallMsRef.current = nowMs;
 
-    // 1. Anchor placement (persistent single-canvas travel vs bounded hero)
+    const smoothStep = Math.min(1, Math.max(delta, realDt) * 9.5);
+
+    // 1. Anchor placement across all 7 sections + mid-flight bank roll
+    let flightRoll = 0;
     if (worldPoseRef) {
       const pose = worldPoseRef.current;
       const visible = pose.visibility > 0.02;
       anchorGroup.visible = visible;
       if (!visible) return;
 
-      const followRate = reduceMotion ? 1 : Math.min(1, clampedDelta * 10);
-      anchorGroup.position.x = THREE.MathUtils.lerp(anchorGroup.position.x, pose.x, followRate);
+      const followRate = reduceMotion ? 1 : smoothStep;
+      const nextX = THREE.MathUtils.lerp(anchorGroup.position.x, pose.x, followRate);
+      const vx = nextX - prevAnchorXRef.current;
+      prevAnchorXRef.current = nextX;
+      flightRoll = pose.traveling ? THREE.MathUtils.clamp(-vx * 1.4, -0.22, 0.22) : 0;
+
+      anchorGroup.position.x = nextX;
       anchorGroup.position.y = THREE.MathUtils.lerp(anchorGroup.position.y, pose.y, followRate);
       const targetScale = pose.scale * (0.85 + pose.visibility * 0.15);
       const nextScale = THREE.MathUtils.lerp(anchorGroup.scale.x, targetScale, followRate);
@@ -296,11 +308,31 @@ export function JobbyModel({
       anchorGroup.rotation.y = staticYaw;
     }
 
-    // 2. State priority: reducedMotion / motionPaused -> calm still pose
+    // 2. Interactive 360° user drag-to-spin physics (works even while paused if user drags!)
+    let userSpinAngle = 0;
+    if (userSpinRef) {
+      const spin = userSpinRef.current;
+      if (!spin.dragging) {
+        spin.angle += spin.velocity * Math.min(1, realDt * 60);
+        spin.velocity *= Math.pow(0.91, Math.min(3, realDt * 60));
+        if (Math.abs(spin.velocity) < 0.0008) spin.velocity = 0;
+
+        // Gently return to front-facing 2.6s after user releases drag
+        const idleSinceSpin = nowMs - spin.lastInteractionMs;
+        if (idleSinceSpin > 2600 && Math.abs(spin.velocity) < 0.005) {
+          const wrapped = wrapAngleRad(spin.angle);
+          spin.angle = THREE.MathUtils.lerp(wrapped, 0, Math.min(1, realDt * 3.5));
+          if (Math.abs(spin.angle) < 0.002) spin.angle = 0;
+        }
+      }
+      userSpinAngle = spin.angle;
+    }
+
+    // 3. State priority: reducedMotion / motionPaused -> calm still pose (still allows drag spin)
     if (reduceMotion || motionPaused) {
       localRig.position.set(0, 0, 0);
       localRig.scale.set(1, 1, 1);
-      localRig.rotation.set(0, 0, 0);
+      localRig.rotation.set(0, userSpinAngle, 0);
       if (rig.bulbBodyMaterial) {
         rig.bulbBodyMaterial.emissiveIntensity = 0;
       }
@@ -317,22 +349,21 @@ export function JobbyModel({
         shadowMeshRef.current.scale.set(1, 1, 1);
         (shadowMeshRef.current.material as THREE.MeshBasicMaterial).opacity = 0.72;
       }
-      lastFrameTimeRef.current = nowMs;
       return;
     }
 
-    if (lastFrameTimeRef.current === null) {
-      activeElapsedRef.current = Math.max(0, (nowMs - syncEpochMs) / 1000);
+    if (activeElapsedRef.current === 0 && syncEpochMs > 0) {
+      // Seed slightly ahead so visitors immediately see Jobby wake up and hop!
+      activeElapsedRef.current = Math.max(0.45, ((nowMs - syncEpochMs) / 1000) % 3.2);
     } else {
-      activeElapsedRef.current += clampedDelta;
+      activeElapsedRef.current += realDt;
     }
-    lastFrameTimeRef.current = nowMs;
 
     const elapsedSec = activeElapsedRef.current;
     const sample = sampleJobbyCycle(elapsedSec);
-    const amp = isMobile ? 0.65 : 1;
+    const amp = isMobile ? 0.72 : 1;
 
-    // 3. One-shot reaction overlay (card hover, stage change, trial arrival)
+    // 4. Expressive one-shot reaction impulses (spin-hop, celebrate, nod, shake, card-hover, shine)
     let reactionY = 0;
     let reactionGlow = 0;
     let reactionRay = 0;
@@ -341,29 +372,44 @@ export function JobbyModel({
 
     if (reactionRef && reactionRef.current.type !== "none") {
       const ageSec = (nowMs - reactionRef.current.triggeredAtMs) / 1000;
-      const reactionDur = reactionRef.current.type === "celebrate" ? 0.9 : 0.65;
+      const isSpinHop = reactionRef.current.type === "spin-hop";
+      const reactionDur = isSpinHop ? 0.95 : reactionRef.current.type === "celebrate" ? 0.9 : 0.7;
       if (ageSec >= 0 && ageSec <= reactionDur) {
         const u = ageSec / reactionDur;
         const bell = Math.sin(u * Math.PI);
         switch (reactionRef.current.type) {
           case "shine":
-            reactionGlow = bell * 0.55;
-            reactionRay = bell * 0.6;
+            reactionY = bell * 0.14;
+            reactionGlow = bell * 0.85;
+            reactionRay = bell * 0.9;
             break;
           case "hop":
           case "celebrate":
-            reactionY = bell * 0.22;
-            reactionGlow = bell * 0.75;
-            reactionRay = bell * 0.8;
+            reactionY = bell * 0.34;
+            reactionGlow = bell * 0.95;
+            reactionRay = bell * 1.0;
+            reactionYaw = Math.sin(u * Math.PI * 2) * 0.25;
             break;
+          case "spin-hop": {
+            const easeSpin = 1 - Math.pow(1 - u, 3);
+            reactionY = bell * 0.42;
+            reactionGlow = bell * 1.0;
+            reactionRay = bell * 1.0;
+            reactionYaw = easeSpin * Math.PI * 2;
+            break;
+          }
           case "nod":
-            reactionPitch = Math.sin(u * Math.PI * 2) * 0.08 * (1 - u);
-            reactionGlow = bell * 0.35;
+            reactionPitch = Math.sin(u * Math.PI * 4) * 0.12 * (1 - u);
+            reactionGlow = bell * 0.5;
+            reactionRay = bell * 0.45;
+            break;
+          case "shake":
+            reactionYaw = Math.sin(u * Math.PI * 4) * 0.22 * (1 - u);
             break;
           case "card-hover":
-            reactionYaw = (reactionRef.current.tiltDir ?? 1) * bell * 0.14;
-            reactionGlow = bell * 0.32;
-            reactionRay = bell * 0.35;
+            reactionYaw = (reactionRef.current.tiltDir ?? 1) * bell * 0.22;
+            reactionGlow = bell * 0.45;
+            reactionRay = bell * 0.45;
             break;
         }
       }
@@ -373,72 +419,79 @@ export function JobbyModel({
     const totalGlow = Math.min(1, sample.glowIntensity + reactionGlow);
     const totalRay = Math.min(1, sample.rayPulse + reactionRay);
 
-    // Apply local jump, anticipation/landing squash, and gentle sway
     localRig.position.y = totalY;
-    if (typeof window !== "undefined") {
-      (window as unknown as Record<string, unknown>).__JOBBY_RUNTIME__ = {
-        phase: sample.phase,
-        localY: totalY,
-        glow: totalGlow,
-        rayPulse: totalRay,
-        worldX: anchorGroup.position.x,
-        worldY: anchorGroup.position.y,
-        scale: anchorGroup.scale.x,
-        visible: anchorGroup.visible,
-      };
-    }
     localRig.scale.set(
       1 + (sample.scaleX - 1) * amp,
       1 + (sample.scaleY - 1) * amp,
       1 + (sample.scaleX - 1) * amp,
     );
 
-    const targetYaw = (isMobile ? 0 : pointerRef.current.x * 0.24) + reactionYaw;
-    const targetPitch = (isMobile ? 0 : -pointerRef.current.y * 0.1) + reactionPitch;
-    const lerpRate = Math.min(1, clampedDelta * 5.5);
+    const pointerYaw = isMobile ? 0 : pointerRef.current.x * 0.28;
+    const pointerPitch = isMobile ? 0 : -pointerRef.current.y * 0.12;
+    const targetYaw = pointerYaw + sample.glanceYaw + userSpinAngle + reactionYaw;
+    const targetPitch = pointerPitch + reactionPitch;
+    const lerpRate = Math.min(1, realDt * 7.5);
 
-    localRig.rotation.y = THREE.MathUtils.lerp(localRig.rotation.y, targetYaw, lerpRate);
+    localRig.rotation.y =
+      userSpinRef?.current.dragging || reactionRef?.current.type === "spin-hop"
+        ? targetYaw
+        : THREE.MathUtils.lerp(localRig.rotation.y, targetYaw, lerpRate);
     localRig.rotation.x = THREE.MathUtils.lerp(localRig.rotation.x, targetPitch, lerpRate);
-    localRig.rotation.z = sample.rotZ * amp;
+    localRig.rotation.z = THREE.MathUtils.lerp(
+      localRig.rotation.z,
+      sample.rotZ * amp + flightRoll,
+      lerpRate,
+    );
 
-    // Restrained neutral-white porcelain shine strictly on Bulb body only
-    const hoverBoost = pointerRef.current.hovered ? 0.08 : 0;
+    // Bright, unmistakable neutral-white porcelain shine strictly on Bulb body only
+    const hoverBoost = pointerRef.current.hovered ? 0.12 : 0;
     if (rig.bulbBodyMaterial) {
-      rig.bulbBodyMaterial.emissiveIntensity = Math.min(0.32, (totalGlow + hoverBoost) * 0.28);
+      rig.bulbBodyMaterial.emissiveIntensity = Math.min(0.42, (totalGlow + hoverBoost) * 0.38);
     }
 
-    // Subtle specular rim accent during shine peak (neutral pure white, never amber)
     if (shineRimLightRef.current) {
-      shineRimLightRef.current.intensity = 0.25 + totalGlow * 0.95;
+      shineRimLightRef.current.intensity = 0.28 + totalGlow * 1.25;
       if (sample.shineProgress >= 0) {
-        const sweepX = -3.2 + sample.shineProgress * 6.4;
-        shineRimLightRef.current.position.set(sweepX, 3.2, 3.0);
+        const sweepX = -3.4 + sample.shineProgress * 6.8;
+        shineRimLightRef.current.position.set(sweepX, 3.3, 3.0);
       } else {
         shineRimLightRef.current.position.set(2.2, 3.0, 2.8);
       }
     }
 
-    // Pulse the 5 actual idea ray meshes outward along their exact radial vectors
+    // Pulse all 5 real sculpted charcoal idea rays outward
     for (const item of rig.rays) {
-      const [ox, oy, oz] = computeRayPulseOffset(item.unitDir, totalRay * amp, 0.16);
+      const [ox, oy, oz] = computeRayPulseOffset(item.unitDir, totalRay * amp, 0.22);
       item.mesh.position.set(item.basePos.x + ox, item.basePos.y + oy, item.basePos.z + oz);
     }
 
-    // Occasional gentle eye blink (eyes + glints scale together around eye centers)
     const blinkScale = computeBlinkScale(elapsedSec);
     for (const pivot of rig.eyePivots) {
       pivot.scale.y = blinkScale;
     }
 
-    // Grounded floor shadow contracts & softens naturally as Jobby jumps upward
     if (shadowMeshRef.current) {
-      const liftRatio = Math.max(0, totalY / 0.45);
-      const shadowScale = Math.max(0.68, 1 - liftRatio * 0.28);
+      const liftRatio = Math.max(0, totalY / 0.5);
+      const shadowScale = Math.max(0.62, 1 - liftRatio * 0.34);
       shadowMeshRef.current.scale.set(shadowScale, shadowScale, 1);
       (shadowMeshRef.current.material as THREE.MeshBasicMaterial).opacity = Math.max(
-        0.28,
-        0.72 - liftRatio * 0.4,
+        0.22,
+        0.74 - liftRatio * 0.45,
       );
+    }
+
+    if (typeof window !== "undefined") {
+      (window as unknown as Record<string, unknown>).__JOBBY_RUNTIME__ = {
+        phase: sample.phase,
+        localY: totalY,
+        glow: totalGlow,
+        rayPulse: totalRay,
+        yaw: localRig.rotation.y,
+        worldX: anchorGroup.position.x,
+        worldY: anchorGroup.position.y,
+        scale: anchorGroup.scale.x,
+        visible: anchorGroup.visible,
+      };
     }
   });
 
@@ -447,23 +500,19 @@ export function JobbyModel({
       <directionalLight
         ref={shineRimLightRef}
         position={[2.2, 3.0, 2.8]}
-        intensity={0.25}
+        intensity={0.28}
         color="#ffffff"
       />
       <group ref={localRigRef}>
         <primitive object={rig.normalizedRoot} />
       </group>
       {shadowTexture ? (
-        <mesh
-          ref={shadowMeshRef}
-          rotation={[-Math.PI / 2, 0, 0]}
-          position={[0, -0.02, 0]}
-        >
+        <mesh ref={shadowMeshRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
           <planeGeometry args={[1.65, 1.15]} />
           <meshBasicMaterial
             map={shadowTexture}
             transparent
-            opacity={0.72}
+            opacity={0.74}
             depthWrite={false}
           />
         </mesh>

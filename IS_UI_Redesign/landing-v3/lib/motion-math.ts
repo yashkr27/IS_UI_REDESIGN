@@ -1,14 +1,18 @@
 export const DOT_FIELD_CONFIG = {
-  spacing: 24,
-  baseRadius: 1.25,
-  influenceRadius: 120,
-  maxShift: 8,
-  baseOpacity: 0.14,
-  hoverOpacityBoost: 0.28,
-  maxScaleBoost: 0.2,
-  pointerLerp: 0.18,
-  dotLerp: 0.14,
-  settleEpsilon: 0.035,
+  /** ~1 cm architectural lattice rhythm on standard desktop screens. */
+  spacing: 32,
+  baseRadius: 1.35,
+  influenceRadius: 185,
+  dragInfluenceRadius: 245,
+  /** Gravity pull strength (pixels toward cursor gravity ball). */
+  maxPull: 15,
+  dragMaxPull: 24,
+  baseOpacity: 0.16,
+  hoverOpacityBoost: 0.42,
+  maxScaleBoost: 1.9,
+  springStiffness: 0.14,
+  springDamping: 0.76,
+  settleEpsilon: 0.025,
 } as const;
 
 export interface DotForceResult {
@@ -20,15 +24,18 @@ export interface DotForceResult {
 }
 
 /**
- * Computes soft magnetic repulsion for a single dot relative to the pointer.
- * Dots within `influenceRadius` gently translate away, scale up to 1.2x, and
- * slightly darken. Dots outside remain at resting state.
+ * Computes elastic gravity-well displacement for a lattice node relative to the cursor.
+ * - `dx = nodeX - pointerX`, `dy = nodeY - pointerY`
+ * - Nearby nodes pull smoothly INWARD toward the gravity ball (`-nx * force * pull`),
+ *   swell upward in radius (up to ~2.9x / ~4px), and darken crisply while revealing
+ *   bending elastic lattice links.
+ * - Distant nodes outside `influenceRadius` remain completely calm at resting state.
  */
 export function computeDotForce(
   dx: number,
   dy: number,
   influenceRadius: number = DOT_FIELD_CONFIG.influenceRadius,
-  maxShift: number = DOT_FIELD_CONFIG.maxShift,
+  maxPull: number = DOT_FIELD_CONFIG.maxPull,
 ): DotForceResult {
   if (!Number.isFinite(dx) || !Number.isFinite(dy) || influenceRadius <= 0) {
     return {
@@ -52,35 +59,64 @@ export function computeDotForce(
   }
 
   const linear = 1 - dist / influenceRadius;
-  const force = linear * linear * (3 - 2 * linear); // smoothstep
+  const force = linear * linear * (3 - 2 * linear); // smoothstep dome
 
+  // Pull smoothly toward cursor gravity center; taper to 0 right at exact center so nodes don't collapse into 1 point
+  const centerSoft = Math.min(1, dist / 26);
   const nx = dist > 0.001 ? dx / dist : 0;
   const ny = dist > 0.001 ? dy / dist : 0;
+  const pullMag = force * centerSoft * maxPull;
 
   return {
-    targetX: nx * force * maxShift,
-    targetY: ny * force * maxShift,
+    targetX: -nx * pullMag,
+    targetY: -ny * pullMag,
     scale: 1 + force * DOT_FIELD_CONFIG.maxScaleBoost,
     opacity: DOT_FIELD_CONFIG.baseOpacity + force * DOT_FIELD_CONFIG.hoverOpacityBoost,
     force,
   };
 }
 
-/** Total duration of Jobby's continuous living loop (seconds). */
-export const JOBBY_CYCLE_DURATION = 4.0;
+/**
+ * Computes a gentle expanding gravity ripple ring offset when clicking/releasing a drag.
+ */
+export function computeRippleBoost(
+  dx: number,
+  dy: number,
+  rippleRadius: number,
+  rippleStrength: number,
+): { ox: number; oy: number; boost: number } {
+  if (rippleStrength <= 0.01) return { ox: 0, oy: 0, boost: 0 };
+  const dist = Math.hypot(dx, dy);
+  const bandWidth = 48;
+  const delta = Math.abs(dist - rippleRadius);
+  if (delta >= bandWidth || dist < 0.001) return { ox: 0, oy: 0, boost: 0 };
+
+  const wave = Math.cos((delta / bandWidth) * (Math.PI / 2));
+  const boost = wave * wave * rippleStrength;
+  return {
+    ox: (dx / dist) * boost * 9,
+    oy: (dy / dist) * boost * 9,
+    boost,
+  };
+}
+
+/** Total duration of Jobby's energetic living loop (seconds). */
+export const JOBBY_CYCLE_DURATION = 3.2;
 
 export type JobbyPhase = "rest" | "anticipation" | "rise" | "shine" | "descent" | "settle";
 
 export interface JobbyCycleSample {
   phase: JobbyPhase;
-  /** Vertical offset in normalized world units (0 = ground baseline, ~0.39 = apex). */
+  /** Vertical offset in normalized world units (0 = ground baseline, ~0.46 = apex). */
   y: number;
   /** Horizontal scale factor (anticipation + landing squash). */
   scaleX: number;
   /** Vertical scale factor (launch stretch + landing squash). */
   scaleY: number;
-  /** Subtle Z-axis tilt in radians (bounded within ±2 degrees). */
+  /** Subtle Z-axis playful tilt in radians. */
   rotZ: number;
+  /** Curious Y-axis idle glance offset in radians. */
+  glanceYaw: number;
   /** Normalized Bulb-body neutral white glow intensity in [0, 1]. */
   glowIntensity: number;
   /** Normalized radial outward pulse for Jobby's 5 real idea rays in [0, 1]. */
@@ -109,50 +145,53 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
-const ANTICIPATION_Y = -0.048;
-const ANTICIPATION_SX = 1.048;
-const ANTICIPATION_SY = 0.942;
-const ANTICIPATION_ROTZ = -0.015;
+const ANTICIPATION_Y = -0.055;
+const ANTICIPATION_SX = 1.06;
+const ANTICIPATION_SY = 0.925;
+const ANTICIPATION_ROTZ = -0.022;
 
-const APEX_BASE_Y = 0.36;
-const APEX_SX = 1.028;
-const APEX_SY = 1.036;
-const APEX_ROTZ = 0.026;
+const APEX_BASE_Y = 0.42;
+const APEX_SX = 1.032;
+const APEX_SY = 1.044;
+const APEX_ROTZ = 0.036;
 
 /**
- * Pure, boundary-continuous 6-segment animation sampler for the real Jobby.glb rig:
- *   0.00s - 1.20s: Calm Rest — subtle breathing bob & sway, glow off
- *   1.20s - 1.35s: Anticipation — crisp downward crouch & squash before takeoff
- *   1.35s - 1.70s: Rise — perceptible upward hop (~32-42px on desktop), stretch, glow ramps
- *   1.70s - 2.15s: Shine Peak — neutral porcelain illumination peak + 5 real idea rays pulse outward
- *   2.15s - 2.50s: Descent — smooth return to ground baseline, glow tapers cleanly
- *   2.50s - 2.75s: Landing Squash & Recover — damped cushion on landing
- *   2.75s - 4.00s: Quiet Pause — calm baseline breath before next loop
+ * Pure, boundary-continuous 6-segment lively cycle for Jobby (3.2s cadence):
+ *   0.00s - 0.70s: Energetic idle bob + curious glance
+ *   0.70s - 0.85s: Anticipation crouch & squash
+ *   0.85s - 1.20s: Crisp perceptible upward hop (~38-48px on desktop hero)
+ *   1.20s - 1.70s: Bright porcelain Shine Peak + 5 real idea rays burst outward
+ *   1.70s - 2.05s: Smooth gravity descent back to baseline
+ *   2.05s - 2.35s: Bouncy landing squash & recover
+ *   2.35s - 3.20s: Playful micro-bob & curious look-around before next jump
  */
 export function sampleJobbyCycle(elapsedSeconds: number): JobbyCycleSample {
   const safeSec = Number.isFinite(elapsedSeconds) ? elapsedSeconds : 0;
+  const cycleIndex = Math.floor(safeSec / JOBBY_CYCLE_DURATION);
+  const lookSign = cycleIndex % 2 === 0 ? 1 : -1;
   const t = ((safeSec % JOBBY_CYCLE_DURATION) + JOBBY_CYCLE_DURATION) % JOBBY_CYCLE_DURATION;
 
-  // 1. Calm Rest (0.00 -> 1.20s)
-  if (t < 1.2) {
-    const u = t / 1.2;
+  // 1. Lively Idle Rest (0.00 -> 0.70s)
+  if (t < 0.7) {
+    const u = t / 0.7;
     const wave = Math.sin(u * Math.PI * 2);
     const breath = 0.5 - 0.5 * Math.cos(u * Math.PI * 2);
     return {
       phase: "rest",
-      y: wave * 0.022,
-      scaleX: 1 + breath * 0.01,
-      scaleY: 1 + breath * 0.01,
-      rotZ: wave * 0.014,
+      y: wave * 0.028,
+      scaleX: 1 + breath * 0.012,
+      scaleY: 1 + breath * 0.012,
+      rotZ: wave * 0.02,
+      glanceYaw: Math.sin(u * Math.PI) * 0.14 * lookSign,
       glowIntensity: 0,
       rayPulse: 0,
       shineProgress: -1,
     };
   }
 
-  // 2. Anticipation crouch (1.20 -> 1.35s)
-  if (t < 1.35) {
-    const u = (t - 1.2) / 0.15;
+  // 2. Anticipation crouch (0.70 -> 0.85s)
+  if (t < 0.85) {
+    const u = (t - 0.7) / 0.15;
     const e = easeInOutSine(u);
     return {
       phase: "anticipation",
@@ -160,15 +199,16 @@ export function sampleJobbyCycle(elapsedSeconds: number): JobbyCycleSample {
       scaleX: lerp(1, ANTICIPATION_SX, e),
       scaleY: lerp(1, ANTICIPATION_SY, e),
       rotZ: lerp(0, ANTICIPATION_ROTZ, e),
-      glowIntensity: lerp(0, 0.06, e),
+      glanceYaw: 0,
+      glowIntensity: lerp(0, 0.08, e),
       rayPulse: 0,
       shineProgress: -1,
     };
   }
 
-  // 3. Rise / Jump (1.35 -> 1.70s)
-  if (t < 1.7) {
-    const u = (t - 1.35) / 0.35;
+  // 3. Energetic Rise / Hop (0.85 -> 1.20s)
+  if (t < 1.2) {
+    const u = (t - 0.85) / 0.35;
     const e = easeOutCubic(u);
     return {
       phase: "rise",
@@ -176,31 +216,33 @@ export function sampleJobbyCycle(elapsedSeconds: number): JobbyCycleSample {
       scaleX: lerp(ANTICIPATION_SX, APEX_SX, e),
       scaleY: lerp(ANTICIPATION_SY, APEX_SY, e),
       rotZ: lerp(ANTICIPATION_ROTZ, APEX_ROTZ, e),
-      glowIntensity: lerp(0.06, 0.82, e),
-      rayPulse: lerp(0, 0.45, e),
+      glanceYaw: Math.sin(u * Math.PI) * 0.12 * lookSign,
+      glowIntensity: lerp(0.08, 0.85, e),
+      rayPulse: lerp(0, 0.5, e),
       shineProgress: -1,
     };
   }
 
-  // 4. Shine Peak (1.70 -> 2.15s)
-  if (t < 2.15) {
-    const u = (t - 1.7) / 0.45;
+  // 4. Idea Shine Peak (1.20 -> 1.70s)
+  if (t < 1.7) {
+    const u = (t - 1.2) / 0.5;
     const bell = Math.sin(u * Math.PI);
     return {
       phase: "shine",
-      y: APEX_BASE_Y + bell * 0.032,
-      scaleX: APEX_SX + bell * 0.01,
-      scaleY: APEX_SY + bell * 0.01,
+      y: APEX_BASE_Y + bell * 0.04,
+      scaleX: APEX_SX + bell * 0.012,
+      scaleY: APEX_SY + bell * 0.012,
       rotZ: APEX_ROTZ * Math.cos(u * Math.PI),
-      glowIntensity: 0.82 + bell * 0.18,
-      rayPulse: 0.45 + bell * 0.55,
+      glanceYaw: Math.sin(u * Math.PI * 2) * 0.08,
+      glowIntensity: 0.85 + bell * 0.15,
+      rayPulse: 0.5 + bell * 0.5,
       shineProgress: u,
     };
   }
 
-  // 5. Descent (2.15 -> 2.50s)
-  if (t < 2.5) {
-    const u = (t - 2.15) / 0.35;
+  // 5. Descent (1.70 -> 2.05s)
+  if (t < 2.05) {
+    const u = (t - 1.7) / 0.35;
     const e = easeInOutCubic(u);
     return {
       phase: "descent",
@@ -208,36 +250,40 @@ export function sampleJobbyCycle(elapsedSeconds: number): JobbyCycleSample {
       scaleX: lerp(APEX_SX, 1, e),
       scaleY: lerp(APEX_SY, 1, e),
       rotZ: lerp(-APEX_ROTZ, 0, e),
-      glowIntensity: lerp(0.82, 0.08, e),
-      rayPulse: lerp(0.45, 0, e),
+      glanceYaw: 0,
+      glowIntensity: lerp(0.85, 0.08, e),
+      rayPulse: lerp(0.5, 0, e),
       shineProgress: -1,
     };
   }
 
-  // 6a. Landing Squash & Recover (2.50 -> 2.75s)
-  if (t < 2.75) {
-    const u = (t - 2.5) / 0.25;
+  // 6a. Landing Squash & Recover (2.05 -> 2.35s)
+  if (t < 2.35) {
+    const u = (t - 2.05) / 0.3;
     const squash = Math.sin(u * Math.PI);
     return {
       phase: "settle",
-      y: -squash * 0.028,
-      scaleX: 1 + squash * 0.052,
-      scaleY: 1 - squash * 0.055,
+      y: -squash * 0.036,
+      scaleX: 1 + squash * 0.065,
+      scaleY: 1 - squash * 0.068,
       rotZ: 0,
+      glanceYaw: 0,
       glowIntensity: lerp(0.08, 0, u),
       rayPulse: 0,
       shineProgress: -1,
     };
   }
 
-  // 6b. Quiet Pause (2.75 -> 4.00s)
-  const u = (t - 2.75) / (JOBBY_CYCLE_DURATION - 2.75);
+  // 6b. Playful mini-bob & curious look before next hop (2.35 -> 3.20s)
+  const u = (t - 2.35) / (JOBBY_CYCLE_DURATION - 2.35);
+  const miniHop = Math.sin(u * Math.PI) * 0.045;
   return {
     phase: "settle",
-    y: -Math.sin(u * Math.PI) * 0.01,
+    y: miniHop,
     scaleX: 1,
     scaleY: 1,
-    rotZ: 0,
+    rotZ: Math.sin(u * Math.PI * 2) * 0.016,
+    glanceYaw: -Math.sin(u * Math.PI) * 0.18 * lookSign,
     glowIntensity: 0,
     rayPulse: 0,
     shineProgress: -1,
@@ -250,7 +296,7 @@ export function sampleJobbyCycle(elapsedSeconds: number): JobbyCycleSample {
 export function computeRayPulseOffset(
   unitDir: readonly [number, number, number],
   rayPulse: number,
-  maxDisplacement: number = 0.15,
+  maxDisplacement: number = 0.22,
 ): [number, number, number] {
   const clamped = Math.max(0, Math.min(1, Number.isFinite(rayPulse) ? rayPulse : 0));
   const dist = clamped * maxDisplacement;
@@ -258,29 +304,24 @@ export function computeRayPulseOffset(
 }
 
 /**
- * Subtle natural eye-blink curve (quick 160ms blink every 5.4s, never rapid flashing).
+ * Expressive natural eye-blink curve (quick 160ms blink every 4.2s).
  */
 export function computeBlinkScale(elapsedSeconds: number): number {
-  const period = 5.4;
-  const blinkStart = 4.55;
+  const period = 4.2;
+  const blinkStart = 3.5;
   const blinkDur = 0.16;
   const safeSec = Number.isFinite(elapsedSeconds) ? elapsedSeconds : 0;
   const t = ((safeSec % period) + period) % period;
   if (t < blinkStart || t > blinkStart + blinkDur) return 1;
   const u = (t - blinkStart) / blinkDur;
-  return 1 - Math.sin(u * Math.PI) * 0.86;
+  return 1 - Math.sin(u * Math.PI) * 0.88;
 }
 
 export interface ScreenAnchorRect {
-  /** Center X in viewport pixels. */
   centerX: number;
-  /** Bottom Y in viewport pixels (where Jobby's base rests). */
   bottomY: number;
-  /** Target rendered height of Jobby in viewport pixels. */
   heightPx: number;
-  /** Desired base yaw facing angle in radians. */
   facingYaw: number;
-  /** Visibility weight in [0, 1]. */
   visibility: number;
 }
 
@@ -290,20 +331,20 @@ export interface WorldPose {
   scale: number;
   facingYaw: number;
   visibility: number;
+  /** True while actively leaping between two anchors so Jobby leans & arcs mid-flight. */
+  traveling?: boolean;
 }
 
 /**
  * Projects a screen-space anchor rectangle onto the z = 0 world plane of a
  * perspective camera positioned at (0, 0, cameraZ) with vertical `fovDeg`.
- * Assumes the normalized Jobby rig is `modelBaseHeight` world units tall with
- * a bottom-centered pivot at local y = 0.
  */
 export function projectAnchorToWorld(
   anchor: ScreenAnchorRect,
   viewportWidth: number,
   viewportHeight: number,
   cameraZ: number = 6,
-  fovDeg: number = 35,
+  fovDeg: number = 34,
   modelBaseHeight: number = 2.0,
 ): WorldPose {
   if (viewportWidth <= 0 || viewportHeight <= 0 || modelBaseHeight <= 0) {
@@ -332,17 +373,19 @@ export function projectAnchorToWorld(
 }
 
 /**
- * Smoothly interpolates between two world poses with a subtle horizontal travel arc
- * so Jobby curves gracefully between sections rather than sliding linearly.
+ * Smoothly interpolates between two world poses with a buoyant leap arc
+ * so Jobby visibly jumps between sections rather than sliding flatly.
  */
 export function interpolateWorldPose(from: WorldPose, to: WorldPose, progress: number): WorldPose {
-  const t = easeInOutCubic(Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0)));
-  const arcLift = Math.sin(t * Math.PI) * 0.14;
+  const clamped = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+  const t = easeInOutCubic(clamped);
+  const arcLift = Math.sin(t * Math.PI) * 0.28;
   return {
     x: lerp(from.x, to.x, t),
     y: lerp(from.y, to.y, t) + arcLift,
     scale: lerp(from.scale, to.scale, t),
     facingYaw: lerp(from.facingYaw, to.facingYaw, t),
     visibility: lerp(from.visibility, to.visibility, t),
+    traveling: clamped > 0.04 && clamped < 0.96,
   };
 }

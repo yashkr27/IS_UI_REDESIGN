@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Icon } from "@/components/marketing/Icon";
+import { JobbyIdeaBubble } from "@/components/motion/JobbyIdeaBubble";
 import {
   JobbyAnchorSlot,
   useLandingMotion,
@@ -72,7 +73,7 @@ export function StrategicShift() {
   const handleModeChange = (next: "compare" | "manual" | "concierge") => {
     setMode(next);
     setUntangled(next !== "manual");
-    triggerReaction("card-hover", next === "manual" ? -1 : 1);
+    triggerReaction(next === "manual" ? "shake" : "spin-hop");
   };
 
   return (
@@ -185,25 +186,35 @@ export function StrategicShift() {
         </div>
 
         {/* Center: Tangled -> Untangled SVG Flow + Jobby Handoff Anchor */}
-        <div className="flex flex-row items-center justify-center gap-4 py-2 lg:col-span-2 lg:flex-col lg:py-6">
+        <div className="flex flex-col items-center justify-center gap-3 py-2 lg:col-span-2 lg:py-4">
           <JobbyAnchorSlot
             id="comparison"
             showMobileBadge={true}
             ariaLabel="Jobby guiding the shift from manual search to concierge"
-            className="h-20 w-20 shrink-0 lg:h-32 lg:w-32"
+            className="h-24 w-24 shrink-0 lg:h-32 lg:w-32"
+          />
+
+          <JobbyIdeaBubble
+            anchor="comparison"
+            tag="Idea"
+            text={
+              mode === "manual"
+                ? "Too many tabs — let's untangle this."
+                : "A few minutes a day instead of nights."
+            }
+            className="max-w-[200px] text-center"
           />
 
           <div aria-hidden="true" className="hidden w-full lg:block">
-            <svg viewBox="0 0 140 240" fill="none" className="mx-auto h-56 w-full overflow-visible">
-              {/* Tangled manual crossings on left untangling into parallel lanes on right */}
+            <svg viewBox="0 0 140 240" fill="none" className="mx-auto h-48 w-full overflow-visible">
               {[
                 {
                   tangled: "M 4 24 C 52 120, 74 10, 136 24",
-                  clean: "M 4 24 C 50 24, 90 24, 136 24",
+                  clean: "M 4 24 C 48 48, 92 108, 136 120",
                 },
                 {
                   tangled: "M 4 72 C 44 18, 86 196, 136 72",
-                  clean: "M 4 72 C 50 72, 90 72, 136 72",
+                  clean: "M 4 72 C 52 84, 92 114, 136 120",
                 },
                 {
                   tangled: "M 4 120 C 56 210, 80 34, 136 120",
@@ -211,11 +222,11 @@ export function StrategicShift() {
                 },
                 {
                   tangled: "M 4 168 C 48 64, 92 216, 136 168",
-                  clean: "M 4 168 C 50 168, 90 168, 136 168",
+                  clean: "M 4 168 C 52 156, 92 126, 136 120",
                 },
                 {
                   tangled: "M 4 216 C 60 110, 78 228, 136 216",
-                  clean: "M 4 216 C 50 216, 90 216, 136 216",
+                  clean: "M 4 216 C 48 192, 92 132, 136 120",
                 },
               ].map((lane, idx) => (
                 <motion.path
@@ -224,11 +235,12 @@ export function StrategicShift() {
                   animate={{ d: untangled ? lane.clean : lane.tangled }}
                   transition={{ duration: staticMotion ? 0 : 0.6, ease: "easeInOut" }}
                   stroke={untangled ? "#0A0A0A" : "rgba(110,110,115,0.45)"}
-                  strokeWidth={untangled ? 1.6 : 1.3}
+                  strokeWidth={untangled ? 1.65 : 1.35}
                   strokeDasharray={untangled ? "none" : "4 4"}
                   strokeLinecap="round"
                 />
               ))}
+              {untangled ? <circle cx="136" cy="120" r="4" fill="#0A0A0A" /> : null}
             </svg>
           </div>
         </div>

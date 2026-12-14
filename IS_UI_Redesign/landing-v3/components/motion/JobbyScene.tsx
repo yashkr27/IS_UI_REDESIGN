@@ -9,6 +9,7 @@ import {
   type WorldPose,
 } from "@/lib/motion-math";
 import { GlowHalo } from "@/components/motion/GlowHalo";
+import { JobbyIdeaBubble } from "@/components/motion/JobbyIdeaBubble";
 import {
   useLandingMotion,
   type JobbyAnchorId,
@@ -23,17 +24,27 @@ const ANCHOR_ORDER: readonly JobbyAnchorId[] = [
   "hero",
   "walkthrough",
   "comparison",
+  "pricing",
   "trial",
+  "faq",
   "final-cta",
 ];
 
 const ANCHOR_FACING: Record<JobbyAnchorId, number> = {
-  hero: -0.08,
-  walkthrough: -0.14,
+  hero: -0.06,
+  walkthrough: -0.16,
   comparison: 0.08,
-  trial: -0.06,
+  pricing: -0.14,
+  trial: -0.1,
+  faq: 0.14,
   "final-cta": 0,
 };
+
+const HERO_IDEAS = [
+  "Drag to rotate me · click to hop!",
+  "14 days free — no credit card required.",
+  "Every CV tailored from your own record.",
+] as const;
 
 const PERSISTENT_CAMERA_Z = 6.0;
 const PERSISTENT_FOV = 34;
@@ -59,18 +70,21 @@ export function JobbyPosterFallback({
 
 /**
  * Single persistent transparent WebGL canvas for desktop (>= 1024px).
- * Measures all registered `[data-jobby-anchor]` DOM slots and flies ONE Jobby.glb
- * instance smoothly across hero -> walkthrough -> comparison -> trial -> final CTA,
- * hiding cleanly while passing over dense Pricing/FAQ tables so content is never obscured.
+ * Flies ONE Jobby.glb smoothly across all 7 section anchors (hero -> walkthrough ->
+ * comparison -> pricing -> trial -> faq -> final-cta) and triggers an arrival hop/shine
+ * whenever Jobby enters a new section!
  */
 export function PersistentJobbyOverlay() {
   const {
     anchorsRef,
+    setActiveAnchorId,
     syncEpochMs,
     reduceMotion,
     motionPaused,
     pointerRef,
     reactionRef,
+    userSpinRef,
+    triggerReaction,
     setWebglFailed,
     webglFailed,
     setJobbyLoaded,
@@ -79,11 +93,13 @@ export function PersistentJobbyOverlay() {
   const [isDesktop, setIsDesktop] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [hasVisibleAnchor, setHasVisibleAnchor] = useState(true);
+  const lastActiveAnchorRef = useRef<JobbyAnchorId>("hero");
+
   const worldPoseRef = useRef<WorldPose>({
-    x: 1.4,
-    y: -0.8,
-    scale: 1,
-    facingYaw: -0.08,
+    x: 1.2,
+    y: -0.5,
+    scale: 0.65,
+    facingYaw: -0.06,
     visibility: 1,
   });
 
@@ -109,7 +125,7 @@ export function PersistentJobbyOverlay() {
       distFromFocus: number;
     }> = [];
 
-    const focusY = vh * 0.48;
+    const focusY = vh * 0.46;
 
     for (const id of ANCHOR_ORDER) {
       const el = anchorsRef.current.get(id);
@@ -118,14 +134,8 @@ export function PersistentJobbyOverlay() {
       if (rect.width <= 0 || rect.height <= 0) continue;
 
       const centerY = rect.top + rect.height / 2;
-      const onScreen = rect.bottom > -vh * 0.25 && rect.top < vh * 1.25;
-      const heightPx = Math.min(rect.height * 0.82, id === "hero" ? 320 : 190);
-      const bottomY = rect.bottom - Math.max(8, rect.height * 0.08);
-
-      // Compute clean visibility fade near viewport edges so Jobby never collides with navbar
-      const topClear = Math.max(0, Math.min(1, (rect.bottom - 90) / 140));
-      const bottomClear = Math.max(0, Math.min(1, (vh + 40 - rect.top) / 160));
-      const visibility = onScreen ? topClear * bottomClear : 0;
+      const heightPx = Math.min(rect.height * 0.84, id === "hero" ? 320 : 165);
+      const bottomY = rect.bottom - Math.max(10, rect.height * 0.1);
 
       measured.push({
         id,
@@ -135,7 +145,7 @@ export function PersistentJobbyOverlay() {
           bottomY,
           heightPx,
           facingYaw: ANCHOR_FACING[id],
-          visibility,
+          visibility: 1,
         },
         distFromFocus: Math.abs(centerY - focusY),
       });
@@ -147,7 +157,16 @@ export function PersistentJobbyOverlay() {
       return;
     }
 
-    // Find the two anchors bracketing the viewport focus line for smooth travel
+    const nearest = measured.reduce((best, cur) =>
+      cur.distFromFocus < best.distFromFocus ? cur : best,
+    );
+
+    if (nearest.id !== lastActiveAnchorRef.current) {
+      lastActiveAnchorRef.current = nearest.id;
+      setActiveAnchorId(nearest.id);
+      triggerReaction(nearest.id === "trial" ? "spin-hop" : "hop");
+    }
+
     const sortedByTop = [...measured].sort((a, b) => a.rect.top - b.rect.top);
     let upper = sortedByTop[0];
     let lower = sortedByTop[sortedByTop.length - 1];
@@ -187,22 +206,10 @@ export function PersistentJobbyOverlay() {
         PERSISTENT_FOV,
       );
 
-      // Hide gracefully across huge gaps (e.g. Pricing / FAQ where no anchor sits on screen)
-      const gapTooLarge = span > vh * 1.45 && t > 0.22 && t < 0.78;
-      if (gapTooLarge) {
-        const edgeFade =
-          t <= 0.5 ? Math.max(0, 1 - (t - 0.22) / 0.12) : Math.max(0, (t - 0.66) / 0.12);
-        nextPose = interpolateWorldPose(fromPose, toPose, t);
-        nextPose.visibility = Math.min(nextPose.visibility, edgeFade);
-      } else {
-        // Keep Jobby locked on the active anchor near endpoints, smoothly arcing in between
-        const travelT = t < 0.12 ? 0 : t > 0.88 ? 1 : (t - 0.12) / 0.76;
-        nextPose = interpolateWorldPose(fromPose, toPose, travelT);
-      }
+      // Keep Jobby settled smoothly near each anchor, flying along an arc in between
+      const travelT = t < 0.14 ? 0 : t > 0.86 ? 1 : (t - 0.14) / 0.72;
+      nextPose = interpolateWorldPose(fromPose, toPose, travelT);
     } else {
-      const nearest = measured.reduce((best, cur) =>
-        cur.distFromFocus < best.distFromFocus ? cur : best,
-      );
       nextPose = projectAnchorToWorld(
         nearest.screenAnchor,
         vw,
@@ -214,7 +221,7 @@ export function PersistentJobbyOverlay() {
 
     worldPoseRef.current = nextPose;
     setHasVisibleAnchor(nextPose.visibility > 0.02);
-  }, [anchorsRef]);
+  }, [anchorsRef, setActiveAnchorId, triggerReaction]);
 
   useEffect(() => {
     if (!isDesktop || webglFailed) return;
@@ -274,6 +281,7 @@ export function PersistentJobbyOverlay() {
         pointerRef={pointerRef}
         worldPoseRef={worldPoseRef}
         reactionRef={reactionRef}
+        userSpinRef={userSpinRef}
         cameraZ={PERSISTENT_CAMERA_Z}
         fov={PERSISTENT_FOV}
         onLoaded={() => {
@@ -291,13 +299,10 @@ interface JobbySceneProps {
 }
 
 /**
- * Hero studio anchor for Jobby:
- * - On desktop (>= 1024px): registers the `hero` anchor for the single persistent WebGL
- *   canvas so the exact same 3D Jobby instance travels smoothly to the Walkthrough & down-page
- *   anchors. If WebGL is unavailable/fails or before client mount, renders the authentic
- *   real-model `/models/jobby-poster.png` fallback cleanly inside the bounded hero studio.
- * - On mobile (< 1024px): mounts a bounded local WebGL canvas inside the hero studio so a
- *   full-screen overlay never obscures mobile reading content.
+ * Hero Interactive 3D Jobby Studio:
+ * - Drag horizontally directly on Jobby to rotate him 360° with smooth inertia.
+ * - Click Jobby to make him do a celebratory spin-hop + porcelain flash + 5-ray burst
+ *   and cycle his Hero Idea Bubble!
  */
 export function JobbyScene({ className = "" }: JobbySceneProps) {
   const {
@@ -307,6 +312,8 @@ export function JobbyScene({ className = "" }: JobbySceneProps) {
     motionPaused,
     pointerRef,
     reactionRef,
+    userSpinRef,
+    triggerReaction,
     webglFailed,
     setWebglFailed,
     jobbyLoaded,
@@ -315,7 +322,12 @@ export function JobbyScene({ className = "" }: JobbySceneProps) {
 
   const [isDesktop, setIsDesktop] = useState<boolean | null>(null);
   const [onScreen, setOnScreen] = useState(true);
+  const [heroIdeaIdx, setHeroIdeaIdx] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
   const studioRef = useRef<HTMLDivElement>(null);
+  const dragStartXRef = useRef(0);
+  const dragMovedRef = useRef(false);
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
@@ -340,46 +352,111 @@ export function JobbyScene({ className = "" }: JobbySceneProps) {
     return () => obs.disconnect();
   }, []);
 
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStartXRef.current = e.clientX;
+    dragMovedRef.current = false;
+    setIsDragging(true);
+    userSpinRef.current.dragging = true;
+    userSpinRef.current.velocity = 0;
+    userSpinRef.current.lastInteractionMs = performance.now();
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!userSpinRef.current.dragging) return;
+    const dx = e.clientX - dragStartXRef.current;
+    if (Math.abs(dx) > 4) dragMovedRef.current = true;
+    const deltaAngle = dx * 0.014;
+    userSpinRef.current.angle += deltaAngle;
+    userSpinRef.current.velocity = deltaAngle * 0.45;
+    userSpinRef.current.lastInteractionMs = performance.now();
+    dragStartXRef.current = e.clientX;
+  };
+
+  const endDrag = () => {
+    if (!userSpinRef.current.dragging) return;
+    userSpinRef.current.dragging = false;
+    userSpinRef.current.lastInteractionMs = performance.now();
+    setIsDragging(false);
+    if (!dragMovedRef.current) {
+      triggerReaction("spin-hop");
+      setHeroIdeaIdx((i) => (i + 1) % HERO_IDEAS.length);
+    }
+  };
+
   const showPosterFallback = isDesktop === null || webglFailed || !jobbyLoaded;
   const showBoundedMobileCanvas = isDesktop === false && !webglFailed;
 
   return (
-    <div
-      ref={studioRef}
-      data-jobby-anchor="hero"
-      onPointerEnter={() => {
-        pointerRef.current.hovered = true;
-      }}
-      onPointerLeave={() => {
-        pointerRef.current.hovered = false;
-      }}
-      className={`relative flex h-[310px] w-full items-center justify-center sm:h-[360px] lg:h-[430px] ${className}`}
-    >
-      <GlowHalo syncEpochMs={syncEpochMs} paused={reduceMotion || motionPaused || !onScreen} />
+    <div className="flex flex-col items-center">
+      <div
+        ref={studioRef}
+        data-jobby-anchor="hero"
+        data-jobby-interactive="true"
+        role="button"
+        tabIndex={0}
+        aria-label="Interactive 3D Jobby mascot — drag to rotate 360 degrees or click to make Jobby jump and shine"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onPointerEnter={() => {
+          pointerRef.current.hovered = true;
+        }}
+        onPointerLeave={() => {
+          pointerRef.current.hovered = false;
+          endDrag();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            triggerReaction("spin-hop");
+            setHeroIdeaIdx((i) => (i + 1) % HERO_IDEAS.length);
+          } else if (e.key === "ArrowLeft") {
+            userSpinRef.current.angle -= 0.45;
+            userSpinRef.current.lastInteractionMs = performance.now();
+          } else if (e.key === "ArrowRight") {
+            userSpinRef.current.angle += 0.45;
+            userSpinRef.current.lastInteractionMs = performance.now();
+          }
+        }}
+        className={`relative flex h-[310px] w-full select-none items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg sm:h-[360px] lg:h-[420px] ${
+          isDragging ? "cursor-grabbing" : "cursor-grab"
+        } ${className}`}
+      >
+        <GlowHalo syncEpochMs={syncEpochMs} paused={reduceMotion || motionPaused || !onScreen} />
 
-      {showPosterFallback ? (
-        <div className="relative z-10 h-[240px] w-[240px] sm:h-[280px] sm:w-[280px] lg:h-[320px] lg:w-[320px]">
-          <JobbyPosterFallback />
-        </div>
-      ) : null}
+        {showPosterFallback ? (
+          <div className="relative z-10 h-[240px] w-[240px] sm:h-[280px] sm:w-[280px] lg:h-[310px] lg:w-[310px]">
+            <JobbyPosterFallback />
+          </div>
+        ) : null}
 
-      {showBoundedMobileCanvas ? (
-        <div className="absolute inset-0 z-10 h-full w-full [&_*]:!pointer-events-none">
-          <JobbyCanvas
-            syncEpochMs={syncEpochMs}
-            reduceMotion={reduceMotion}
-            motionPaused={motionPaused}
-            isMobile={true}
-            isVisible={onScreen}
-            pointerRef={pointerRef}
-            reactionRef={reactionRef}
-            cameraZ={4.6}
-            fov={34}
-            onLoaded={() => setJobbyLoaded(true)}
-            onWebglError={() => setWebglFailed(true)}
-          />
-        </div>
-      ) : null}
+        {showBoundedMobileCanvas ? (
+          <div className="absolute inset-0 z-10 h-full w-full [&_*]:!pointer-events-none">
+            <JobbyCanvas
+              syncEpochMs={syncEpochMs}
+              reduceMotion={reduceMotion}
+              motionPaused={motionPaused}
+              isMobile={true}
+              isVisible={onScreen}
+              pointerRef={pointerRef}
+              reactionRef={reactionRef}
+              userSpinRef={userSpinRef}
+              cameraZ={4.6}
+              fov={34}
+              onLoaded={() => setJobbyLoaded(true)}
+              onWebglError={() => setWebglFailed(true)}
+            />
+          </div>
+        ) : null}
+      </div>
+
+      {/* Crisp contextual Hero Idea Bubble + rotate hint right underneath Jobby */}
+      <div className="relative z-20 -mt-3">
+        <JobbyIdeaBubble anchor="hero" text={HERO_IDEAS[heroIdeaIdx]} />
+      </div>
     </div>
   );
 }

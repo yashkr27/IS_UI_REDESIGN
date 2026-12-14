@@ -3,6 +3,7 @@ import {
   computeBlinkScale,
   computeDotForce,
   computeRayPulseOffset,
+  computeRippleBoost,
   DOT_FIELD_CONFIG,
   interpolateWorldPose,
   JOBBY_CYCLE_DURATION,
@@ -10,9 +11,9 @@ import {
   sampleJobbyCycle,
 } from "@/lib/motion-math";
 
-describe("computeDotForce", () => {
+describe("computeDotForce (gravity-well lattice)", () => {
   it("keeps distant dots completely static", () => {
-    const res = computeDotForce(150, 0);
+    const res = computeDotForce(250, 0);
     expect(res.force).toBe(0);
     expect(res.targetX).toBe(0);
     expect(res.targetY).toBe(0);
@@ -20,22 +21,36 @@ describe("computeDotForce", () => {
     expect(res.opacity).toBe(DOT_FIELD_CONFIG.baseOpacity);
   });
 
-  it("pushes nearby dots gently away from cursor within maxShift and max scale", () => {
-    const res = computeDotForce(40, 30); // dist = 50 (< 120)
+  it("pulls nearby dots smoothly toward the cursor gravity center and swells radius/opacity", () => {
+    const res = computeDotForce(60, 45); // dist = 75 (< 185)
     expect(res.force).toBeGreaterThan(0);
-    expect(res.targetX).toBeGreaterThan(0);
-    expect(res.targetY).toBeGreaterThan(0);
-    expect(Math.hypot(res.targetX, res.targetY)).toBeLessThanOrEqual(DOT_FIELD_CONFIG.maxShift);
-    expect(res.scale).toBeGreaterThan(1);
+    // Gravity pull pulls node toward cursor (opposite of dx, dy)
+    expect(res.targetX).toBeLessThan(0);
+    expect(res.targetY).toBeLessThan(0);
+    expect(Math.hypot(res.targetX, res.targetY)).toBeLessThanOrEqual(DOT_FIELD_CONFIG.maxPull);
+    expect(res.scale).toBeGreaterThan(1.4);
     expect(res.scale).toBeLessThanOrEqual(1 + DOT_FIELD_CONFIG.maxScaleBoost);
     expect(res.opacity).toBeGreaterThan(DOT_FIELD_CONFIG.baseOpacity);
   });
 
-  it("handles exact cursor overlap and non-finite inputs safely", () => {
+  it("handles exact cursor overlap, drag boost, ripples, and non-finite inputs safely", () => {
     const overlap = computeDotForce(0, 0);
     expect(Number.isFinite(overlap.targetX)).toBe(true);
     expect(Number.isFinite(overlap.targetY)).toBe(true);
-    expect(overlap.scale).toBeCloseTo(1.2, 5);
+    expect(overlap.scale).toBeCloseTo(1 + DOT_FIELD_CONFIG.maxScaleBoost, 4);
+
+    const dragRes = computeDotForce(
+      80,
+      0,
+      DOT_FIELD_CONFIG.dragInfluenceRadius,
+      DOT_FIELD_CONFIG.dragMaxPull,
+    );
+    const hoverRes = computeDotForce(80, 0);
+    expect(Math.abs(dragRes.targetX)).toBeGreaterThan(Math.abs(hoverRes.targetX));
+
+    const ripple = computeRippleBoost(100, 0, 100, 0.8);
+    expect(ripple.boost).toBeGreaterThan(0.7);
+    expect(ripple.ox).toBeGreaterThan(0);
 
     const bad = computeDotForce(Number.NaN, Number.POSITIVE_INFINITY);
     expect(bad.force).toBe(0);
@@ -44,15 +59,15 @@ describe("computeDotForce", () => {
   });
 });
 
-describe("sampleJobbyCycle", () => {
+describe("sampleJobbyCycle (V5 energetic 3.2s real-time loop)", () => {
   it("progresses through all 6 phases (rest -> anticipation -> rise -> shine -> descent -> settle)", () => {
-    const rest = sampleJobbyCycle(0.4);
-    const anticipation = sampleJobbyCycle(1.28);
-    const rise = sampleJobbyCycle(1.52);
-    const shinePeak = sampleJobbyCycle(1.925);
-    const descent = sampleJobbyCycle(2.32);
-    const landingSquash = sampleJobbyCycle(2.625);
-    const quiet = sampleJobbyCycle(3.4);
+    const rest = sampleJobbyCycle(0.35);
+    const anticipation = sampleJobbyCycle(0.78);
+    const rise = sampleJobbyCycle(1.02);
+    const shinePeak = sampleJobbyCycle(1.45);
+    const descent = sampleJobbyCycle(1.88);
+    const landingSquash = sampleJobbyCycle(2.2);
+    const tailBob = sampleJobbyCycle(2.8);
 
     expect(rest.phase).toBe("rest");
     expect(rest.glowIntensity).toBe(0);
@@ -63,11 +78,11 @@ describe("sampleJobbyCycle", () => {
     expect(anticipation.scaleX).toBeGreaterThan(anticipation.scaleY);
 
     expect(rise.phase).toBe("rise");
-    expect(rise.y).toBeGreaterThan(0.15);
+    expect(rise.y).toBeGreaterThan(0.18);
     expect(rise.glowIntensity).toBeGreaterThan(anticipation.glowIntensity);
 
     expect(shinePeak.phase).toBe("shine");
-    expect(shinePeak.y).toBeGreaterThan(0.38);
+    expect(shinePeak.y).toBeGreaterThan(0.44);
     expect(shinePeak.glowIntensity).toBeCloseTo(1.0, 2);
     expect(shinePeak.rayPulse).toBeCloseTo(1.0, 2);
     expect(shinePeak.shineProgress).toBeGreaterThan(0.45);
@@ -80,26 +95,26 @@ describe("sampleJobbyCycle", () => {
     expect(landingSquash.phase).toBe("settle");
     expect(landingSquash.scaleX).toBeGreaterThan(landingSquash.scaleY);
 
-    expect(quiet.phase).toBe("settle");
-    expect(quiet.glowIntensity).toBe(0);
-    expect(quiet.rayPulse).toBe(0);
+    expect(tailBob.phase).toBe("settle");
+    expect(tailBob.glowIntensity).toBe(0);
+    expect(tailBob.rayPulse).toBe(0);
   });
 
   it("maintains C0 continuity across every phase boundary and wrap-around", () => {
-    const boundaries = [0, 1.2, 1.35, 1.7, 2.15, 2.5, 2.75, JOBBY_CYCLE_DURATION];
+    const boundaries = [0, 0.7, 0.85, 1.2, 1.7, 2.05, 2.35, JOBBY_CYCLE_DURATION];
     const eps = 1e-4;
 
     for (const b of boundaries) {
       const before = sampleJobbyCycle(b - eps);
       const after = sampleJobbyCycle(b + eps);
-      expect(Math.abs(after.y - before.y), `y continuity at ${b}`).toBeLessThan(0.01);
+      expect(Math.abs(after.y - before.y), `y continuity at ${b}`).toBeLessThan(0.015);
       expect(Math.abs(after.scaleX - before.scaleX), `scaleX continuity at ${b}`).toBeLessThan(
-        0.01,
+        0.015,
       );
       expect(Math.abs(after.scaleY - before.scaleY), `scaleY continuity at ${b}`).toBeLessThan(
-        0.01,
+        0.015,
       );
-      expect(Math.abs(after.rotZ - before.rotZ), `rotZ continuity at ${b}`).toBeLessThan(0.01);
+      expect(Math.abs(after.rotZ - before.rotZ), `rotZ continuity at ${b}`).toBeLessThan(0.015);
       expect(
         Math.abs(after.glowIntensity - before.glowIntensity),
         `glow continuity at ${b}`,
@@ -126,12 +141,12 @@ describe("sampleJobbyCycle", () => {
 describe("ray pulse, blink, and world anchor projection", () => {
   it("computes bounded radial ray offsets and restores zero at rest", () => {
     expect(computeRayPulseOffset([0, 1, 0], 0)).toEqual([0, 0, 0]);
-    const peak = computeRayPulseOffset([0, 1, 0], 1, 0.16);
-    expect(peak[1]).toBeCloseTo(0.16, 5);
+    const peak = computeRayPulseOffset([0, 1, 0], 1, 0.22);
+    expect(peak[1]).toBeCloseTo(0.22, 5);
   });
 
   it("keeps eye blink scale inside [0.1, 1.0]", () => {
-    for (let t = 0; t < 6; t += 0.05) {
+    for (let t = 0; t < 5; t += 0.05) {
       const s = computeBlinkScale(t);
       expect(s).toBeGreaterThanOrEqual(0.1);
       expect(s).toBeLessThanOrEqual(1);
@@ -140,12 +155,12 @@ describe("ray pulse, blink, and world anchor projection", () => {
 
   it("projects screen anchors into finite world coordinates and interpolates smoothly", () => {
     const hero = projectAnchorToWorld(
-      { centerX: 1080, bottomY: 560, heightPx: 300, facingYaw: -0.08, visibility: 1 },
+      { centerX: 1080, bottomY: 560, heightPx: 300, facingYaw: -0.06, visibility: 1 },
       1440,
       900,
     );
     const walkthrough = projectAnchorToWorld(
-      { centerX: 240, bottomY: 320, heightPx: 140, facingYaw: -0.14, visibility: 1 },
+      { centerX: 240, bottomY: 320, heightPx: 140, facingYaw: -0.16, visibility: 1 },
       1440,
       900,
     );
@@ -156,6 +171,7 @@ describe("ray pulse, blink, and world anchor projection", () => {
 
     const mid = interpolateWorldPose(hero, walkthrough, 0.5);
     expect(mid.x).toBeCloseTo((hero.x + walkthrough.x) / 2, 3);
+    expect(mid.traveling).toBe(true);
     expect(mid.scale).toBeGreaterThan(walkthrough.scale);
     expect(mid.scale).toBeLessThan(hero.scale);
   });

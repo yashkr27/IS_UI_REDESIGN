@@ -114,7 +114,7 @@ export function PreferencesStage({
                 type="text"
                 readOnly
                 defaultValue="Staff / Lead Frontend Engineer"
-                className="mt-1.5 w-full rounded-lg bg-surge-containerLow px-3 py-2 text-body-sm font-medium text-surge-fg outline-none focus:ring-1 focus:ring-surge-fg"
+                className="mt-1.5 w-full rounded-lg bg-surge-containerLow px-2.5 py-2 text-xs font-medium text-surge-fg outline-none focus:ring-1 focus:ring-surge-fg"
               />
             </div>
 
@@ -152,7 +152,7 @@ export function PreferencesStage({
                 type="text"
                 readOnly
                 defaultValue="Remote (US / Global Anywhere)"
-                className="mt-1.5 w-full rounded-lg bg-surge-containerLow px-3 py-2 text-body-sm font-medium text-surge-fg outline-none focus:ring-1 focus:ring-surge-fg"
+                className="mt-1.5 w-full rounded-lg bg-surge-containerLow px-2.5 py-2 text-xs font-medium text-surge-fg outline-none focus:ring-1 focus:ring-surge-fg"
               />
             </div>
 

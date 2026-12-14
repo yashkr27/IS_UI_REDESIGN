@@ -9,6 +9,7 @@ import {
   FREE_TRIAL_LINE,
 } from "@/lib/marketing/package-offer";
 import { Icon } from "@/components/marketing/Icon";
+import { JobbyIdeaBubble } from "@/components/motion/JobbyIdeaBubble";
 import {
   JobbyAnchorSlot,
   useLandingMotion,
@@ -35,7 +36,7 @@ export function TrialBanner() {
 
   const replayPreview = () => {
     setStackReplayKey((k) => k + 1);
-    triggerReaction("celebrate");
+    triggerReaction("spin-hop");
   };
 
   return (
@@ -96,12 +97,20 @@ export function TrialBanner() {
 
           {/* Right: Jobby Trial Anchor + Dimensional Settling Job-Package Stack */}
           <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center lg:col-span-5 lg:justify-end">
-            <JobbyAnchorSlot
-              id="trial"
-              showMobileBadge={true}
-              ariaLabel="Jobby celebrating the 14-day free evaluation"
-              className="h-28 w-28 shrink-0 lg:h-40 lg:w-36"
-            />
+            <div className="flex flex-col items-center gap-2">
+              <JobbyAnchorSlot
+                id="trial"
+                showMobileBadge={true}
+                ariaLabel="Jobby celebrating the 14-day free evaluation"
+                className="h-28 w-28 shrink-0 lg:h-40 lg:w-36"
+              />
+              <JobbyIdeaBubble
+                anchor="trial"
+                tag="Free"
+                text="100 job packages — zero card needed."
+                className="max-w-[190px] text-center"
+              />
+            </div>
 
             <motion.div
               key={stackReplayKey}

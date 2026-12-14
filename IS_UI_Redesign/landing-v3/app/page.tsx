@@ -12,7 +12,7 @@ import { Footer } from "@/components/marketing/Footer";
 export default function HomePage() {
   return (
     <LandingMotionProvider>
-      <div className="flex min-h-screen flex-col bg-surge-bg font-display text-surge-fg antialiased">
+      <div className="flex min-h-screen flex-col bg-transparent font-display text-surge-fg antialiased">
         <Navbar />
         <main className="flex-1">
           <HeroScrollBridge nextSection={<ConsoleWalkthrough />} />

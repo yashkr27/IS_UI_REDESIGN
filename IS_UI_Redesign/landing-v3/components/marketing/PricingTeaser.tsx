@@ -13,7 +13,11 @@ import {
 } from "@/lib/marketing/packages";
 import { ALLOWANCE_HEADLINE, PACKAGE_VALIDITY } from "@/lib/marketing/package-offer";
 import { Icon } from "@/components/marketing/Icon";
-import { useLandingMotion } from "@/components/motion/LandingMotionProvider";
+import { JobbyIdeaBubble } from "@/components/motion/JobbyIdeaBubble";
+import {
+  JobbyAnchorSlot,
+  useLandingMotion,
+} from "@/components/motion/LandingMotionProvider";
 
 function upgradeRows(key: Exclude<PackageKey, "starter">): string[] {
   const tierBelow: PackageKey = key === "end_to_end" ? "professional" : "starter";
@@ -80,11 +84,22 @@ const TIER_LAYERS: Record<PackageKey, ReadonlyArray<{ title: string; subtitle: s
  * - Full 14-row semantic comparison matrix available on BOTH desktop and mobile via
  *   accessible disclosure (expanded by default so all 14 rows remain immediately readable & SSR-verifiable).
  */
+const TIER_IDEAS: Record<PackageKey, string> = {
+  starter: "600 job packages + tailored CVs + manual submission.",
+  professional: "Most popular — adds makeover, contacts & 100 Instant CVs.",
+  end_to_end: "Full interview prep, dossiers, and recruiter advocacy.",
+};
+
 export function PricingTeaser() {
-  const { reduceMotion, motionPaused } = useLandingMotion();
+  const { reduceMotion, motionPaused, triggerReaction } = useLandingMotion();
   const staticMotion = reduceMotion || motionPaused;
   const [selectedTier, setSelectedTier] = useState<PackageKey>("professional");
   const [showMatrix, setShowMatrix] = useState<boolean>(true);
+
+  const selectTier = (key: PackageKey) => {
+    setSelectedTier(key);
+    triggerReaction(key === "end_to_end" ? "spin-hop" : "hop");
+  };
 
   const activeLayers = TIER_LAYERS[selectedTier];
 
@@ -100,63 +115,82 @@ export function PricingTeaser() {
         <p className="mt-space-sm text-body-md text-surge-muted">{PACKAGES_AXIS_LINE}</p>
       </div>
 
-      {/* Shared 600-package visual layer diagram */}
-      <div className="mx-auto mb-8 max-w-3xl rounded-2xl border border-surge-border bg-surge-surface p-5 shadow-soft">
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <p className="text-label-caps font-semibold uppercase tracking-widest text-surge-muted">
-              Same core foundation · Layered concierge support
-            </p>
-            <p className="mt-1 text-body-sm text-surge-muted">
-              Select a package below to see which layers stack onto your {ALLOWANCE_HEADLINE}.
-            </p>
+      {/* Shared 600-package visual layer diagram + Jobby Pricing Anchor */}
+      <div className="mx-auto mb-8 max-w-4xl rounded-2xl border border-surge-border bg-surge-surface/95 p-5 shadow-soft">
+        <div className="grid grid-cols-1 items-center gap-5 lg:grid-cols-12">
+          <div className="flex flex-col items-center gap-2 lg:col-span-3">
+            <JobbyAnchorSlot
+              id="pricing"
+              showMobileBadge={true}
+              ariaLabel="Jobby highlighting the three one-time packages"
+              className="h-24 w-24 lg:h-32 lg:w-32"
+            />
+            <JobbyIdeaBubble
+              anchor="pricing"
+              tag="Tip"
+              text={TIER_IDEAS[selectedTier]}
+              className="text-center"
+            />
           </div>
-          <div className="flex gap-1.5" role="group" aria-label="Preview tier layers">
-            {MARKETING_PACKAGES.map((pkg) => {
-              const active = selectedTier === pkg.key;
-              return (
-                <button
-                  key={pkg.key}
-                  type="button"
-                  onClick={() => setSelectedTier(pkg.key)}
-                  aria-pressed={active}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg ${
-                    active
-                      ? "bg-surge-fg text-surge-bg"
-                      : "bg-surge-containerLow text-surge-muted hover:text-surge-fg"
+
+          <div className="lg:col-span-9">
+            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+              <div>
+                <p className="text-label-caps font-semibold uppercase tracking-widest text-surge-muted">
+                  Same core foundation · Layered concierge support
+                </p>
+                <p className="mt-1 text-body-sm text-surge-muted">
+                  Select a package below to see which layers stack onto your {ALLOWANCE_HEADLINE}.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Preview tier layers">
+                {MARKETING_PACKAGES.map((pkg) => {
+                  const active = selectedTier === pkg.key;
+                  return (
+                    <button
+                      key={pkg.key}
+                      type="button"
+                      onClick={() => selectTier(pkg.key)}
+                      aria-pressed={active}
+                      className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg ${
+                        active
+                          ? "bg-surge-fg text-surge-bg"
+                          : "bg-surge-containerLow text-surge-muted hover:text-surge-fg"
+                      }`}
+                    >
+                      {pkg.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Layered visual blocks (subtle depth, flat readable labels) */}
+            <div className="mt-4 space-y-2" style={{ perspective: "900px" }}>
+              {activeLayers.map((layer, idx) => (
+                <motion.div
+                  key={layer.title}
+                  layout={!staticMotion}
+                  initial={staticMotion ? false : { y: -8, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ duration: staticMotion ? 0 : 0.28, delay: idx * 0.05 }}
+                  className={`flex flex-col justify-between gap-1 rounded-xl border px-4 py-3 sm:flex-row sm:items-center ${
+                    idx === activeLayers.length - 1
+                      ? "border-surge-fg bg-surge-containerLow/90 shadow-soft"
+                      : "border-surge-border bg-surge-surface"
                   }`}
                 >
-                  {pkg.name}
-                </button>
-              );
-            })}
+                  <span className="inline-flex items-center gap-2 text-body-sm font-semibold text-surge-fg">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-surge-fg text-[11px] text-surge-bg">
+                      {idx + 1}
+                    </span>
+                    {layer.title}
+                  </span>
+                  <span className="text-xs text-surge-muted">{layer.subtitle}</span>
+                </motion.div>
+              ))}
+            </div>
           </div>
-        </div>
-
-        {/* Layered visual blocks (subtle depth, flat readable labels) */}
-        <div className="mt-4 space-y-2" style={{ perspective: "900px" }}>
-          {activeLayers.map((layer, idx) => (
-            <motion.div
-              key={layer.title}
-              layout={!staticMotion}
-              initial={staticMotion ? false : { y: -8, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: staticMotion ? 0 : 0.28, delay: idx * 0.05 }}
-              className={`flex flex-col justify-between gap-1 rounded-xl border px-4 py-3 sm:flex-row sm:items-center ${
-                idx === activeLayers.length - 1
-                  ? "border-surge-fg bg-surge-containerLow/90 shadow-soft"
-                  : "border-surge-border bg-surge-surface"
-              }`}
-            >
-              <span className="inline-flex items-center gap-2 text-body-sm font-semibold text-surge-fg">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-surge-fg text-[11px] text-surge-bg">
-                  {idx + 1}
-                </span>
-                {layer.title}
-              </span>
-              <span className="text-xs text-surge-muted">{layer.subtitle}</span>
-            </motion.div>
-          ))}
         </div>
       </div>
 
@@ -169,8 +203,8 @@ export function PricingTeaser() {
           return (
             <div
               key={pkg.key}
-              onClick={() => setSelectedTier(pkg.key)}
-              className={`flex cursor-pointer flex-col justify-between rounded-2xl bg-surge-surface p-6 transition-all duration-200 ${
+              onClick={() => selectTier(pkg.key)}
+              className={`flex cursor-pointer flex-col justify-between rounded-2xl bg-surge-surface/95 p-6 transition-all duration-200 ${
                 isSelected
                   ? "shadow-xl ring-2 ring-surge-fg"
                   : "border border-surge-border shadow-soft hover:border-surge-borderStrong"

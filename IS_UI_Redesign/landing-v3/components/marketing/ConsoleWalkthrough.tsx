@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/marketing/Icon";
+import { JobbyIdeaBubble } from "@/components/motion/JobbyIdeaBubble";
 import {
   JobbyAnchorSlot,
   useLandingMotion,
@@ -23,6 +24,17 @@ import {
 } from "@/components/marketing/walkthrough/StageViews";
 
 const AUTOPLAY_MS = 4500;
+
+const STAGE_IDEAS: Record<number, string> = {
+  1: "Lock in your titles, level, and pay rules.",
+  2: "Matched roles plus the decision-maker to contact.",
+  3: "Deep alignment check against each role.",
+  4: "Your real experience, tailored for the job.",
+  5: "Human-checked before anything goes out.",
+  6: "Approve once — our team submits for you!",
+  7: "Track every application in one private view.",
+  8: "Spend your energy on interviews, not forms.",
+};
 
 /**
  * V4 Guided Product Showcase:
@@ -72,12 +84,14 @@ export function ConsoleWalkthrough() {
       if (manual) {
         setUserPaused(true);
       }
-      if (next === 3 || next === 6 || next === 8) {
+      if (next === 6 || next === 8) {
+        triggerReaction("spin-hop");
+      } else if (next === 3) {
         triggerReaction("shine");
-      } else if (next === 4) {
+      } else if (next === 4 || next === 5) {
         triggerReaction("nod");
       } else {
-        triggerReaction("card-hover", next % 2 === 0 ? 1 : -1);
+        triggerReaction("hop");
       }
     },
     [setActiveWalkthroughStage, triggerReaction],
@@ -287,6 +301,13 @@ export function ConsoleWalkthrough() {
             <h2 className="font-serif text-2xl font-normal tracking-tight text-surge-fg sm:text-headline-md">
               {title}
             </h2>
+            <div className="mt-2">
+              <JobbyIdeaBubble
+                anchor="walkthrough"
+                tag={`Step ${stage}/8`}
+                text={STAGE_IDEAS[stage] ?? STAGE_IDEAS[1]}
+              />
+            </div>
           </div>
         </div>
 

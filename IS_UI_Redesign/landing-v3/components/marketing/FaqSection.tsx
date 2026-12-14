@@ -9,7 +9,11 @@ import {
   PACKAGE_VALIDITY,
 } from "@/lib/marketing/package-offer";
 import { FROM_PRICE } from "@/lib/marketing/packages";
-import { useLandingMotion } from "@/components/motion/LandingMotionProvider";
+import { JobbyIdeaBubble } from "@/components/motion/JobbyIdeaBubble";
+import {
+  JobbyAnchorSlot,
+  useLandingMotion,
+} from "@/components/motion/LandingMotionProvider";
 
 interface FaqItem {
   question: string;
@@ -77,14 +81,10 @@ export function FaqSection() {
   const { reduceMotion, motionPaused, triggerReaction } = useLandingMotion();
   const staticMotion = reduceMotion || motionPaused;
   const [openIndex, setOpenIndex] = useState<number | null>(0);
-  const [reactedOnce, setReactedOnce] = useState(false);
 
   const toggleItem = (idx: number) => {
     setOpenIndex((prev) => (prev === idx ? null : idx));
-    if (!reactedOnce) {
-      setReactedOnce(true);
-      triggerReaction("nod");
-    }
+    triggerReaction("nod");
   };
 
   return (
@@ -102,17 +102,23 @@ export function FaqSection() {
             <p className="mt-3 text-body-md leading-relaxed text-surge-muted">
               Plain details on how applications are prepared, how the trial works, and what you pay.
             </p>
-            {/* Quiet monochrome architectural line emblem */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 120 40"
-              fill="none"
-              className="mt-6 hidden h-8 w-28 text-surge-borderStrong lg:block"
-            >
-              <line x1="0" y1="20" x2="72" y2="20" stroke="currentColor" strokeWidth="1.25" />
-              <circle cx="84" cy="20" r="4" stroke="currentColor" strokeWidth="1.25" />
-              <circle cx="100" cy="20" r="2.5" fill="currentColor" />
-            </svg>
+            <div className="mt-6 flex flex-col items-start gap-2.5">
+              <JobbyAnchorSlot
+                id="faq"
+                showMobileBadge={true}
+                ariaLabel="Jobby ready to answer common questions"
+                className="h-24 w-24 lg:h-32 lg:w-32"
+              />
+              <JobbyIdeaBubble
+                anchor="faq"
+                tag="FAQ"
+                text={
+                  openIndex !== null
+                    ? `Reading #${openIndex + 1}: ${COMMON_FAQ_ITEMS[openIndex].question}`
+                    : "Click any question for the plain answer."
+                }
+              />
+            </div>
           </div>
         </div>
 

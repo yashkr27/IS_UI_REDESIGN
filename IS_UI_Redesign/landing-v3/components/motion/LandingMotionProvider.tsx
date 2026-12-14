@@ -10,15 +10,29 @@ import React, {
   useState,
   type ReactNode,
 } from "react";
-import type { JobbyReactionSignal } from "@/components/motion/JobbyModel";
+import type {
+  JobbyReactionSignal,
+  JobbySpinState,
+} from "@/components/motion/JobbyModel";
 import { JobbyPosterFallback, PersistentJobbyOverlay } from "@/components/motion/JobbyScene";
+import { DotField } from "@/components/motion/DotField";
 
-export type JobbyAnchorId = "hero" | "walkthrough" | "comparison" | "trial" | "final-cta";
+export type JobbyAnchorId =
+  | "hero"
+  | "walkthrough"
+  | "comparison"
+  | "pricing"
+  | "trial"
+  | "faq"
+  | "final-cta";
+
 export type NavSectionId = "home" | "how-it-works" | "pricing" | "faq";
 
 interface LandingMotionContextValue {
   anchorsRef: React.MutableRefObject<Map<JobbyAnchorId, HTMLElement>>;
   registerAnchor: (id: JobbyAnchorId, el: HTMLElement | null) => void;
+  activeAnchorId: JobbyAnchorId;
+  setActiveAnchorId: (id: JobbyAnchorId) => void;
   activeSection: NavSectionId;
   activeWalkthroughStage: number;
   setActiveWalkthroughStage: (stage: number) => void;
@@ -28,6 +42,7 @@ interface LandingMotionContextValue {
   syncEpochMs: number;
   pointerRef: React.MutableRefObject<{ x: number; y: number; hovered: boolean }>;
   reactionRef: React.MutableRefObject<JobbyReactionSignal>;
+  userSpinRef: React.MutableRefObject<JobbySpinState>;
   triggerReaction: (type: JobbyReactionSignal["type"], tiltDir?: number) => void;
   webglFailed: boolean;
   setWebglFailed: (failed: boolean) => void;
@@ -40,6 +55,8 @@ const DEFAULT_ANCHORS = new Map<JobbyAnchorId, HTMLElement>();
 const DEFAULT_CONTEXT: LandingMotionContextValue = {
   anchorsRef: { current: DEFAULT_ANCHORS },
   registerAnchor: () => undefined,
+  activeAnchorId: "hero",
+  setActiveAnchorId: () => undefined,
   activeSection: "home",
   activeWalkthroughStage: 1,
   setActiveWalkthroughStage: () => undefined,
@@ -49,6 +66,7 @@ const DEFAULT_CONTEXT: LandingMotionContextValue = {
   syncEpochMs: 0,
   pointerRef: { current: { x: 0, y: 0, hovered: false } },
   reactionRef: { current: { type: "none", triggeredAtMs: 0 } },
+  userSpinRef: { current: { angle: 0, velocity: 0, dragging: false, lastInteractionMs: 0 } },
   triggerReaction: () => undefined,
   webglFailed: false,
   setWebglFailed: () => undefined,
@@ -63,9 +81,8 @@ export function useLandingMotion(): LandingMotionContextValue {
 }
 
 /**
- * Registers a bounded anchor zone where the single desktop WebGL Jobby arrives and rests.
- * On mobile (< 1024px) or when WebGL is unavailable, optionally shows a crisp compact
- * real-model poster badge so the visual continuity still reads cleanly without obscuring copy.
+ * Registers a bounded anchor zone where the single persistent desktop WebGL Jobby arrives.
+ * On mobile (< 1024px) or when WebGL is unavailable, renders the authentic real-model poster.
  */
 export function JobbyAnchorSlot({
   id,
@@ -78,7 +95,7 @@ export function JobbyAnchorSlot({
   showMobileBadge?: boolean;
   ariaLabel?: string;
 }) {
-  const { registerAnchor, webglFailed } = useLandingMotion();
+  const { registerAnchor, webglFailed, triggerReaction } = useLandingMotion();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -92,8 +109,8 @@ export function JobbyAnchorSlot({
     <div
       ref={ref}
       data-jobby-anchor={id}
-      aria-hidden={!showMobileBadge}
-      className={`relative flex items-center justify-center ${className}`}
+      onClick={() => triggerReaction("spin-hop")}
+      className={`relative flex cursor-pointer items-center justify-center ${className}`}
     >
       {showMobileBadge ? (
         <div
@@ -116,10 +133,17 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
   const anchorsRef = useRef<Map<JobbyAnchorId, HTMLElement>>(new Map());
   const pointerRef = useRef({ x: 0, y: 0, hovered: false });
   const reactionRef = useRef<JobbyReactionSignal>({ type: "none", triggeredAtMs: 0 });
+  const userSpinRef = useRef<JobbySpinState>({
+    angle: 0,
+    velocity: 0,
+    dragging: false,
+    lastInteractionMs: 0,
+  });
 
   const [syncEpochMs] = useState<number>(() =>
     typeof performance !== "undefined" ? performance.now() : 0,
   );
+  const [activeAnchorId, setActiveAnchorId] = useState<JobbyAnchorId>("hero");
   const [activeSection, setActiveSection] = useState<NavSectionId>("home");
   const [activeWalkthroughStage, setActiveWalkthroughStage] = useState<number>(1);
   const [reduceMotion, setReduceMotion] = useState<boolean>(false);
@@ -127,7 +151,6 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
   const [webglFailed, setWebglFailed] = useState<boolean>(false);
   const [jobbyLoaded, setJobbyLoaded] = useState<boolean>(false);
 
-  // Dynamic prefers-reduced-motion listener
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setReduceMotion(mq.matches);
@@ -136,7 +159,6 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  // Observe major sections for active navbar marker (accounting for sticky header height)
   useEffect(() => {
     const ids: Array<{ id: string; nav: NavSectionId }> = [
       { id: "how-it-works", nav: "how-it-works" },
@@ -191,6 +213,8 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
     () => ({
       anchorsRef,
       registerAnchor,
+      activeAnchorId,
+      setActiveAnchorId,
       activeSection,
       activeWalkthroughStage,
       setActiveWalkthroughStage,
@@ -200,6 +224,7 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
       syncEpochMs,
       pointerRef,
       reactionRef,
+      userSpinRef,
       triggerReaction,
       webglFailed,
       setWebglFailed,
@@ -208,6 +233,7 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
     }),
     [
       registerAnchor,
+      activeAnchorId,
       activeSection,
       activeWalkthroughStage,
       reduceMotion,
@@ -222,10 +248,14 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
 
   return (
     <LandingMotionContext.Provider value={value}>
-      {children}
+      {/* Full-viewport interactive elastic gravity-well lattice behind the entire page */}
+      <DotField />
+
+      <div className="relative z-10">{children}</div>
+
+      {/* Single persistent desktop 3D Jobby flying smoothly across all 7 sections */}
       <PersistentJobbyOverlay />
 
-      {/* Accessible global Pause/Resume Motion control for all nonessential ambient loops */}
       {!reduceMotion ? (
         <div className="fixed bottom-4 right-4 z-40">
           <button

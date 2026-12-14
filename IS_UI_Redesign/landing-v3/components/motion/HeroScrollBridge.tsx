@@ -2,7 +2,6 @@
 
 import { useRef, type ReactNode } from "react";
 import { motion, useScroll, useSpring, useTransform } from "framer-motion";
-import { DotField } from "@/components/motion/DotField";
 import { HeroSection } from "@/components/marketing/HeroSection";
 import { useLandingMotion } from "@/components/motion/LandingMotionProvider";
 
@@ -47,12 +46,7 @@ export function HeroScrollBridge({ nextSection }: HeroScrollBridgeProps) {
 
   return (
     <div className="relative overflow-x-clip">
-      {/* Bounded Hero + Bridge zone sharing one interactive DotField */}
-      <div ref={bridgeRef} data-dot-host className="relative">
-        <div className="pointer-events-none absolute inset-x-0 -bottom-24 top-0 z-0">
-          <DotField />
-        </div>
-
+      <div ref={bridgeRef} className="relative">
         <HeroSection
           cardAY={staticMotion ? undefined : cardAY}
           cardBY={staticMotion ? undefined : cardBY}

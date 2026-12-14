@@ -10,6 +10,7 @@ import {
 } from "@/lib/marketing/package-offer";
 import { FROM_PRICE } from "@/lib/marketing/packages";
 import { Icon } from "@/components/marketing/Icon";
+import { JobbyIdeaBubble } from "@/components/motion/JobbyIdeaBubble";
 import {
   JobbyAnchorSlot,
   useLandingMotion,
@@ -35,17 +36,22 @@ export function FinalCta() {
       }}
       className="relative flex w-full flex-col items-center py-space-2xl text-center"
     >
-      {/* Subtle dotted guide concluding cleanly before the footer */}
-      <div
-        aria-hidden="true"
-        className="mb-6 flex flex-col items-center gap-2"
-      >
-        <div className="h-10 w-px border-l border-dashed border-surge-borderStrong" />
+      {/* Generous dedicated stage above eyebrow so Jobby never touches text */}
+      <div className="mb-8 flex flex-col items-center gap-3">
+        <div
+          aria-hidden="true"
+          className="h-8 w-px border-l border-dashed border-surge-borderStrong"
+        />
         <JobbyAnchorSlot
           id="final-cta"
           showMobileBadge={true}
           ariaLabel="Jobby resting above the final call to action"
-          className="h-24 w-24 lg:h-32 lg:w-32"
+          className="h-32 w-32 lg:h-40 lg:w-40"
+        />
+        <JobbyIdeaBubble
+          anchor="final-cta"
+          tag="Ready"
+          text="Ready when you are — let's get you interviewing!"
         />
       </div>
 
