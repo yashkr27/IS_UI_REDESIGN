@@ -114,14 +114,25 @@ const FLIPPER_GROUPS: ReadonlyArray<{
   },
 ];
 
-const ANTENNA_INSET_NAMES = new Set([
-  "Left front white inset",
-  "Left rear white inset",
-  "Middle front white inset",
-  "Middle rear white inset",
-  "Right front white inset",
-  "Right rear white inset",
-]);
+function normalizeMeshKey(name: string): string {
+  return name
+    .replace(/[^a-zA-Z0-9-]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .toLowerCase();
+}
+
+const ANTENNA_INSET_KEYS = new Set(
+  [
+    "Left front white inset",
+    "Left rear white inset",
+    "Middle front white inset",
+    "Middle rear white inset",
+    "Right front white inset",
+    "Right rear white inset",
+  ].map(normalizeMeshKey),
+);
+
+const BODY_PORCELAIN_KEY = normalizeMeshKey("Body - porcelain");
 
 interface AntennaRigItem {
   index: -1 | 0 | 1;
@@ -251,18 +262,19 @@ export function JobbyModel({
       const mesh = node as THREE.Mesh;
       mesh.castShadow = false;
       mesh.receiveShadow = false;
-      meshesByName.set(mesh.name, mesh);
+      const meshKey = normalizeMeshKey(mesh.name);
+      meshesByName.set(meshKey, mesh);
 
       const cloneMat = (mat: THREE.Material): THREE.Material => {
         const cloned = mat.clone();
         ownedMaterials.add(cloned);
 
         if (cloned instanceof THREE.MeshStandardMaterial) {
-          if (mesh.name === "Body - porcelain") {
+          if (meshKey === BODY_PORCELAIN_KEY) {
             cloned.emissive = new THREE.Color("#ffffff");
             cloned.emissiveIntensity = 0;
             porcelainBodyMaterial = cloned;
-          } else if (ANTENNA_INSET_NAMES.has(mesh.name)) {
+          } else if (ANTENNA_INSET_KEYS.has(meshKey)) {
             cloned.emissive = new THREE.Color("#ffffff");
             cloned.emissiveIntensity = 0;
             antennaInsetMaterials.push(cloned);
@@ -294,7 +306,7 @@ export function JobbyModel({
     ): THREE.Group | null => {
       const members: THREE.Mesh[] = [];
       for (const name of meshNames) {
-        const m = meshesByName.get(name);
+        const m = meshesByName.get(normalizeMeshKey(name));
         if (m) members.push(m);
       }
       if (members.length === 0 || !members[0].parent) return null;
@@ -344,7 +356,7 @@ export function JobbyModel({
     // 3. Build 2 eye-center blink pivots (eye + catchlight move together)
     const eyePivots: THREE.Group[] = [];
     const buildEyePivot = (eyeName: string, catchlightName: string) => {
-      const eye = meshesByName.get(eyeName);
+      const eye = meshesByName.get(normalizeMeshKey(eyeName));
       if (!eye) return;
       const eyeBox = new THREE.Box3().setFromObject(eye);
       const eyeCenter = new THREE.Vector3();
