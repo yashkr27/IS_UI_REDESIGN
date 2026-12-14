@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   computeAmbientLatticeWave,
+  computeAntennaWiggle,
   computeBlinkScale,
   computeDotForce,
+  computeFlipperWave,
   computeRayPulseOffset,
   computeRippleBoost,
   DOT_FIELD_CONFIG,
@@ -189,5 +191,31 @@ describe("ray pulse, blink, and world anchor projection", () => {
     expect(mid.traveling).toBe(true);
     expect(mid.scale).toBeGreaterThan(walkthrough.scale);
     expect(mid.scale).toBeLessThan(hero.scale);
+  });
+
+  it("computes bounded staggered 3-antenna wiggle and mirrored upward flipper waves", () => {
+    const [leftZ, leftX] = computeAntennaWiggle(1.2, -1, 0.8);
+    const [midZ, midX] = computeAntennaWiggle(1.2, 0, 0.8);
+    const [rightZ, rightX] = computeAntennaWiggle(1.2, 1, 0.8);
+
+    expect(Math.abs(leftZ)).toBeLessThanOrEqual(0.32);
+    expect(Math.abs(midZ)).toBeLessThanOrEqual(0.32);
+    expect(Math.abs(rightZ)).toBeLessThanOrEqual(0.32);
+    expect(Math.abs(leftX)).toBeLessThanOrEqual(0.24);
+    expect(Math.abs(midX)).toBeLessThanOrEqual(0.24);
+    expect(Math.abs(rightX)).toBeLessThanOrEqual(0.24);
+    expect(leftZ).not.toBeCloseTo(rightZ, 2);
+
+    const [flLeftZ, flLeftX] = computeFlipperWave(0.8, -1, 0.6, -1);
+    const [flRightZ, flRightX] = computeFlipperWave(0.8, 1, 0.6, 1);
+    // Left flipper lifts via negative Z; right flipper lifts via positive Z
+    expect(flLeftZ).toBeLessThan(0);
+    expect(flRightZ).toBeGreaterThan(0);
+    expect(flLeftX).toBeLessThanOrEqual(0);
+    expect(flRightX).toBeLessThanOrEqual(0);
+
+    const safeBad = computeAntennaWiggle(Number.NaN, 0, Number.POSITIVE_INFINITY);
+    expect(Number.isFinite(safeBad[0])).toBe(true);
+    expect(Number.isFinite(safeBad[1])).toBe(true);
   });
 });

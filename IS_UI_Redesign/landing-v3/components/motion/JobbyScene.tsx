@@ -54,7 +54,7 @@ export function JobbyPosterFallback({
 
 /**
  * Single persistent transparent WebGL canvas for desktop (>= 1024px).
- * Locks ONE authentic Jobby.glb strictly 1:1 into whichever section slot is visibly
+ * Locks ONE authentic Jobby_New_Mascot.glb strictly 1:1 into whichever section slot is visibly
  * inside the viewport, popping neatly into each stop of the guided product tour.
  */
 export function PersistentJobbyOverlay() {

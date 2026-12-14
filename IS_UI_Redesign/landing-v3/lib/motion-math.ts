@@ -326,7 +326,7 @@ export function sampleJobbyCycle(elapsedSeconds: number): JobbyCycleSample {
 }
 
 /**
- * Computes radial outward displacement for one of Jobby's 5 real idea ray meshes.
+ * Computes radial outward displacement for ray-style accent meshes.
  */
 export function computeRayPulseOffset(
   unitDir: readonly [number, number, number],
@@ -336,6 +336,54 @@ export function computeRayPulseOffset(
   const clamped = Math.max(0, Math.min(1, Number.isFinite(rayPulse) ? rayPulse : 0));
   const dist = clamped * maxDisplacement;
   return [unitDir[0] * dist, unitDir[1] * dist, unitDir[2] * dist];
+}
+
+/**
+ * Computes staggered spring-wiggle rotations `[rotZ, rotX]` (radians) for the 3 antennae
+ * on `Jobby_New_Mascot.glb` (`antennaIndex`: -1 = left, 0 = middle, 1 = right).
+ */
+export function computeAntennaWiggle(
+  elapsedSeconds: number,
+  antennaIndex: -1 | 0 | 1,
+  pulse: number = 0,
+): [number, number] {
+  const safeT = Number.isFinite(elapsedSeconds) ? elapsedSeconds : 0;
+  const safePulse = Math.max(0, Math.min(1, Number.isFinite(pulse) ? pulse : 0));
+  const phase = safeT * 3.1 + antennaIndex * 1.15;
+  const swayZ = Math.sin(phase) * (0.075 + safePulse * 0.085);
+  // Subtle outward flare on left/right antennae during energetic peaks
+  const flareZ = -antennaIndex * safePulse * 0.11;
+  const rotZ = Math.max(-0.32, Math.min(0.32, swayZ + flareZ));
+  const rotX = Math.max(
+    -0.24,
+    Math.min(0.24, Math.cos(phase * 0.85) * (0.055 + safePulse * 0.065)),
+  );
+  return [rotZ, rotX];
+}
+
+/**
+ * Computes expressive wave / gesture rotations `[rotZ, rotX]` (radians) for the left (-1)
+ * and right (+1) flippers on `Jobby_New_Mascot.glb`.
+ * Right-hand rule: `rotZ = side * liftRad` lifts either flipper cleanly upward/outward.
+ */
+export function computeFlipperWave(
+  elapsedSeconds: number,
+  side: -1 | 1,
+  energy: number = 0.35,
+  gestureBias: number = 0,
+): [number, number] {
+  const safeT = Number.isFinite(elapsedSeconds) ? elapsedSeconds : 0;
+  const safeEnergy = Math.max(0, Math.min(1, Number.isFinite(energy) ? energy : 0));
+  const safeBias = Math.max(-1, Math.min(1, Number.isFinite(gestureBias) ? gestureBias : 0));
+
+  const alignment = Math.max(0, side * safeBias); // 1 when gesturing on this side
+  const waveSpeed = 4.2 + alignment * 2.4;
+  const wave = (Math.sin(safeT * waveSpeed + (side === -1 ? 0 : 0.7)) + 1) * 0.5;
+  const liftRad = Math.max(
+    0,
+    Math.min(0.42, wave * (0.09 + safeEnergy * 0.16) + alignment * (0.14 + wave * 0.1)),
+  );
+  return [side * liftRad, -liftRad * 0.34];
 }
 
 /**

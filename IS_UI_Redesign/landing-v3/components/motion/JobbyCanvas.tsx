@@ -44,7 +44,7 @@ class ModelErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error) {
-    console.error("[JobbyCanvas] Failed to render /models/Jobby.glb:", error);
+    console.error("[JobbyCanvas] Failed to render /models/Jobby_New_Mascot.glb:", error);
     this.props.onError?.();
   }
 
@@ -133,7 +133,7 @@ function supportsWebGL(): boolean {
 }
 
 /**
- * Neutral studio WebGL renderer for the real `/models/Jobby.glb`.
+ * Neutral studio WebGL renderer for the real `/models/Jobby_New_Mascot.glb`.
  * - No procedural bulb fallback — errors, missing WebGL, or context loss trigger
  *   `onWebglError` so `JobbyScene` renders the approved real-model still poster instead.
  * - Forces `pointerEvents: "none"` on the R3F canvas container so clicks and hover events

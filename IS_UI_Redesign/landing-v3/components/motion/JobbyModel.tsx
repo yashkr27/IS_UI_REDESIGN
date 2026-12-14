@@ -5,14 +5,15 @@ import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import {
+  computeAntennaWiggle,
   computeBlinkScale,
-  computeRayPulseOffset,
+  computeFlipperWave,
   projectAnchorToWorld,
   sampleJobbyCycle,
   type WorldPose,
 } from "@/lib/motion-math";
 
-export const JOBBY_MODEL_URL = "/models/Jobby.glb";
+export const JOBBY_MODEL_URL = "/models/Jobby_New_Mascot.glb";
 export const JOBBY_NORMALIZED_HEIGHT = 2.0;
 
 export type JobbySectionRole =
@@ -34,18 +35,102 @@ const ROLE_FACING_YAW: Record<JobbySectionRole, number> = {
   "final-cta": 0,
 };
 
-const IDEA_RAY_NAMES = new Set([
-  "Top idea ray",
-  "Upper left idea ray",
-  "Upper right idea ray",
-  "Left idea ray",
-  "Right idea ray",
+const ANTENNA_GROUPS: ReadonlyArray<{
+  index: -1 | 0 | 1;
+  name: string;
+  pivot: readonly [number, number, number];
+  meshes: readonly string[];
+}> = [
+  {
+    index: -1,
+    name: "Left antenna pivot",
+    pivot: [-0.02, 1.97, 0.0],
+    meshes: [
+      "Antenna Left",
+      "Left antenna tip - black rim",
+      "Left front white inset",
+      "Left front black center",
+      "Left rear white inset",
+      "Left rear black center",
+    ],
+  },
+  {
+    index: 0,
+    name: "Middle antenna pivot",
+    pivot: [0.0, 1.97, 0.01],
+    meshes: [
+      "Antenna Middle",
+      "Middle antenna tip - black rim",
+      "Middle front white inset",
+      "Middle front black center",
+      "Middle rear white inset",
+      "Middle rear black center",
+    ],
+  },
+  {
+    index: 1,
+    name: "Right antenna pivot",
+    pivot: [0.02, 1.96, 0.01],
+    meshes: [
+      "Antenna Right",
+      "Right antenna tip - black rim",
+      "Right front white inset",
+      "Right front black center",
+      "Right rear white inset",
+      "Right rear black center",
+    ],
+  },
+];
+
+const FLIPPER_GROUPS: ReadonlyArray<{
+  side: -1 | 1;
+  name: string;
+  pivot: readonly [number, number, number];
+  meshes: readonly string[];
+}> = [
+  {
+    side: -1,
+    name: "Left flipper pivot",
+    pivot: [-0.46, 0.36, 0.45],
+    meshes: [
+      "Left flipper",
+      "Left flipper outline",
+      "Flipper -1 finger 0",
+      "Flipper -1 finger 1",
+      "Flipper -1 finger 2",
+    ],
+  },
+  {
+    side: 1,
+    name: "Right flipper pivot",
+    pivot: [0.46, 0.36, 0.45],
+    meshes: [
+      "Right flipper",
+      "Right flipper outline",
+      "Flipper 1 finger 0",
+      "Flipper 1 finger 1",
+      "Flipper 1 finger 2",
+    ],
+  },
+];
+
+const ANTENNA_INSET_NAMES = new Set([
+  "Left front white inset",
+  "Left rear white inset",
+  "Middle front white inset",
+  "Middle rear white inset",
+  "Right front white inset",
+  "Right rear white inset",
 ]);
 
-interface RayRigItem {
-  mesh: THREE.Mesh;
-  basePos: THREE.Vector3;
-  unitDir: [number, number, number];
+interface AntennaRigItem {
+  index: -1 | 0 | 1;
+  pivot: THREE.Group;
+}
+
+interface FlipperRigItem {
+  side: -1 | 1;
+  pivot: THREE.Group;
 }
 
 export interface JobbyReactionSignal {
@@ -94,12 +179,14 @@ function createGroundShadowTexture(): THREE.CanvasTexture | null {
 }
 
 /**
- * V6 Authentic Jobby.glb Tour Host Rig:
- * - Preserves all 20 original meshes & 5 porcelain/charcoal materials (no glass/filament).
- * - Strict 1:1 DOM-grounded placement inside each visible section slot (never chases scroll).
- * - Autonomous per-section tour choreography active by default (no clicks/drag required):
- *   Hero pillar presenter, Walkthrough console co-pilot, Strategic Shift signal conductor,
- *   Pricing depth guide, Trial paper-watcher, FAQ empathetic advocate, Final CTA host.
+ * V8 Authentic `Jobby_New_Mascot.glb` 39-Mesh Articulated Tour Host Rig:
+ * - Preserves all 39 sculpted meshes including crisp inverted-hull ink outlines,
+ *   jet-black eyes with white catchlights, blush cheeks, smile, 3 bullseye antennae,
+ *   and 2 side flippers with finger lines.
+ * - Articulates all 3 antennae from their crown roots (spring wiggle + white-inset pulse),
+ *   both flippers from their shoulder hinges (waves + directional section gestures),
+ *   and eye-center blinks.
+ * - Strict 1:1 DOM-grounded placement inside each visible section slot.
  */
 export function JobbyModel({
   syncEpochMs,
@@ -155,99 +242,118 @@ export function JobbyModel({
     const offsetZ = -center.z;
 
     const ownedMaterials = new Set<THREE.Material>();
-    const roleMaterialCache = new Map<string, THREE.Material>();
-    let bulbBodyMaterial: THREE.MeshStandardMaterial | null = null;
-    const rays: RayRigItem[] = [];
-    const bulbCenterRaw = new THREE.Vector3(0, 1.55, 0.02);
-    const eyeMeshes: Record<string, THREE.Mesh> = {};
+    let porcelainBodyMaterial: THREE.MeshStandardMaterial | null = null;
+    const antennaInsetMaterials: THREE.MeshStandardMaterial[] = [];
+    const meshesByName = new Map<string, THREE.Mesh>();
 
     clone.traverse((node) => {
       if (!(node as THREE.Mesh).isMesh) return;
       const mesh = node as THREE.Mesh;
       mesh.castShadow = false;
       mesh.receiveShadow = false;
+      meshesByName.set(mesh.name, mesh);
 
-      const cloneMatForRole = (mat: THREE.Material): THREE.Material => {
-        const isBulbBody = mesh.name === "Bulb body";
-        const roleKey = isBulbBody ? "role:bulb-body" : `role:${mat.name || mat.uuid}`;
-        const cached = roleMaterialCache.get(roleKey);
-        if (cached) return cached;
-
+      const cloneMat = (mat: THREE.Material): THREE.Material => {
         const cloned = mat.clone();
         ownedMaterials.add(cloned);
 
-        if (isBulbBody && cloned instanceof THREE.MeshStandardMaterial) {
-          cloned.emissive = new THREE.Color("#ffffff");
-          cloned.emissiveIntensity = 0;
-          bulbBodyMaterial = cloned;
+        if (cloned instanceof THREE.MeshStandardMaterial) {
+          if (mesh.name === "Body - porcelain") {
+            cloned.emissive = new THREE.Color("#ffffff");
+            cloned.emissiveIntensity = 0;
+            porcelainBodyMaterial = cloned;
+          } else if (ANTENNA_INSET_NAMES.has(mesh.name)) {
+            cloned.emissive = new THREE.Color("#ffffff");
+            cloned.emissiveIntensity = 0;
+            antennaInsetMaterials.push(cloned);
+          } else if (
+            cloned.color.r < 0.2 &&
+            cloned.color.g < 0.2 &&
+            cloned.color.b < 0.2
+          ) {
+            // Preserve crisp jet-black cel outlines, eyes, smile, and antennae matching 360 preview
+            cloned.color.setHex(0x0f0f10);
+            cloned.envMapIntensity = 0.16;
+            cloned.roughness = Math.max(cloned.roughness, 0.55);
+          }
         }
-        roleMaterialCache.set(roleKey, cloned);
         return cloned;
       };
 
       if (Array.isArray(mesh.material)) {
-        mesh.material = mesh.material.map(cloneMatForRole);
+        mesh.material = mesh.material.map(cloneMat);
       } else if (mesh.material) {
-        mesh.material = cloneMatForRole(mesh.material);
-      }
-
-      if (IDEA_RAY_NAMES.has(mesh.name)) {
-        const rayBox = new THREE.Box3().setFromObject(mesh);
-        const rayCenter = new THREE.Vector3();
-        rayBox.getCenter(rayCenter);
-        const dir = rayCenter.clone().sub(bulbCenterRaw);
-        dir.z = 0;
-        if (dir.lengthSq() > 1e-6) {
-          dir.normalize();
-        } else {
-          dir.set(0, 1, 0);
-        }
-        rays.push({
-          mesh,
-          basePos: mesh.position.clone(),
-          unitDir: [dir.x, dir.y, dir.z],
-        });
-      }
-
-      if (
-        mesh.name === "Left eye" ||
-        mesh.name === "Left eye glint" ||
-        mesh.name === "Right eye" ||
-        mesh.name === "Right eye glint"
-      ) {
-        eyeMeshes[mesh.name] = mesh;
+        mesh.material = cloneMat(mesh.material);
       }
     });
 
-    const eyePivots: THREE.Group[] = [];
-    const buildEyePivot = (eyeName: string, glintName: string) => {
-      const eye = eyeMeshes[eyeName];
-      const glint = eyeMeshes[glintName];
-      if (!eye || !eye.parent) return;
+    const reparentAroundPivot = (
+      groupName: string,
+      pivotPos: THREE.Vector3,
+      meshNames: readonly string[],
+    ): THREE.Group | null => {
+      const members: THREE.Mesh[] = [];
+      for (const name of meshNames) {
+        const m = meshesByName.get(name);
+        if (m) members.push(m);
+      }
+      if (members.length === 0 || !members[0].parent) return null;
 
-      const parent = eye.parent;
-      const eyeBox = new THREE.Box3().setFromObject(eye);
-      const eyeCenter = new THREE.Vector3();
-      eyeBox.getCenter(eyeCenter);
-
+      const parent = members[0].parent;
       const pivot = new THREE.Group();
-      pivot.name = `${eyeName} pivot`;
-      pivot.position.copy(eyeCenter);
+      pivot.name = groupName;
+      pivot.position.copy(pivotPos);
 
       const offsetGroup = new THREE.Group();
-      offsetGroup.position.copy(eyeCenter).negate();
+      offsetGroup.position.copy(pivotPos).negate();
       pivot.add(offsetGroup);
 
       parent.add(pivot);
-      offsetGroup.add(eye);
-      if (glint) {
-        offsetGroup.add(glint);
+      for (const m of members) {
+        offsetGroup.add(m);
       }
-      eyePivots.push(pivot);
+      return pivot;
     };
 
-    buildEyePivot("Left eye", "Left eye glint");
-    buildEyePivot("Right eye", "Right eye glint");
+    // 1. Build 3 articulated crown-pivoted antenna assemblies
+    const antennae: AntennaRigItem[] = [];
+    for (const def of ANTENNA_GROUPS) {
+      const pivot = reparentAroundPivot(
+        def.name,
+        new THREE.Vector3(def.pivot[0], def.pivot[1], def.pivot[2]),
+        def.meshes,
+      );
+      if (pivot) {
+        antennae.push({ index: def.index, pivot });
+      }
+    }
+
+    // 2. Build 2 articulated shoulder-pivoted flipper assemblies
+    const flippers: FlipperRigItem[] = [];
+    for (const def of FLIPPER_GROUPS) {
+      const pivot = reparentAroundPivot(
+        def.name,
+        new THREE.Vector3(def.pivot[0], def.pivot[1], def.pivot[2]),
+        def.meshes,
+      );
+      if (pivot) {
+        flippers.push({ side: def.side, pivot });
+      }
+    }
+
+    // 3. Build 2 eye-center blink pivots (eye + catchlight move together)
+    const eyePivots: THREE.Group[] = [];
+    const buildEyePivot = (eyeName: string, catchlightName: string) => {
+      const eye = meshesByName.get(eyeName);
+      if (!eye) return;
+      const eyeBox = new THREE.Box3().setFromObject(eye);
+      const eyeCenter = new THREE.Vector3();
+      eyeBox.getCenter(eyeCenter);
+      const pivot = reparentAroundPivot(`${eyeName} pivot`, eyeCenter, [eyeName, catchlightName]);
+      if (pivot) eyePivots.push(pivot);
+    };
+    buildEyePivot("Left eye", "Left eye catchlight");
+    buildEyePivot("Right eye", "Right eye catchlight");
 
     const normalizedRoot = new THREE.Group();
     normalizedRoot.scale.setScalar(scaleFactor);
@@ -257,8 +363,10 @@ export function JobbyModel({
     return {
       normalizedRoot,
       ownedMaterials: Array.from(ownedMaterials),
-      bulbBodyMaterial: bulbBodyMaterial as THREE.MeshStandardMaterial | null,
-      rays,
+      porcelainBodyMaterial: porcelainBodyMaterial as THREE.MeshStandardMaterial | null,
+      antennaInsetMaterials,
+      antennae,
+      flippers,
       eyePivots,
     };
   }, [scene]);
@@ -294,7 +402,7 @@ export function JobbyModel({
     let arrivalPopScale = 1;
     let arrivalPopY = 0;
     let arrivalGlow = 0;
-    let arrivalRay = 0;
+    let arrivalEnergy = 0;
 
     if (anchorsRef && activeAnchorRef) {
       const activeId = activeAnchorRef.current;
@@ -324,14 +432,14 @@ export function JobbyModel({
           const easeOut = 1 - Math.pow(1 - age, 3);
           const overshoot = Math.sin(age * Math.PI) * 0.1;
           arrivalPopScale = 0.58 + easeOut * 0.42 + overshoot;
-          arrivalPopY = Math.sin(age * Math.PI) * 0.24;
+          arrivalPopY = Math.sin(age * Math.PI) * 0.22;
           arrivalGlow = Math.sin(age * Math.PI) * 0.72;
-          arrivalRay = Math.sin(age * Math.PI) * 0.85;
+          arrivalEnergy = Math.sin(age * Math.PI) * 0.85;
         }
       }
 
-      const maxSlotHeight = activeId === "hero" ? 300 : activeId === "faq" ? 124 : 108;
-      const heightPx = Math.min(rect.height * (activeId === "hero" ? 0.78 : 0.86), maxSlotHeight);
+      const maxSlotHeight = activeId === "hero" ? 310 : activeId === "faq" ? 128 : 112;
+      const heightPx = Math.min(rect.height * (activeId === "hero" ? 0.8 : 0.88), maxSlotHeight);
       const bottomY = rect.bottom - Math.max(6, rect.height * 0.08);
 
       const pose = projectAnchorToWorld(
@@ -371,19 +479,25 @@ export function JobbyModel({
       anchorGroup.rotation.y = staticYaw;
     }
 
-    // 2. Calm crisp still pose ONLY when visitor explicitly clicks "Pause motion"
+    // 2. Calm crisp resting pose ONLY when visitor clicks "Pause motion"
     if (isPaused) {
       localRig.position.set(0, 0, 0);
       localRig.scale.set(1, 1, 1);
       localRig.rotation.set(0, 0, 0);
-      if (rig.bulbBodyMaterial) {
-        rig.bulbBodyMaterial.emissiveIntensity = 0;
+      if (rig.porcelainBodyMaterial) {
+        rig.porcelainBodyMaterial.emissiveIntensity = 0;
+      }
+      for (const mat of rig.antennaInsetMaterials) {
+        mat.emissiveIntensity = 0;
       }
       if (shineRimLightRef.current) {
         shineRimLightRef.current.intensity = 0.25;
       }
-      for (const item of rig.rays) {
-        item.mesh.position.copy(item.basePos);
+      for (const ant of rig.antennae) {
+        ant.pivot.rotation.set(0, 0, 0);
+      }
+      for (const fl of rig.flippers) {
+        fl.pivot.rotation.set(0, 0, 0);
       }
       for (const pivot of rig.eyePivots) {
         pivot.scale.y = 1;
@@ -404,71 +518,80 @@ export function JobbyModel({
     const elapsedSec = activeElapsedRef.current;
     const sample = sampleJobbyCycle(elapsedSec);
 
-    // 3. Autonomous per-section tour choreography (active by default without clicks!)
+    // 3. Autonomous per-section tour choreography tailored to 3 antennae + 2 flippers
     let roleBounceScale = isMobile ? 0.72 : 1;
     let roleYaw = 0;
     let rolePitch = 0;
     let roleRoll = 0;
     let roleGlowBoost = 0;
-    let roleRayBoost = 0;
+    let roleAntennaBoost = 0;
+    let flipperGestureBias = 0;
+    let flipperEnergyBoost = 0;
 
     switch (currentRole) {
       case "hero": {
-        // Hero tour presenter: looks directly toward whichever of the 3 pillars is spotlighted!
-        roleBounceScale = isMobile ? 0.72 : 0.92;
+        roleBounceScale = isMobile ? 0.72 : 0.9;
         const idx = heroSpotlightRef?.current ?? 0;
         roleYaw = idx === 0 ? -0.26 : idx === 1 ? -0.22 : 0.28;
-        rolePitch = idx === 0 ? -0.07 : 0.06;
-        roleRoll = idx === 0 ? 0.05 : idx === 1 ? 0.04 : -0.05;
+        rolePitch = idx === 0 ? -0.06 : 0.05;
+        roleRoll = idx === 0 ? 0.045 : idx === 1 ? 0.035 : -0.045;
+        flipperGestureBias = idx === 2 ? 0.9 : -0.85;
+        flipperEnergyBoost = 0.35;
         break;
       }
       case "walkthrough":
-        // Console co-pilot: attentive lean toward the auto-advancing walkthrough stage
         roleBounceScale = 0.44;
         rolePitch = Math.sin(elapsedSec * 1.8) * 0.045;
+        flipperGestureBias = 0.65;
+        roleAntennaBoost = 0.25;
         break;
       case "comparison":
-        // Live Signal Conductor: sweeps gaze left (problem) -> right (InterviewSurge) in rhythm
+        // Live signal conductor: antennae wiggle in rhythm & right flipper gestures toward InterviewSurge
         roleBounceScale = 0.48;
-        roleYaw = Math.sin(elapsedSec * 1.45) * 0.36;
-        rolePitch = Math.max(0, Math.sin(elapsedSec * 1.45)) * 0.07;
-        roleGlowBoost = Math.max(0, Math.sin(elapsedSec * 1.45)) * 0.36;
-        roleRayBoost = Math.max(0, Math.sin(elapsedSec * 1.45)) * 0.46;
+        roleYaw = Math.sin(elapsedSec * 1.45) * 0.34;
+        rolePitch = Math.max(0, Math.sin(elapsedSec * 1.45)) * 0.06;
+        roleGlowBoost = Math.max(0, Math.sin(elapsedSec * 1.45)) * 0.35;
+        roleAntennaBoost = 0.45;
+        flipperGestureBias = Math.sin(elapsedSec * 1.45) * 0.85;
+        flipperEnergyBoost = 0.3;
         break;
       case "pricing":
-        // One-time package tour guide scanning cleanly left-to-right across the 3 tiers
         roleBounceScale = 0.56;
         roleYaw = Math.sin(elapsedSec * 0.95) * 0.24;
         roleRoll = Math.sin(elapsedSec * 1.6) * 0.05;
+        flipperGestureBias = Math.sin(elapsedSec * 0.95) * 0.6;
         break;
       case "trial":
-        // Falling papers watcher: glances playfully upward at fluttering sheets & nods warmly
+        // Cheerful falling-paper watcher: looks up & flutters both flippers
         roleBounceScale = 0.72;
         roleYaw = 0.14 + Math.sin(elapsedSec * 1.4) * 0.14;
-        rolePitch = -0.1 + Math.sin(elapsedSec * 2.1) * 0.09;
+        rolePitch = -0.1 + Math.sin(elapsedSec * 2.1) * 0.08;
         roleGlowBoost = 0.18;
-        roleRayBoost = 0.22;
+        roleAntennaBoost = 0.35;
+        flipperEnergyBoost = 0.55;
         break;
       case "faq":
-        // Empathetic Q&A advocate: attentive inquisitive head-tilt while listening
+        // Empathetic Q&A advocate: attentive listening tilt & right flipper gesture
         roleBounceScale = 0.38;
-        roleRoll = 0.12 + Math.sin(elapsedSec * 1.25) * 0.035;
-        roleGlowBoost = 0.12;
+        roleRoll = 0.11 + Math.sin(elapsedSec * 1.25) * 0.03;
+        roleGlowBoost = 0.14;
+        flipperGestureBias = 0.5;
         break;
       case "final-cta":
-        // Warm tour finale host with welcoming tilt-wave & radiant rays
+        // Warm tour finale host: welcoming double-flipper wave & playful antenna bounce
         roleBounceScale = 0.76;
-        roleRoll = Math.sin(elapsedSec * 2.1) * 0.1;
-        roleRayBoost = 0.28;
+        roleRoll = Math.sin(elapsedSec * 2.1) * 0.09;
+        roleAntennaBoost = 0.35;
+        flipperEnergyBoost = 0.6;
         break;
     }
 
     const amp = roleBounceScale;
 
-    // 4. Expressive tour-beat reactions (automatic stage changes, FAQ selections, etc.)
+    // 4. Expressive tour-beat reactions
     let reactionY = 0;
     let reactionGlow = 0;
-    let reactionRay = 0;
+    let reactionEnergy = 0;
     let reactionYaw = 0;
     let reactionPitch = 0;
 
@@ -483,35 +606,36 @@ export function JobbyModel({
           case "shine":
             reactionY = bell * 0.14;
             reactionGlow = bell * 0.85;
-            reactionRay = bell * 0.9;
+            reactionEnergy = bell * 0.85;
             break;
           case "hop":
           case "celebrate":
             reactionY = bell * 0.32;
             reactionGlow = bell * 0.95;
-            reactionRay = bell * 1.0;
-            reactionYaw = Math.sin(u * Math.PI * 2) * 0.24;
+            reactionEnergy = bell * 1.0;
+            reactionYaw = Math.sin(u * Math.PI * 2) * 0.22;
             break;
           case "spin-hop": {
             const easeSpin = 1 - Math.pow(1 - u, 3);
             reactionY = bell * 0.38;
             reactionGlow = bell * 1.0;
-            reactionRay = bell * 1.0;
+            reactionEnergy = bell * 1.0;
             reactionYaw = easeSpin * Math.PI * 2;
             break;
           }
           case "nod":
             reactionPitch = Math.sin(u * Math.PI * 4) * 0.14 * (1 - u);
             reactionGlow = bell * 0.62;
-            reactionRay = bell * 0.58;
+            reactionEnergy = bell * 0.65;
             break;
           case "shake":
-            reactionYaw = Math.sin(u * Math.PI * 4) * 0.26 * (1 - u);
+            reactionYaw = Math.sin(u * Math.PI * 4) * 0.24 * (1 - u);
             break;
           case "card-hover":
             reactionYaw = (reactionRef.current.tiltDir ?? 1) * bell * 0.24;
             reactionGlow = bell * 0.52;
-            reactionRay = bell * 0.52;
+            reactionEnergy = bell * 0.55;
+            flipperGestureBias = reactionRef.current.tiltDir ?? flipperGestureBias;
             break;
         }
       }
@@ -519,7 +643,14 @@ export function JobbyModel({
 
     const totalY = sample.y * amp + reactionY + arrivalPopY;
     const totalGlow = Math.min(1, sample.glowIntensity + roleGlowBoost + reactionGlow + arrivalGlow);
-    const totalRay = Math.min(1, sample.rayPulse + roleRayBoost + reactionRay + arrivalRay);
+    const totalAntennaPulse = Math.min(
+      1,
+      sample.rayPulse + roleAntennaBoost + reactionEnergy + arrivalEnergy,
+    );
+    const totalFlipperEnergy = Math.min(
+      1,
+      0.25 + sample.rayPulse * 0.45 + flipperEnergyBoost + reactionEnergy * 0.6,
+    );
 
     localRig.position.y = totalY;
     localRig.scale.set(
@@ -546,13 +677,16 @@ export function JobbyModel({
       lerpRate,
     );
 
-    // Crisp neutral-white porcelain shine strictly on Bulb body only
-    if (rig.bulbBodyMaterial) {
-      rig.bulbBodyMaterial.emissiveIntensity = Math.min(0.42, totalGlow * 0.38);
+    // Subtle porcelain sheen on Body - porcelain & crisp neutral-white signal pulse on the 3 bullseye insets
+    if (rig.porcelainBodyMaterial) {
+      rig.porcelainBodyMaterial.emissiveIntensity = Math.min(0.22, totalGlow * 0.19);
+    }
+    for (const mat of rig.antennaInsetMaterials) {
+      mat.emissiveIntensity = Math.min(0.55, totalAntennaPulse * 0.48);
     }
 
     if (shineRimLightRef.current) {
-      shineRimLightRef.current.intensity = 0.28 + totalGlow * 1.25;
+      shineRimLightRef.current.intensity = 0.28 + totalGlow * 1.1;
       if (sample.shineProgress >= 0) {
         const sweepX = -3.4 + sample.shineProgress * 6.8;
         shineRimLightRef.current.position.set(sweepX, 3.3, 3.0);
@@ -561,10 +695,27 @@ export function JobbyModel({
       }
     }
 
-    // Pulse all 5 real sculpted charcoal idea rays outward
-    for (const item of rig.rays) {
-      const [ox, oy, oz] = computeRayPulseOffset(item.unitDir, totalRay * amp, 0.22);
-      item.mesh.position.set(item.basePos.x + ox, item.basePos.y + oy, item.basePos.z + oz);
+    // Articulate all 3 springy antennae from crown root
+    let maxAntWiggle = 0;
+    for (const ant of rig.antennae) {
+      const [rotZ, rotX] = computeAntennaWiggle(elapsedSec, ant.index, totalAntennaPulse);
+      ant.pivot.rotation.set(rotX, 0, rotZ);
+      const mag = Math.abs(rotZ) + Math.abs(rotX);
+      if (mag > maxAntWiggle) maxAntWiggle = mag;
+    }
+
+    // Articulate both expressive side flippers
+    let maxFlipWave = 0;
+    for (const fl of rig.flippers) {
+      const [rotZ, rotX] = computeFlipperWave(
+        elapsedSec,
+        fl.side,
+        totalFlipperEnergy,
+        flipperGestureBias,
+      );
+      fl.pivot.rotation.set(rotX, 0, rotZ);
+      const mag = Math.abs(rotZ) + Math.abs(rotX);
+      if (mag > maxFlipWave) maxFlipWave = mag;
     }
 
     const blinkScale = computeBlinkScale(elapsedSec);
@@ -588,7 +739,9 @@ export function JobbyModel({
         phase: sample.phase,
         localY: totalY,
         glow: totalGlow,
-        rayPulse: totalRay,
+        rayPulse: totalAntennaPulse,
+        antennaWiggle: maxAntWiggle,
+        flipperWave: maxFlipWave,
         yaw: localRig.rotation.y,
         worldX: anchorGroup.position.x,
         worldY: anchorGroup.position.y,

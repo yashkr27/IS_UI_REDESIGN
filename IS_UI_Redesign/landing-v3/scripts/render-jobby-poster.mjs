@@ -1,8 +1,8 @@
 /**
- * Renders transparent still PNGs directly from the verified `public/models/Jobby.glb`
+ * Renders transparent still PNGs directly from the verified `public/models/Jobby_New_Mascot.glb`
  * using Three.js inside headless Chromium (Playwright), so the loading/no-WebGL fallback
  * poster (`public/models/jobby-poster.png`) and front/3-quarter closeups are authentic
- * renders of the real supplied 3D asset.
+ * renders of the real supplied 3D mascot.
  */
 import http from "node:http";
 import fs from "node:fs";
@@ -75,8 +75,18 @@ fill.position.set(-4, 2.2, 2);
 scene.add(fill);
 
 const loader = new GLTFLoader();
-loader.load("/models/Jobby.glb", (gltf) => {
+loader.load("/models/Jobby_New_Mascot.glb", (gltf) => {
   const model = gltf.scene;
+  model.traverse((node) => {
+    if (!node.isMesh || !node.material) return;
+    const mat = node.material;
+    if (mat.color && mat.color.r < 0.2 && mat.color.g < 0.2 && mat.color.b < 0.2) {
+      mat.color.setHex(0x0f0f10);
+      mat.envMapIntensity = 0.16;
+      mat.roughness = Math.max(mat.roughness ?? 0.4, 0.55);
+      mat.needsUpdate = true;
+    }
+  });
   model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model);
   const size = new THREE.Vector3();
@@ -107,8 +117,8 @@ loader.load("/models/Jobby.glb", (gltf) => {
     }
 
     let filePath = null;
-    if (urlPath === "/models/Jobby.glb") {
-      filePath = path.join(APP_ROOT, "public", "models", "Jobby.glb");
+    if (urlPath === "/models/Jobby_New_Mascot.glb") {
+      filePath = path.join(APP_ROOT, "public", "models", "Jobby_New_Mascot.glb");
     } else if (urlPath.startsWith("/three/")) {
       filePath = path.join(APP_ROOT, "node_modules", "three", urlPath.slice("/three/".length));
     }
@@ -175,13 +185,13 @@ try {
     document.body.style.background = "#FAFAFA";
     window.__renderPose(0, 0);
   });
-  await page.screenshot({ path: path.join(ARTIFACT_DIR, "jobby-front.png") });
+  await page.screenshot({ path: path.join(ARTIFACT_DIR, "jobby-new-front.png") });
 
   // 3. Three-quarter closeup -> artifact verification
   await page.evaluate(() => {
     window.__renderPose(0.52, -0.06);
   });
-  await page.screenshot({ path: path.join(ARTIFACT_DIR, "jobby-three-quarter.png") });
+  await page.screenshot({ path: path.join(ARTIFACT_DIR, "jobby-new-three-quarter.png") });
 
   await browser.close();
   console.log("Generated poster:", posterPath);

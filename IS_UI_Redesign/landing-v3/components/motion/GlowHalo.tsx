@@ -11,7 +11,7 @@ interface GlowHaloProps {
 
 /**
  * Neutral monochrome studio halo anchored behind Jobby.
- * - No duplicate SVG rays (the real Jobby.glb already contains 5 sculpted charcoal rays).
+ * - Clean neutral porcelain aura behind the real 3D Jobby_New_Mascot.glb (zero extra SVG clutter).
  * - No amber glow — strictly neutral white radial lift + subtle soft contrast ring on the
  *   off-white canvas, stopping its rAF loop immediately when paused or offscreen.
  */

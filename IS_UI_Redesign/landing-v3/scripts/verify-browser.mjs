@@ -51,12 +51,12 @@ const browser = await chromium.launch({
 
 try {
   // ── 1. HTTP Asset Gate ───────────────────────────────────────────────────
-  const glbRes = await fetch(`${BASE_URL}/models/Jobby.glb`);
+  const glbRes = await fetch(`${BASE_URL}/models/Jobby_New_Mascot.glb`);
   const glbBuf = Buffer.from(await glbRes.arrayBuffer());
   const glbMagic = glbBuf.subarray(0, 4).toString("utf8");
   record(
     "asset_glb_http",
-    glbRes.status === 200 && glbMagic === "glTF" && glbBuf.length === 1748936,
+    glbRes.status === 200 && glbMagic === "glTF" && glbBuf.length === 2909728,
     { status: glbRes.status, magic: glbMagic, bytes: glbBuf.length },
   );
 
@@ -143,16 +143,22 @@ try {
   const minY = Math.min(...jobbySamples.map((s) => s.localY));
   const maxY = Math.max(...jobbySamples.map((s) => s.localY));
   const maxGlow = Math.max(...jobbySamples.map((s) => s.glow));
-  const maxRay = Math.max(...jobbySamples.map((s) => s.rayPulse));
+  const maxAntennaWiggle = Math.max(...jobbySamples.map((s) => s.antennaWiggle ?? 0));
+  const maxFlipperWave = Math.max(...jobbySamples.map((s) => s.flipperWave ?? 0));
   record(
     "jobby_live_3d_hop_and_shine",
-    jobbySamples.length > 0 && maxY - minY > 0.25 && maxGlow > 0.7 && maxRay > 0.7,
+    jobbySamples.length > 0 &&
+      maxY - minY > 0.25 &&
+      maxGlow > 0.7 &&
+      maxAntennaWiggle > 0.08 &&
+      maxFlipperWave > 0.08,
     {
       samples: jobbySamples.length,
       minY: +minY.toFixed(3),
       maxY: +maxY.toFixed(3),
       maxGlow: +maxGlow.toFixed(3),
-      maxRay: +maxRay.toFixed(3),
+      maxAntennaWiggle: +maxAntennaWiggle.toFixed(3),
+      maxFlipperWave: +maxFlipperWave.toFixed(3),
     },
   );
 
@@ -191,7 +197,7 @@ try {
   await page.waitForTimeout(380);
   const latticeHover = await sampleLatticeRegion();
 
-  const heroPath = path.join(ARTIFACT_DIR, "v7-hero-desktop.png");
+  const heroPath = path.join(ARTIFACT_DIR, "v8-hero-desktop.png");
   await page.screenshot({ path: heroPath });
   results.screenshots.push(heroPath);
 
@@ -239,7 +245,7 @@ try {
   await page.getByRole("tab", { name: "3. CV Analyzer" }).click();
   await page.waitForTimeout(450);
   const walkSpeechStage3 = await page.locator('[data-jobby-speech="walkthrough"]').innerText();
-  const walkStage3Path = path.join(ARTIFACT_DIR, "v7-walkthrough-stage3.png");
+  const walkStage3Path = path.join(ARTIFACT_DIR, "v8-walkthrough-stage3.png");
   await page.screenshot({ path: walkStage3Path });
   results.screenshots.push(walkStage3Path);
 
@@ -302,7 +308,7 @@ try {
       /portal forms/i.test(signalCircuit.speech),
     signalCircuit,
   );
-  const shiftPath = path.join(ARTIFACT_DIR, "v7-strategic-shift.png");
+  const shiftPath = path.join(ARTIFACT_DIR, "v8-strategic-shift.png");
   await page.screenshot({ path: shiftPath });
   results.screenshots.push(shiftPath);
 
@@ -312,7 +318,7 @@ try {
   const matrixHiddenInitially = await page
     .locator("#full-package-comparison-matrix")
     .evaluate((el) => el.hasAttribute("hidden"));
-  const pricingPath = path.join(ARTIFACT_DIR, "v7-pricing.png");
+  const pricingPath = path.join(ARTIFACT_DIR, "v8-pricing.png");
   await page.screenshot({ path: pricingPath });
   results.screenshots.push(pricingPath);
 
@@ -356,7 +362,7 @@ try {
       !trialMetrics.hasReplayBtn,
     trialMetrics,
   );
-  const trialPath = path.join(ARTIFACT_DIR, "v7-trial-falling-papers.png");
+  const trialPath = path.join(ARTIFACT_DIR, "v8-trial-falling-papers.png");
   await page.screenshot({ path: trialPath });
   results.screenshots.push(trialPath);
 
@@ -375,14 +381,14 @@ try {
     faqMetrics.q4Expanded === "true" && /zero subscriptions/i.test(faqMetrics.speech),
     faqMetrics,
   );
-  const faqPath = path.join(ARTIFACT_DIR, "v7-faq-ask-jobby.png");
+  const faqPath = path.join(ARTIFACT_DIR, "v8-faq-ask-jobby.png");
   await page.screenshot({ path: faqPath });
   results.screenshots.push(faqPath);
 
   // Final CTA clean tour wrap-up
   await page.getByText("Stop spending your time applying.").scrollIntoViewIfNeeded();
   await page.waitForTimeout(550);
-  const finalPath = path.join(ARTIFACT_DIR, "v7-final-cta.png");
+  const finalPath = path.join(ARTIFACT_DIR, "v8-final-cta.png");
   await page.screenshot({ path: finalPath });
   results.screenshots.push(finalPath);
 
@@ -443,7 +449,7 @@ try {
   await desktopContext.close();
   if (videoObj) {
     const rawVideoPath = await videoObj.path();
-    const targetVideoPath = path.join(ARTIFACT_DIR, "v7-desktop-walkthrough.webm");
+    const targetVideoPath = path.join(ARTIFACT_DIR, "v8-desktop-walkthrough.webm");
     fs.copyFileSync(rawVideoPath, targetVideoPath);
     if (rawVideoPath !== targetVideoPath) {
       try {
@@ -493,7 +499,7 @@ try {
     if (w === 390) {
       await respPage.evaluate(() => window.scrollTo(0, 0));
       await respPage.waitForTimeout(250);
-      const mobileHeroPath = path.join(ARTIFACT_DIR, "v7-hero-mobile-390.png");
+      const mobileHeroPath = path.join(ARTIFACT_DIR, "v8-hero-mobile-390.png");
       await respPage.screenshot({ path: mobileHeroPath });
       results.screenshots.push(mobileHeroPath);
     }
@@ -561,14 +567,14 @@ try {
     viewport: { width: 1280, height: 800 },
   });
   const fallbackPage = await fallbackContext.newPage();
-  await fallbackPage.route("**/models/Jobby.glb", (route) => route.abort("failed"));
+  await fallbackPage.route("**/models/Jobby_New_Mascot.glb", (route) => route.abort("failed"));
   await fallbackPage.goto(BASE_URL, { waitUntil: "networkidle" });
   await fallbackPage.waitForTimeout(700);
   const posterVisible = await fallbackPage.evaluate(() => {
     const img = document.querySelector('img[src="/models/jobby-poster.png"]');
     return Boolean(img && img.complete && img.naturalWidth > 0);
   });
-  const fallbackShot = path.join(ARTIFACT_DIR, "v7-fallback-poster.png");
+  const fallbackShot = path.join(ARTIFACT_DIR, "v8-fallback-poster.png");
   await fallbackPage.screenshot({ path: fallbackShot });
   results.screenshots.push(fallbackShot);
   record("blocked_glb_poster_fallback", posterVisible, { posterVisible });
@@ -577,7 +583,7 @@ try {
   await browser.close();
 }
 
-const reportPath = path.join(ARTIFACT_DIR, "v7-browser-report.json");
+const reportPath = path.join(ARTIFACT_DIR, "v8-browser-report.json");
 fs.writeFileSync(reportPath, JSON.stringify(results, null, 2));
 console.log("Saved report:", reportPath);
 
