@@ -39,11 +39,11 @@ export function FloatingInfoCards({
   useEffect(() => {
     if (motionPaused || hoveredIdx !== null) return;
     const id = window.setInterval(() => {
-      setHeroSpotlightIndex((heroSpotlightIndex + 1) % 3);
+      setHeroSpotlightIndex((curr) => (curr + 1) % 3);
       triggerReaction("shine");
     }, 2800);
     return () => window.clearInterval(id);
-  }, [motionPaused, hoveredIdx, heroSpotlightIndex, setHeroSpotlightIndex, triggerReaction]);
+  }, [motionPaused, hoveredIdx, setHeroSpotlightIndex, triggerReaction]);
 
   const activeIdx = hoveredIdx !== null ? hoveredIdx : heroSpotlightIndex;
 
@@ -82,13 +82,13 @@ export function FloatingInfoCards({
             <Icon name="contacts" className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0">
-            <p className="text-label-caps font-semibold uppercase tracking-wider text-surge-muted">
+            <p className="text-label-caps font-medium uppercase tracking-wider text-surge-fg">
               Matched roles
             </p>
-            <p className="mt-0.5 text-body-sm font-semibold leading-snug text-surge-fg">
+            <p className="mt-0.5 text-body-sm font-bold leading-snug text-surge-fg">
               Staff Frontend Engineer
             </p>
-            <p className="mt-0.5 text-xs text-surge-muted">Curated to your criteria</p>
+            <p className="mt-0.5 text-xs font-light text-surge-fg">Curated to your criteria</p>
           </div>
         </div>
       </FloatingCard>
@@ -105,7 +105,7 @@ export function FloatingInfoCards({
       >
         <div onMouseLeave={() => setHoveredIdx(null)}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-label-caps font-semibold uppercase tracking-wider text-surge-muted">
+            <span className="text-label-caps font-medium uppercase tracking-wider text-surge-fg">
               Role-tailored CV
             </span>
             <Icon
@@ -115,7 +115,7 @@ export function FloatingInfoCards({
               }`}
             />
           </div>
-          <p className="mt-1 text-body-sm font-semibold text-surge-fg">Grounded in your record</p>
+          <p className="mt-1 text-body-sm font-bold text-surge-fg">Grounded in your record</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {["React", "Platform", "Scale"].map((tag) => (
               <span
@@ -153,13 +153,13 @@ export function FloatingInfoCards({
             <Icon name="task-alt" className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <p className="text-label-caps font-semibold uppercase tracking-wider text-surge-muted">
+            <p className="text-label-caps font-medium uppercase tracking-wider text-surge-fg">
               Application prepared
             </p>
-            <p className="mt-0.5 text-body-sm font-semibold leading-snug text-surge-fg">
+            <p className="mt-0.5 text-body-sm font-bold leading-snug text-surge-fg">
               Ready for your review
             </p>
-            <p className="mt-0.5 text-xs text-surge-muted">Approve once — we submit</p>
+            <p className="mt-0.5 text-xs font-light text-surge-fg">Approve once — we submit</p>
           </div>
         </div>
       </FloatingCard>
@@ -168,10 +168,10 @@ export function FloatingInfoCards({
       <div className="mt-3 hidden lg:block xl:hidden">
         <div className="mx-auto flex max-w-sm items-center justify-between gap-3 rounded-2xl border border-surge-border bg-white/92 px-4 py-3 shadow-soft backdrop-blur-[2px]">
           <div>
-            <p className="text-label-caps font-semibold uppercase tracking-wider text-surge-muted">
+            <p className="text-label-caps font-medium uppercase tracking-wider text-surge-fg">
               Role-tailored CV
             </p>
-            <p className="mt-0.5 text-body-sm font-semibold text-surge-fg">
+            <p className="mt-0.5 text-body-sm font-bold text-surge-fg">
               Grounded in your record
             </p>
           </div>
@@ -203,10 +203,10 @@ export function FloatingInfoCards({
                 : "border-surge-border bg-white/88"
             }`}
           >
-            <p className="text-label-caps font-semibold uppercase tracking-wider text-surge-muted">
+            <p className="text-label-caps font-medium uppercase tracking-wider text-surge-fg">
               {card.label}
             </p>
-            <p className="mt-0.5 text-body-sm font-semibold text-surge-fg">{card.desc}</p>
+            <p className="mt-0.5 text-body-sm font-bold text-surge-fg">{card.desc}</p>
           </div>
         ))}
       </div>

@@ -49,10 +49,10 @@ export function HeroSection({
 
           <h1 className="font-serif text-display-mobile font-normal leading-[1.1] tracking-tight text-surge-fg sm:text-[3.125rem] lg:text-display">
             Stop applying.{" "}
-            <em className="block italic text-surge-muted">Start interviewing.</em>
+            <em className="block font-light italic text-surge-fg">Start interviewing.</em>
           </h1>
 
-          <p className="mt-space-md max-w-xl text-body-lg leading-relaxed text-surge-muted">
+          <p className="mt-space-md max-w-xl text-body-lg font-light leading-relaxed text-surge-fg">
             Tell us the roles, locations, and salary you want. InterviewSurge curates the
             opportunities worth your time, tailors your CV for each, prepares the application, and
             drafts outreach to the people who decide — so you focus entirely on the interview.
@@ -117,7 +117,7 @@ export function HeroSection({
       >
         <a
           href="#how-it-works"
-          className="group inline-flex items-center gap-1.5 py-1 text-xs font-medium tracking-wide text-surge-muted transition-colors hover:text-surge-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg"
+          className="group inline-flex items-center gap-1.5 py-1 text-xs font-normal tracking-wide text-surge-fg transition-opacity hover:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg"
         >
           Follow the tour below
           <Icon

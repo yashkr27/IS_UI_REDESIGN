@@ -60,8 +60,8 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg ${
-                    active ? "text-surge-fg" : "text-surge-muted hover:text-surge-fg"
+                  className={`relative rounded-lg px-4 py-2 text-sm text-surge-fg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg ${
+                    active ? "font-semibold" : "font-normal hover:font-medium"
                   }`}
                 >
                   {item.label}
@@ -115,7 +115,7 @@ export function Navbar() {
               ref={menuButtonRef}
               type="button"
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="rounded-lg p-2 text-surge-muted transition-colors hover:bg-surge-containerLow hover:text-surge-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg"
+              className="rounded-lg p-2 text-surge-fg transition-colors hover:bg-surge-containerLow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg"
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileMenuOpen}
               aria-controls={mobileMenuOpen ? "mobile-navigation" : undefined}
@@ -142,10 +142,10 @@ export function Navbar() {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                    className={`rounded-lg px-3 py-2 text-sm text-surge-fg transition-colors ${
                       active
-                        ? "bg-surge-containerLow text-surge-fg"
-                        : "text-surge-muted hover:bg-surge-containerLow hover:text-surge-fg"
+                        ? "bg-surge-containerLow font-semibold"
+                        : "font-normal hover:bg-surge-containerLow"
                     }`}
                   >
                     {item.label}

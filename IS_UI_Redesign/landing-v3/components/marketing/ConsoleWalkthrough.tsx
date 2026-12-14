@@ -301,7 +301,7 @@ export function ConsoleWalkthrough() {
           />
           <div>
             <p
-              className="mb-1 text-label-caps font-semibold uppercase tracking-widest text-surge-muted"
+              className="mb-1 text-label-caps font-semibold uppercase tracking-widest text-surge-fg"
               aria-live="polite"
             >
               {kicker}
@@ -379,7 +379,7 @@ export function ConsoleWalkthrough() {
                   className={`relative flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-left text-label-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg lg:w-full ${
                     active
                       ? "bg-surge-fg font-semibold text-surge-bg shadow-soft"
-                      : "text-surge-muted hover:bg-surge-containerLow hover:text-surge-fg"
+                      : "font-normal text-surge-fg hover:bg-surge-containerLow hover:font-medium"
                   }`}
                 >
                   <span>{item.label}</span>
@@ -419,11 +419,6 @@ export function ConsoleWalkthrough() {
           })}
         </div>
       </div>
-
-      <p className="mt-space-md text-center text-body-sm text-surge-muted">
-        Illustrative product preview — the people, companies and numbers above are an example, not a
-        live feed.
-      </p>
     </section>
   );
 }

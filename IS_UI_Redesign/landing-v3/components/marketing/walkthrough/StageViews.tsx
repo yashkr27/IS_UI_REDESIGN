@@ -95,7 +95,7 @@ export function PreferencesStage({
       <StageHeader
         kicker="Stage 01 / Target Profile"
         title="Define your dream career parameters"
-        trailing={<span className="text-body-sm text-surge-muted">Step 1 of 8</span>}
+        trailing={<span className="text-body-sm font-light text-surge-fg">Step 1 of 8</span>}
       />
 
       <div className="grid grid-cols-1 items-center gap-5 lg:grid-cols-12">
@@ -340,7 +340,7 @@ export function MatchedJobsStage({
                           {job.tag}
                         </span>
                       </div>
-                      <div className="mt-0.5 text-body-sm text-surge-muted">{job.meta}</div>
+                      <div className="mt-0.5 text-body-sm font-light text-surge-fg">{job.meta}</div>
                     </div>
                   </button>
 
@@ -433,7 +433,7 @@ export function MatchedJobsStage({
               </div>
               <Icon name="edit-note" className="h-5 w-5 text-surge-fg" />
             </div>
-            <p className="mb-3 text-body-sm leading-relaxed text-surge-muted">
+            <p className="mb-3 text-body-sm font-light leading-relaxed text-surge-fg">
               {selectedJob.outreachDraft}
             </p>
             <div className="flex items-center justify-between gap-2">
@@ -625,7 +625,7 @@ export function TailoredCvStage({
             <h4 className="mb-3 text-headline-sm font-medium text-surge-fg">
               Senior Frontend Engineer
             </h4>
-            <p className="mb-4 text-body-sm leading-relaxed text-surge-muted">
+            <p className="mb-4 text-body-sm font-light leading-relaxed text-surge-fg">
               “Built React components and web apps; worked with backend teams on REST APIs. Improved
               site speed (TTFB down ~40%, ~12M daily users). Helped close a ~$1.4M enterprise deal.”
             </p>
@@ -808,7 +808,7 @@ export function SubmissionStage({
       <h3 className="mb-2 font-serif text-headline-md font-normal text-surge-fg">
         Application submitted
       </h3>
-      <p className="mb-5 max-w-lg text-body-md text-surge-muted">
+      <p className="mb-5 max-w-lg text-body-md font-light text-surge-fg">
         Our team submitted your application on the company’s own site. Your note to the recruiter is
         ready: send it yourself, or on the $1,999 plan we send it for you, with your OK.
       </p>
@@ -899,7 +899,7 @@ export function DashboardStage({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="font-semibold text-surge-fg">{row.company}</div>
-                <div className="mt-0.5 text-body-sm text-surge-muted">{row.role}</div>
+                <div className="mt-0.5 text-body-sm font-light text-surge-fg">{row.role}</div>
               </div>
               <Pill tone={row.statusTone}>{row.status}</Pill>
             </div>
@@ -962,7 +962,7 @@ export function DashboardStage({
                 >
                   <td className="px-4 py-3.5">
                     <div className="font-semibold text-surge-fg">{row.company}</div>
-                    <div className="mt-0.5 text-body-sm text-surge-muted">{row.role}</div>
+                    <div className="mt-0.5 text-body-sm font-light text-surge-fg">{row.role}</div>
                   </td>
                   <td className="px-3 py-3.5 font-mono">{row.comp}</td>
                   <td className="px-3 py-3.5">
@@ -1057,7 +1057,7 @@ export function LiveTrackingStage({
                   }`}
                 >
                   <div className="font-semibold text-surge-fg">{card.company}</div>
-                  <div className="text-body-sm text-surge-muted">{card.role}</div>
+                  <div className="text-body-sm font-light text-surge-fg">{card.role}</div>
                   <div
                     className={`mt-2 font-mono text-[11px] ${card.noteTone ?? "text-surge-muted"}`}
                   >

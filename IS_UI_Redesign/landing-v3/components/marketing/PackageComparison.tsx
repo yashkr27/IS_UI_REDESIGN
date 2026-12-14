@@ -31,7 +31,7 @@ function Cell({ cell }: { cell: ComparisonCell }) {
   if (cell.kind === "no") {
     return (
       <>
-        <span aria-hidden="true" className="text-base text-surge-muted">
+        <span aria-hidden="true" className="text-base font-light text-surge-fg">
           ✕
         </span>
         <span className="sr-only">Not included</span>
@@ -85,7 +85,7 @@ export function PackageComparison({
           <p
             key={pkg.key}
             className={
-              "px-3 py-2.5 text-[0.8125rem] leading-snug text-surge-muted " +
+              "px-3 py-2.5 text-[0.8125rem] font-light leading-snug text-surge-fg " +
               (pkg.key === highlightedKey ? `border-x-2 border-x-surge-fg ${popularCol}` : "")
             }
           >
@@ -117,7 +117,7 @@ export function PackageComparison({
             <tr>
               <th
                 scope="col"
-                className="border-b border-surge-border bg-surge-surface/95 px-4 py-2.5 align-bottom text-xs font-semibold uppercase tracking-[0.18em] text-surge-mutedStrong backdrop-blur lg:sticky lg:top-[var(--app-header-h)] lg:z-10 lg:px-5"
+                className="border-b border-surge-border bg-surge-surface/95 px-4 py-2.5 align-bottom text-xs font-semibold uppercase tracking-[0.18em] text-surge-fg backdrop-blur lg:sticky lg:top-[var(--app-header-h)] lg:z-10 lg:px-5"
               >
                 What&rsquo;s included
               </th>
@@ -139,7 +139,7 @@ export function PackageComparison({
                     </span>
                   ) : null}
                   <Price pkg={pkg} />
-                  <span className="mt-1 block text-xs font-normal text-surge-muted">
+                  <span className="mt-1 block text-xs font-light text-surge-fg">
                     {pkg.payment}
                   </span>
                 </th>
@@ -154,7 +154,7 @@ export function PackageComparison({
                   <th
                     scope="colgroup"
                     colSpan={1 + MARKETING_PACKAGES.length}
-                    className="bg-black/[0.03] px-4 py-1.5 text-left text-xs font-semibold uppercase tracking-[0.18em] text-surge-mutedStrong lg:px-5"
+                    className="bg-black/[0.03] px-4 py-1.5 text-left text-xs font-semibold uppercase tracking-[0.18em] text-surge-fg lg:px-5"
                   >
                     {section.heading}
                   </th>

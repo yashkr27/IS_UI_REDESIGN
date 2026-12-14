@@ -4,22 +4,22 @@ import "./globals.css";
 
 const plusJakartaSans = localFont({
   src: "./fonts/plus-jakarta-sans-latin-wght.woff2",
-  weight: "400 800",
+  weight: "300 800",
   variable: "--font-plus-jakarta",
   display: "swap",
 });
 
 const inter = localFont({
   src: "./fonts/inter-latin-wght.woff2",
-  weight: "400 800",
+  weight: "300 800",
   variable: "--font-inter",
   display: "swap",
 });
 
 const sourceSerif = localFont({
   src: [
-    { path: "./fonts/source-serif-4-latin-wght.woff2", weight: "400 700", style: "normal" },
-    { path: "./fonts/source-serif-4-latin-wght-italic.woff2", weight: "400 700", style: "italic" },
+    { path: "./fonts/source-serif-4-latin-wght.woff2", weight: "300 700", style: "normal" },
+    { path: "./fonts/source-serif-4-latin-wght-italic.woff2", weight: "300 700", style: "italic" },
   ],
   variable: "--font-serif",
   display: "swap",

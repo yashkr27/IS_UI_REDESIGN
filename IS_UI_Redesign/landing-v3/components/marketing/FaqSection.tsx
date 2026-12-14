@@ -172,13 +172,13 @@ export function FaqSection() {
         {/* Left: Jobby's "Ask Me Anything" Advocacy Desk */}
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-[calc(var(--app-header-h)+2rem)]">
-            <span className="text-xs font-semibold uppercase tracking-[0.22em] text-surge-mutedStrong">
+            <span className="text-xs font-semibold uppercase tracking-[0.22em] text-surge-fg">
               Ask Jobby anything
             </span>
             <h2 className="mt-2 font-serif text-3xl font-normal tracking-tight text-surge-fg sm:text-4xl lg:text-headline-lg">
-              Straight <em className="italic text-surge-muted">answers.</em>
+              Straight <em className="font-light italic text-surge-fg">answers.</em>
             </h2>
-            <p className="mt-2.5 text-body-md leading-relaxed text-surge-muted">
+            <p className="mt-2.5 text-body-md font-light leading-relaxed text-surge-fg">
               Plain details on how applications go out, how the free trial works, and what you pay.
             </p>
 
@@ -211,12 +211,12 @@ export function FaqSection() {
                   value={query}
                   onChange={(e) => handleAskChange(e.target.value)}
                   placeholder="Ask me anything (e.g. trial, subscription, privacy)..."
-                  className="w-full rounded-xl border border-surge-borderStrong bg-white/95 px-4 py-2.5 text-sm text-surge-fg placeholder:text-surge-muted focus:border-surge-fg focus:outline-none focus:ring-1 focus:ring-surge-fg"
+                  className="w-full rounded-xl border border-surge-borderStrong bg-white/95 px-4 py-2.5 text-sm font-normal text-surge-fg placeholder:font-light placeholder:text-surge-fg focus:border-surge-fg focus:outline-none focus:ring-1 focus:ring-surge-fg"
                 />
               </div>
 
-              <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
-                <span className="text-surge-muted">Popular:</span>
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-surge-fg">
+                <span className="font-light">Popular:</span>
                 {QUICK_TOPICS.map((topic) => {
                   const active = openIndex === topic.faqIndex && !trimmedQuery;
                   return (
@@ -227,10 +227,10 @@ export function FaqSection() {
                         setQuery("");
                         selectQuestion(topic.faqIndex);
                       }}
-                      className={`underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg ${
+                      className={`text-surge-fg underline-offset-4 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg ${
                         active
-                          ? "font-semibold text-surge-fg underline"
-                          : "text-surge-muted hover:text-surge-fg hover:underline"
+                          ? "font-semibold underline"
+                          : "font-normal hover:font-medium hover:underline"
                       }`}
                     >
                       {topic.label}
@@ -276,7 +276,7 @@ export function FaqSection() {
                     <span>{item.question}</span>
                     <svg
                       aria-hidden="true"
-                      className={`h-4 w-4 shrink-0 text-surge-mutedStrong ${
+                      className={`h-4 w-4 shrink-0 text-surge-fg ${
                         motionPaused ? "" : "transition-transform duration-300"
                       } ${isOpen ? "rotate-180" : ""}`}
                       fill="none"
@@ -303,7 +303,7 @@ export function FaqSection() {
                   } ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
                 >
                   <div className="overflow-hidden">
-                    <div className="border-t border-surge-border px-6 py-5 text-sm leading-relaxed text-surge-muted">
+                    <div className="border-t border-surge-border px-6 py-5 text-sm font-light leading-relaxed text-surge-fg">
                       {item.answer}
                     </div>
                   </div>

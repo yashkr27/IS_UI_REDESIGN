@@ -127,8 +127,9 @@ describe("V4 Landing Page SSR, Asset Gate & InterviewSurge claim discipline", ()
     for (const probe of probes) {
       expect(homeHtml).toContain(probe);
     }
-    expect(homeText).toContain("Illustrative product preview");
-    expect(homeText).toContain("not a live feed");
+    expect(homeText).not.toContain("Illustrative product preview");
+    expect(homeText).not.toContain("Transparent investment");
+    expect(homeText).not.toContain("The strategic shift");
   });
 
   it("preserves full content parity across comparison, pricing, trial, and all 10 FAQ items", () => {

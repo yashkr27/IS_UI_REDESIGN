@@ -7,7 +7,6 @@ import { PackageComparison } from "@/components/marketing/PackageComparison";
 import {
   MARKETING_PACKAGES,
   PACKAGE_COMPARISON,
-  PACKAGES_AXIS_LINE,
   type PackageKey,
 } from "@/lib/marketing/packages";
 import { ALLOWANCE_HEADLINE, PACKAGE_VALIDITY } from "@/lib/marketing/package-offer";
@@ -72,12 +71,11 @@ const TIER_DEPTH: Record<PackageKey, { level: number; scopeLabel: string; note: 
 const TIER_ORDER: readonly PackageKey[] = ["starter", "professional", "end_to_end"];
 
 /**
- * V6 Zero-Crowd Unified Pricing Showcase:
- * - Eliminates the previous 3x repetition (no separate duplicate layer box, and the full
- *   14-row matrix starts cleanly collapsed behind "Compare all 14 features" while staying
- *   present in SSR HTML for accessibility and parity).
- * - A single sleek architectural progression ribbon sits above 3 airy tier cards with
- *   visual 3-segment depth meters and net-new highlights only.
+ * V7 Clean Pricing Showcase:
+ * - Zero extra bars above the cards (removed the Shared Base top bar).
+ * - Heading + compact Jobby tour guide -> 3 airy tier cards with visual 3-segment depth
+ *   meters -> collapsed-by-default "Compare all 14 features" breakdown.
+ * - Pure black (#0A0A0A) typography using bold/semibold vs. regular/light weight contrast.
  */
 export function PricingTeaser() {
   const { motionPaused, triggerReaction } = useLandingMotion();
@@ -106,14 +104,10 @@ export function PricingTeaser() {
   return (
     <section id="pricing" className="w-full scroll-mt-24 pb-space-3xl">
       {/* Editorial Header + Compact Grounded Jobby Guide */}
-      <div className="mx-auto mb-space-lg flex max-w-3xl flex-col items-center text-center">
-        <div className="mb-space-xs text-label-caps font-semibold uppercase tracking-widest text-surge-muted">
-          Transparent investment
-        </div>
+      <div className="mx-auto mb-space-xl flex max-w-3xl flex-col items-center text-center">
         <h2 className="font-serif text-headline-lg-mobile font-normal tracking-tight text-surge-fg lg:text-headline-lg">
-          One payment. <em className="italic text-surge-muted">No subscription.</em>
+          One payment. <em className="font-light italic text-surge-fg">No subscription.</em>
         </h2>
-        <p className="mt-space-sm text-body-md text-surge-muted">{PACKAGES_AXIS_LINE}</p>
 
         <div className="mt-5 flex flex-col items-center gap-1.5 sm:flex-row sm:gap-4">
           <JobbyAnchorSlot
@@ -128,46 +122,6 @@ export function PricingTeaser() {
             text={TIER_DEPTH[selectedTier].note}
             className="max-w-sm"
           />
-        </div>
-      </div>
-
-      {/* Single Compact Shared-Foundation Depth Ribbon (zero duplicate card stack) */}
-      <div className="relative mb-6 overflow-hidden rounded-2xl border border-surge-border bg-white/90 px-4 py-3 shadow-soft backdrop-blur-[2px]">
-        {!motionPaused ? (
-          <div
-            aria-hidden="true"
-            className="pricing-sweep-beam pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-surge-fg/[0.04] to-transparent"
-          />
-        ) : null}
-        <div className="relative z-10 flex flex-col items-center justify-between gap-3 md:flex-row">
-          <span className="text-xs font-semibold uppercase tracking-widest text-surge-fg">
-            Shared base: {ALLOWANCE_HEADLINE} · {PACKAGE_VALIDITY}
-          </span>
-          <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-surge-muted">
-            {MARKETING_PACKAGES.map((pkg, idx) => {
-              const active = selectedTier === pkg.key;
-              return (
-                <button
-                  key={pkg.key}
-                  type="button"
-                  onClick={() => selectTier(pkg.key)}
-                  className={`inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg ${
-                    active ? "font-semibold text-surge-fg" : "hover:text-surge-fg"
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`h-1.5 w-1.5 rounded-full transition-colors ${
-                      active ? "bg-surge-fg" : "bg-surge-borderStrong"
-                    }`}
-                  />
-                  <span>
-                    0{idx + 1} {pkg.name}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
         </div>
       </div>
 
@@ -192,7 +146,7 @@ export function PricingTeaser() {
             >
               <div>
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <h3 className="text-headline-sm font-semibold text-surge-fg">{pkg.name}</h3>
+                  <h3 className="text-headline-sm font-bold text-surge-fg">{pkg.name}</h3>
                   {pkg.mostPopular ? (
                     <span className="text-[11px] font-semibold uppercase tracking-widest text-surge-fg">
                       ★ Most popular
@@ -212,34 +166,27 @@ export function PricingTeaser() {
                       />
                     ))}
                   </div>
-                  <span className="text-[11px] font-medium text-surge-muted">
-                    {depth.scopeLabel}
-                  </span>
+                  <span className="text-[11px] font-light text-surge-fg">{depth.scopeLabel}</span>
                 </div>
 
-                <p className="mb-space-md text-body-sm text-surge-muted">{pkg.identity}</p>
+                <p className="mb-space-md text-body-sm font-light text-surge-fg">{pkg.identity}</p>
 
                 <div className="mb-space-lg border-y border-surge-border/70 py-4">
                   <StruckPrice
                     listPrice={pkg.listPrice}
                     price={pkg.price}
-                    priceClassName="text-4xl font-semibold tracking-tight text-surge-fg"
+                    priceClassName="text-4xl font-bold tracking-tight text-surge-fg"
                   />
-                  <div className="mt-1 text-xs text-surge-muted">
+                  <div className="mt-1 text-xs font-light text-surge-fg">
                     {pkg.payment} · {ALLOWANCE_HEADLINE}
                   </div>
                 </div>
 
                 <ul className="mb-space-lg space-y-2 text-body-sm">
-                  {leadIn ? (
-                    <li className="font-medium text-surge-fg">{leadIn}</li>
-                  ) : null}
+                  {leadIn ? <li className="font-semibold text-surge-fg">{leadIn}</li> : null}
                   {bullets.map((label) => (
-                    <li key={pkg.key + label} className="flex items-start gap-2 text-surge-fg/90">
-                      <Icon
-                        name="check"
-                        className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
-                      />
+                    <li key={pkg.key + label} className="flex items-start gap-2 font-normal text-surge-fg">
+                      <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                       <span>{label}</span>
                     </li>
                   ))}
@@ -249,7 +196,7 @@ export function PricingTeaser() {
               <Link
                 href="/book-a-call"
                 onClick={(e) => e.stopPropagation()}
-                className={`mt-2 inline-flex w-full items-center justify-center rounded-full px-space-md py-3 text-label-md font-medium transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] ${
+                className={`mt-2 inline-flex w-full items-center justify-center rounded-full px-space-md py-3 text-label-md font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] ${
                   isSelected || pkg.mostPopular
                     ? "bg-surge-fg text-surge-bg shadow-medium hover:opacity-90"
                     : "bg-surge-containerHigh text-surge-fg hover:bg-surge-borderStrong"
@@ -279,7 +226,7 @@ export function PricingTeaser() {
               className={`h-4 w-4 transition-transform duration-200 ${showMatrix ? "rotate-180" : ""}`}
             />
           </button>
-          <p className="text-center text-body-sm text-surge-muted">
+          <p className="text-center text-body-sm font-light text-surge-fg">
             Yours for {PACKAGE_VALIDITY}, bought once — never a subscription.
           </p>
         </div>

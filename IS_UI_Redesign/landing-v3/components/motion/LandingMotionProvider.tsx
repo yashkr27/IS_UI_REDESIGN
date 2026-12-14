@@ -35,7 +35,7 @@ interface LandingMotionContextValue {
   activeWalkthroughStage: number;
   setActiveWalkthroughStage: (stage: number) => void;
   heroSpotlightIndex: number;
-  setHeroSpotlightIndex: (idx: number) => void;
+  setHeroSpotlightIndex: React.Dispatch<React.SetStateAction<number>>;
   /** True only when the visitor explicitly pauses ambient motion via the always-visible toggle. */
   reduceMotion: boolean;
   motionPaused: boolean;
@@ -265,7 +265,7 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
             <span
               aria-hidden="true"
               className={`h-2 w-2 rounded-full ${
-                motionPaused ? "bg-surge-muted" : "bg-emerald-600"
+                motionPaused ? "bg-surge-borderStrong" : "bg-emerald-600"
               }`}
             />
             {motionPaused ? "Resume motion" : "Pause motion"}

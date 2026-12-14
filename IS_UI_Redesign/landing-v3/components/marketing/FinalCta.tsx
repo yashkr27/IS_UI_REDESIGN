@@ -54,14 +54,11 @@ export function FinalCta() {
         />
       </div>
 
-      <div className="mb-space-xs text-label-caps font-semibold uppercase tracking-widest text-surge-muted">
-        Ready to take control?
-      </div>
       <h2 className="mb-space-md max-w-3xl font-serif text-display-mobile font-normal leading-[1.15] tracking-tight text-surge-fg lg:text-display">
         Stop spending your time applying. <br />
-        <em className="italic text-surge-muted">Start preparing for your interviews.</em>
+        <em className="font-light italic text-surge-fg">Start preparing for your interviews.</em>
       </h2>
-      <p className="mx-auto mb-space-xl max-w-xl text-body-lg leading-relaxed text-surge-muted">
+      <p className="mx-auto mb-space-xl max-w-xl text-body-lg font-light leading-relaxed text-surge-fg">
         Book an admissions call today. Tell us your goals, and let InterviewSurge carry the
         busywork between discovery and offer.
       </p>
@@ -88,7 +85,7 @@ export function FinalCta() {
         </Link>
       </div>
       <p className="mt-space-xl max-w-lg text-body-sm font-medium text-surge-fg">{FREE_TRIAL_LINE}</p>
-      <p className="mt-2 text-body-sm text-surge-muted">
+      <p className="mt-2 text-body-sm font-light text-surge-fg">
         After that, three packages from {FROM_PRICE} — each {ALLOWANCE_HEADLINE}, good for{" "}
         {PACKAGE_VALIDITY}, bought once.
       </p>

@@ -11,7 +11,7 @@
     --secondary: 0 0% 96%;
     --secondary-foreground: 0 0% 4%;
     --muted: 0 0% 94%;
-    --muted-foreground: 0 0% 40%;
+    --muted-foreground: 0 0% 4%;
     --border: 0 0% 90%;
     --input: 0 0% 90%;
     --ring: 0 0% 4%;
@@ -92,10 +92,6 @@
     animation-timing-function: linear;
     animation-iteration-count: infinite;
   }
-
-  .pricing-sweep-beam {
-    animation: pricingSweep 6.4s ease-in-out infinite;
-  }
 }
 
 @keyframes signalFlowDash {
@@ -160,22 +156,12 @@
   }
 }
 
-@keyframes pricingSweep {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(300%);
-  }
-}
-
 /* Explicit user pause freezes all CSS animations cleanly without hiding or dimming content */
 [data-motion-paused="true"] .signal-flow-in,
 [data-motion-paused="true"] .signal-flow-out,
 [data-motion-paused="true"] .signal-flow-fast,
 [data-motion-paused="true"] .signal-flow-stutter,
 [data-motion-paused="true"] .signal-hub-ping,
-[data-motion-paused="true"] .falling-paper-sheet,
-[data-motion-paused="true"] .pricing-sweep-beam {
+[data-motion-paused="true"] .falling-paper-sheet {
   animation-play-state: paused;
 }

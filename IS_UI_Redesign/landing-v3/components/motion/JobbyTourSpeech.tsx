@@ -56,7 +56,7 @@ export function JobbyTourSpeech({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: motionPaused ? 0 : 0.22, ease: "easeOut" }}
       data-jobby-speech={anchor}
-      className={`text-xs font-medium leading-snug text-surge-fg/80 sm:text-[13px] ${
+      className={`text-xs font-normal leading-snug text-surge-fg sm:text-[13px] ${
         align === "left" ? "border-l-2 border-surge-fg/25 pl-2.5 text-left" : "text-center"
       } ${className}`}
     >

@@ -52,10 +52,10 @@ export function TourChapterRail() {
             className="group flex items-center gap-2 py-0.5 focus-visible:outline-none"
           >
             <span
-              className={`text-[10px] font-semibold uppercase tracking-widest transition-all duration-200 ${
+              className={`text-[10px] uppercase tracking-widest text-surge-fg transition-all duration-200 ${
                 active
-                  ? "translate-x-0 text-surge-fg opacity-100"
-                  : "translate-x-1 text-surge-muted opacity-0 group-hover:translate-x-0 group-hover:opacity-100"
+                  ? "translate-x-0 font-semibold opacity-100"
+                  : "translate-x-1 font-light opacity-0 group-hover:translate-x-0 group-hover:opacity-100"
               }`}
             >
               {stop.label}

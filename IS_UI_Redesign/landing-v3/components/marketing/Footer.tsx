@@ -18,7 +18,7 @@ const companyLinks = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-surge-border bg-white text-surge-muted">
+    <footer className="border-t border-surge-border bg-white text-surge-fg">
       <div className="mx-auto max-w-[1200px] px-gutter py-16 lg:px-gutter-lg">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_minmax(max-content,1.3fr)]">
           <div>
@@ -31,7 +31,7 @@ export function Footer() {
                 className="h-8 w-auto"
               />
             </Link>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed">
+            <p className="mt-4 max-w-sm text-sm font-light leading-relaxed text-surge-fg">
               We don&apos;t guarantee. We just make you interview-ready — roles found, CV tailored,
               outreach drafted.
             </p>
@@ -42,13 +42,13 @@ export function Footer() {
           <FooterColumn title="Contact" links={companyLinks} />
         </div>
 
-        <div className="mt-12 flex flex-col gap-4 border-t border-surge-border pt-8 text-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 flex flex-col gap-4 border-t border-surge-border pt-8 text-xs font-light text-surge-fg sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} InterviewSurge. All rights reserved.</span>
           <div className="flex gap-5">
-            <Link href="/#faq" className="transition-colors hover:text-surge-fg">
+            <Link href="/#faq" className="underline-offset-4 hover:underline">
               Privacy
             </Link>
-            <Link href="/#faq" className="transition-colors hover:text-surge-fg">
+            <Link href="/#faq" className="underline-offset-4 hover:underline">
               Terms
             </Link>
           </div>
@@ -67,18 +67,18 @@ function FooterColumn({
 }) {
   return (
     <div>
-      <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-surge-mutedStrong">
+      <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-surge-fg">
         {title}
       </h3>
-      <ul className="mt-4 space-y-3 text-sm">
+      <ul className="mt-4 space-y-3 text-sm font-light text-surge-fg">
         {links.map((link) => (
           <li key={link.label}>
             {link.href.startsWith("mailto:") ? (
-              <a href={link.href} className="transition-colors hover:text-surge-fg">
+              <a href={link.href} className="underline-offset-4 hover:underline">
                 {link.label}
               </a>
             ) : (
-              <Link href={link.href} className="transition-colors hover:text-surge-fg">
+              <Link href={link.href} className="underline-offset-4 hover:underline">
                 {link.label}
               </Link>
             )}

@@ -125,18 +125,20 @@ try {
     heroMetrics,
   );
 
-  // Hero autonomous 3-pillar tour (advances automatically WITHOUT clicking!)
-  const spotlightBefore = await page
-    .locator("[data-hero-spotlight]")
-    .getAttribute("data-hero-spotlight");
-  const speechBefore = await page.locator('[data-jobby-speech="hero"]').innerText();
-
-  // Sample Jobby real-time 3.2s living loop during the 3.4s wait (zero clicks)
+  // Hero autonomous 3-pillar tour (observe transitions across 3.8s WITHOUT clicking!)
+  const seenSpotlights = new Set();
+  const seenSpeeches = new Set();
   const jobbySamples = [];
-  for (let i = 0; i < 16; i++) {
-    const rt = await page.evaluate(() => window.__JOBBY_RUNTIME__ || null);
-    if (rt) jobbySamples.push(rt);
-    await page.waitForTimeout(215);
+  for (let i = 0; i < 18; i++) {
+    const snap = await page.evaluate(() => ({
+      rt: window.__JOBBY_RUNTIME__ || null,
+      spot: document.querySelector("[data-hero-spotlight]")?.getAttribute("data-hero-spotlight"),
+      speech: document.querySelector('[data-jobby-speech="hero"]')?.textContent || "",
+    }));
+    if (snap.rt) jobbySamples.push(snap.rt);
+    if (snap.spot !== null && snap.spot !== undefined) seenSpotlights.add(snap.spot);
+    if (snap.speech) seenSpeeches.add(snap.speech);
+    await page.waitForTimeout(220);
   }
   const minY = Math.min(...jobbySamples.map((s) => s.localY));
   const maxY = Math.max(...jobbySamples.map((s) => s.localY));
@@ -154,14 +156,10 @@ try {
     },
   );
 
-  const spotlightAfter = await page
-    .locator("[data-hero-spotlight]")
-    .getAttribute("data-hero-spotlight");
-  const speechAfter = await page.locator('[data-jobby-speech="hero"]').innerText();
   record(
     "hero_auto_tour_spotlight",
-    spotlightBefore !== spotlightAfter && speechBefore !== speechAfter,
-    { spotlightBefore, spotlightAfter, speechBefore, speechAfter },
+    seenSpotlights.size >= 2 && seenSpeeches.size >= 2,
+    { seenSpotlights: Array.from(seenSpotlights), seenSpeeches: Array.from(seenSpeeches) },
   );
 
   // Living background lattice: ambient wave motion at rest + cursor gravity well + pause toggle
@@ -193,7 +191,7 @@ try {
   await page.waitForTimeout(380);
   const latticeHover = await sampleLatticeRegion();
 
-  const heroPath = path.join(ARTIFACT_DIR, "v6-hero-desktop.png");
+  const heroPath = path.join(ARTIFACT_DIR, "v7-hero-desktop.png");
   await page.screenshot({ path: heroPath });
   results.screenshots.push(heroPath);
 
@@ -241,7 +239,7 @@ try {
   await page.getByRole("tab", { name: "3. CV Analyzer" }).click();
   await page.waitForTimeout(450);
   const walkSpeechStage3 = await page.locator('[data-jobby-speech="walkthrough"]').innerText();
-  const walkStage3Path = path.join(ARTIFACT_DIR, "v6-walkthrough-stage3.png");
+  const walkStage3Path = path.join(ARTIFACT_DIR, "v7-walkthrough-stage3.png");
   await page.screenshot({ path: walkStage3Path });
   results.screenshots.push(walkStage3Path);
 
@@ -304,7 +302,7 @@ try {
       /portal forms/i.test(signalCircuit.speech),
     signalCircuit,
   );
-  const shiftPath = path.join(ARTIFACT_DIR, "v6-strategic-shift.png");
+  const shiftPath = path.join(ARTIFACT_DIR, "v7-strategic-shift.png");
   await page.screenshot({ path: shiftPath });
   results.screenshots.push(shiftPath);
 
@@ -314,7 +312,7 @@ try {
   const matrixHiddenInitially = await page
     .locator("#full-package-comparison-matrix")
     .evaluate((el) => el.hasAttribute("hidden"));
-  const pricingPath = path.join(ARTIFACT_DIR, "v6-pricing.png");
+  const pricingPath = path.join(ARTIFACT_DIR, "v7-pricing.png");
   await page.screenshot({ path: pricingPath });
   results.screenshots.push(pricingPath);
 
@@ -358,7 +356,7 @@ try {
       !trialMetrics.hasReplayBtn,
     trialMetrics,
   );
-  const trialPath = path.join(ARTIFACT_DIR, "v6-trial-falling-papers.png");
+  const trialPath = path.join(ARTIFACT_DIR, "v7-trial-falling-papers.png");
   await page.screenshot({ path: trialPath });
   results.screenshots.push(trialPath);
 
@@ -377,22 +375,74 @@ try {
     faqMetrics.q4Expanded === "true" && /zero subscriptions/i.test(faqMetrics.speech),
     faqMetrics,
   );
-  const faqPath = path.join(ARTIFACT_DIR, "v6-faq-ask-jobby.png");
+  const faqPath = path.join(ARTIFACT_DIR, "v7-faq-ask-jobby.png");
   await page.screenshot({ path: faqPath });
   results.screenshots.push(faqPath);
 
   // Final CTA clean tour wrap-up
   await page.getByText("Stop spending your time applying.").scrollIntoViewIfNeeded();
   await page.waitForTimeout(550);
-  const finalPath = path.join(ARTIFACT_DIR, "v6-final-cta.png");
+  const finalPath = path.join(ARTIFACT_DIR, "v7-final-cta.png");
   await page.screenshot({ path: finalPath });
   results.screenshots.push(finalPath);
+
+  // V7 Gate 17: Pure black text audit (zero grey text) + removed StrategicShift toggle & Pricing shared-base bar
+  const v7Audit = await page.evaluate(() => {
+    const shiftEl = document.getElementById("strategic-shift");
+    const pricingEl = document.getElementById("pricing");
+    const hasShiftToggle = Boolean(
+      shiftEl && /manual search|side by side/i.test(shiftEl.innerText),
+    );
+    const hasSharedBaseBar = Boolean(pricingEl && /shared base:/i.test(pricingEl.innerText));
+
+    const greyElements = [];
+    const selector = "h1,h2,h3,p,a,span,li,button,th,td,label,em,s";
+    for (const el of document.querySelectorAll(selector)) {
+      if (el.closest("[hidden], .sr-only")) continue;
+      // Check direct non-whitespace text node so icons/wrappers aren't flagged
+      const hasDirectText = Array.from(el.childNodes).some(
+        (n) => n.nodeType === 3 && (n.textContent || "").trim().length > 0,
+      );
+      if (!hasDirectText) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) {
+        continue;
+      }
+      const m = cs.color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      if (!m) continue;
+      const r = Number(m[1]);
+      const g = Number(m[2]);
+      const b = Number(m[3]);
+      // Flag neutral grey text (R ≈ G ≈ B and strictly between pure black 10 and pure white 245)
+      const isNeutralGrey =
+        Math.abs(r - g) <= 12 && Math.abs(g - b) <= 12 && r > 22 && r < 240;
+      if (isNeutralGrey) {
+        greyElements.push({
+          tag: el.tagName,
+          color: cs.color,
+          text: (el.textContent || "").trim().slice(0, 48),
+        });
+      }
+    }
+
+    return {
+      hasShiftToggle,
+      hasSharedBaseBar,
+      greyCount: greyElements.length,
+      greySample: greyElements.slice(0, 8),
+    };
+  });
+  record(
+    "pure_black_text_and_removed_bars",
+    !v7Audit.hasShiftToggle && !v7Audit.hasSharedBaseBar && v7Audit.greyCount === 0,
+    v7Audit,
+  );
 
   const videoObj = page.video();
   await desktopContext.close();
   if (videoObj) {
     const rawVideoPath = await videoObj.path();
-    const targetVideoPath = path.join(ARTIFACT_DIR, "v6-desktop-walkthrough.webm");
+    const targetVideoPath = path.join(ARTIFACT_DIR, "v7-desktop-walkthrough.webm");
     fs.copyFileSync(rawVideoPath, targetVideoPath);
     if (rawVideoPath !== targetVideoPath) {
       try {
@@ -442,7 +492,7 @@ try {
     if (w === 390) {
       await respPage.evaluate(() => window.scrollTo(0, 0));
       await respPage.waitForTimeout(250);
-      const mobileHeroPath = path.join(ARTIFACT_DIR, "v6-hero-mobile-390.png");
+      const mobileHeroPath = path.join(ARTIFACT_DIR, "v7-hero-mobile-390.png");
       await respPage.screenshot({ path: mobileHeroPath });
       results.screenshots.push(mobileHeroPath);
     }
@@ -517,7 +567,7 @@ try {
     const img = document.querySelector('img[src="/models/jobby-poster.png"]');
     return Boolean(img && img.complete && img.naturalWidth > 0);
   });
-  const fallbackShot = path.join(ARTIFACT_DIR, "v6-fallback-poster.png");
+  const fallbackShot = path.join(ARTIFACT_DIR, "v7-fallback-poster.png");
   await fallbackPage.screenshot({ path: fallbackShot });
   results.screenshots.push(fallbackShot);
   record("blocked_glb_poster_fallback", posterVisible, { posterVisible });
@@ -526,7 +576,7 @@ try {
   await browser.close();
 }
 
-const reportPath = path.join(ARTIFACT_DIR, "v6-browser-report.json");
+const reportPath = path.join(ARTIFACT_DIR, "v7-browser-report.json");
 fs.writeFileSync(reportPath, JSON.stringify(results, null, 2));
 console.log("Saved report:", reportPath);
 

@@ -250,7 +250,7 @@ export function FallingPapersStage() {
             }`}
           >
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[8px] font-semibold uppercase tracking-wider text-surge-muted">
+              <span className="text-[8px] font-medium uppercase tracking-wider text-surge-fg">
                 {sheet.tag}
               </span>
               {sheet.accent ? (
@@ -289,7 +289,7 @@ export function FallingPapersStage() {
               {FREE_TRIAL_APPLICATIONS} packages
             </span>
           </div>
-          <p className="mt-0.5 text-[11px] text-surge-muted">
+          <p className="mt-0.5 text-[11px] font-light text-surge-fg">
             {FREE_TRIAL_DAYS} days · Tailored CVs &amp; dossiers prepared for your OK
           </p>
         </div>

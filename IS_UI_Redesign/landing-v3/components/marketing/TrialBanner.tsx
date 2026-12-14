@@ -3,7 +3,6 @@
 import Link from "next/link";
 import {
   FREE_TRIAL_APPLICATIONS,
-  FREE_TRIAL_DAYS,
   FREE_TRIAL_LINE,
 } from "@/lib/marketing/package-offer";
 import { Icon } from "@/components/marketing/Icon";
@@ -25,20 +24,16 @@ export function TrialBanner() {
         <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
           {/* Left: Clean editorial terms & primary CTA */}
           <div className="lg:col-span-6">
-            <p className="text-label-caps font-semibold uppercase tracking-widest text-surge-muted">
-              {FREE_TRIAL_DAYS}-day free evaluation
-            </p>
-
-            <h2 className="mt-2 font-serif text-headline-lg-mobile font-normal tracking-tight text-surge-fg lg:text-headline-lg">
+            <h2 className="font-serif text-headline-lg-mobile font-normal tracking-tight text-surge-fg lg:text-headline-lg">
               Experience the entire workflow{" "}
-              <em className="italic text-surge-muted">before deciding.</em>
+              <em className="font-light italic text-surge-fg">before deciding.</em>
             </h2>
 
             <p className="mt-3 max-w-xl text-body-md font-medium text-surge-fg">
               {FREE_TRIAL_LINE}
             </p>
 
-            <p className="mt-2 max-w-lg text-body-sm leading-relaxed text-surge-muted">
+            <p className="mt-2 max-w-lg text-body-sm font-light leading-relaxed text-surge-fg">
               Every role matched to your criteria, every CV written from your real experience, and
               every dossier prepared for your review — walk away free if it is not for you.
             </p>
@@ -58,7 +53,7 @@ export function TrialBanner() {
                   className="h-[18px] w-[18px] transition-transform duration-300 group-hover:translate-x-1"
                 />
               </Link>
-              <span className="text-xs font-medium text-surge-muted">
+              <span className="text-xs font-light text-surge-fg">
                 {FREE_TRIAL_APPLICATIONS} real packages · Zero card on file
               </span>
             </div>
