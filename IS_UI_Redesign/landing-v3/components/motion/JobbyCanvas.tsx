@@ -83,7 +83,7 @@ function supportsWebGL(): boolean {
 
 /**
  * Neutral studio WebGL renderer for the real `/models/Jobby.glb`.
- * - Zero `ProceduralJobbyModel` fallback — errors, missing WebGL, or context loss trigger
+ * - No procedural bulb fallback — errors, missing WebGL, or context loss trigger
  *   `onWebglError` so `JobbyScene` renders the approved real-model still poster instead.
  * - Uses `frameloop="demand"` whenever offscreen, tab hidden, reduced motion, or paused so
  *   idle/hidden tabs consume zero GPU frames.
