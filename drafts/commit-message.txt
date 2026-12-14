@@ -1,0 +1,15 @@
+feat(marketing): navbar Demo tab opens the Dale demo popup; remove book-a-call Watch demo button
+
+Add a "Demo" tab to the anonymous navbar (desktop and mobile). It opens Dale's
+popup, the job the "Watch the demo" button on /book-a-call used to do, and falls
+back to opening the demo page in a new tab if Dale's script has not loaded.
+
+- Move the Dale loader and init into components/marketing/use-dale-demo.ts
+  (useDaleDemo). The init flag stays on the mount node, so a remounted header
+  initialises the widget again.
+- header.tsx: Demo button styled like the other tabs, one hidden Dale mount node.
+  Remove the held /demo entry from NAV_ITEMS, so the navbar has one Demo.
+- book-a-call: delete DaleDemoButton, its section in page.tsx and its CSS.
+- demo-page.ts: DEMO_PAGE_LIVE now controls only the hero "See Demo" CTA.
+- Tests: update header, header-demo-live and page-gate; update the d-role-gating
+  and n-book-a-call-layout e2e specs; replace Flow M with m-navbar-demo-popup.
