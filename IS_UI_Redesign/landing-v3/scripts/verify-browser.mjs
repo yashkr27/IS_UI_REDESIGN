@@ -439,6 +439,7 @@ try {
   );
 
   const videoObj = page.video();
+  await page.close();
   await desktopContext.close();
   if (videoObj) {
     const rawVideoPath = await videoObj.path();
