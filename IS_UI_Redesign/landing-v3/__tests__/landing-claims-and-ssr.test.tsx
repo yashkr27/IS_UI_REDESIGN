@@ -62,10 +62,19 @@ describe("V4 Landing Page SSR, Asset Gate & InterviewSurge claim discipline", ()
   const homeText = visibleText(homeHtml);
 
   it("renders the full home page cleanly under SSR without WebGL crashes", () => {
-    expect(homeHtml).toContain("Stop applying.");
-    expect(homeHtml).toContain("Start interviewing.");
+    expect(homeHtml).toContain("Stop applying");
+    expect(homeHtml).toContain("Start interviewing");
     expect(homeHtml).toContain("/logo.png");
     expect(homeHtml).toContain("/models/jobby-poster.png");
+  });
+
+  it("enforces zero full stops across all visible landing copy (excluding emails, domains, and decimals)", () => {
+    const cleaned = homeText
+      .replace(/[^\s]+@[^\s]+\.[a-z]{2,}/gi, "")
+      .replace(/\b[a-z0-9-]+\.(?:com|org|io|ai|net)(?:\/[^\s]*)?/gi, "")
+      .replace(/\d+\.\d+/g, "");
+    const dotMatches = cleaned.match(/[^.\n]{0,24}\.[^.\n]{0,24}/g) ?? [];
+    expect(dotMatches, `Unexpected full stops found: ${dotMatches.join(" | ")}`).toEqual([]);
   });
 
   it("removes ProceduralJobbyModel from the active scene renderer", () => {

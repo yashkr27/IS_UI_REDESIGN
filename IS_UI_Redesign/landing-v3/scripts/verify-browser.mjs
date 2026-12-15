@@ -147,7 +147,7 @@ try {
     if (!waveShotTaken && snap.introPhase === "wave") {
       waveShotTaken = true;
       await page.waitForTimeout(260);
-      const waveShotPath = path.join(ARTIFACT_DIR, "v9-hero-intro-wave.png");
+      const waveShotPath = path.join(ARTIFACT_DIR, "v10-hero-intro-wave.png");
       await page.screenshot({ path: waveShotPath });
       results.screenshots.push(waveShotPath);
     } else {
@@ -187,13 +187,13 @@ try {
     {
       seenIntroPhases: introArr,
       maxFlipperWave: +maxFlipperWave.toFixed(3),
-      introSpeeches: speechArr.filter((s) => !/^[1-3]\./.test(s)),
+      introSpeeches: speechArr.filter((s) => !/^[1-3]\s*·/.test(s)),
     },
   );
 
   record(
     "hero_auto_tour_spotlight",
-    seenSpotlights.size >= 2 && speechArr.filter((s) => /^[1-3]\./.test(s)).length >= 2,
+    seenSpotlights.size >= 2 && speechArr.filter((s) => /^[1-3]\s*·/.test(s)).length >= 2,
     { seenSpotlights: Array.from(seenSpotlights), seenSpeeches: speechArr },
   );
 
@@ -229,7 +229,7 @@ try {
   await page.waitForTimeout(480);
   const latticeHover = await sampleLatticeRegion();
 
-  const heroPath = path.join(ARTIFACT_DIR, "v9-hero-desktop.png");
+  const heroPath = path.join(ARTIFACT_DIR, "v10-hero-desktop.png");
   await page.screenshot({ path: heroPath });
   results.screenshots.push(heroPath);
 
@@ -269,39 +269,39 @@ try {
     walkthroughOpacity,
   );
 
-  await page.getByRole("tab", { name: "1. Preferences" }).focus();
+  await page.getByRole("tab", { name: "1 · Preferences" }).focus();
   await page.keyboard.press("ArrowRight");
   const stage2Selected = await page
-    .getByRole("tab", { name: "2. Matched Jobs" })
+    .getByRole("tab", { name: "2 · Matched Jobs" })
     .getAttribute("aria-selected");
   await page.waitForTimeout(350);
 
-  await page.getByRole("tab", { name: "3. CV Analyzer" }).click();
+  await page.getByRole("tab", { name: "3 · CV Analyzer" }).click();
   await page.waitForTimeout(450);
   const walkSpeechStage3 = await page.locator('[data-jobby-speech="walkthrough"]').innerText();
-  const walkStage3Path = path.join(ARTIFACT_DIR, "v9-walkthrough-stage3.png");
+  const walkStage3Path = path.join(ARTIFACT_DIR, "v10-walkthrough-stage3.png");
   await page.screenshot({ path: walkStage3Path });
   results.screenshots.push(walkStage3Path);
 
-  await page.getByRole("tab", { name: "5. App Prep" }).click();
+  await page.getByRole("tab", { name: "5 · App Prep" }).click();
   await page.waitForTimeout(300);
   await page.getByRole("button", { name: "Edit dossier" }).click();
   const backToStage4 = await page
-    .getByRole("tab", { name: "4. Tailored CV" })
+    .getByRole("tab", { name: "4 · Tailored CV" })
     .getAttribute("aria-selected");
 
-  await page.getByRole("tab", { name: "7. Dashboard" }).click();
+  await page.getByRole("tab", { name: "7 · Dashboard" }).click();
   await page.waitForTimeout(300);
   await page.getByRole("button", { name: "Interviewing (1)" }).click();
   const interviewRows = await page.locator("#walkthrough-stage-panel-7 tbody tr").count();
   await page.getByRole("button", { name: "All (5)" }).click();
   const allRows = await page.locator("#walkthrough-stage-panel-7 tbody tr").count();
 
-  await page.getByRole("tab", { name: "8. Live Tracking" }).click();
+  await page.getByRole("tab", { name: "8 · Live Tracking" }).click();
   await page.waitForTimeout(350);
   await page.getByRole("button", { name: "Restart demo" }).click();
   const restartedTo1 = await page
-    .getByRole("tab", { name: "1. Preferences" })
+    .getByRole("tab", { name: "1 · Preferences" })
     .getAttribute("aria-selected");
 
   record(
@@ -342,7 +342,7 @@ try {
       /portal forms/i.test(signalCircuit.speech),
     signalCircuit,
   );
-  const shiftPath = path.join(ARTIFACT_DIR, "v9-strategic-shift.png");
+  const shiftPath = path.join(ARTIFACT_DIR, "v10-strategic-shift.png");
   await page.screenshot({ path: shiftPath });
   results.screenshots.push(shiftPath);
 
@@ -352,7 +352,7 @@ try {
   const matrixHiddenInitially = await page
     .locator("#full-package-comparison-matrix")
     .evaluate((el) => el.hasAttribute("hidden"));
-  const pricingPath = path.join(ARTIFACT_DIR, "v9-pricing.png");
+  const pricingPath = path.join(ARTIFACT_DIR, "v10-pricing.png");
   await page.screenshot({ path: pricingPath });
   results.screenshots.push(pricingPath);
 
@@ -396,7 +396,7 @@ try {
       !trialMetrics.hasReplayBtn,
     trialMetrics,
   );
-  const trialPath = path.join(ARTIFACT_DIR, "v9-trial-falling-papers.png");
+  const trialPath = path.join(ARTIFACT_DIR, "v10-trial-falling-papers.png");
   await page.screenshot({ path: trialPath });
   results.screenshots.push(trialPath);
 
@@ -415,14 +415,14 @@ try {
     faqMetrics.q4Expanded === "true" && /zero subscriptions/i.test(faqMetrics.speech),
     faqMetrics,
   );
-  const faqPath = path.join(ARTIFACT_DIR, "v9-faq-ask-jobby.png");
+  const faqPath = path.join(ARTIFACT_DIR, "v10-faq-ask-jobby.png");
   await page.screenshot({ path: faqPath });
   results.screenshots.push(faqPath);
 
   // Final CTA clean tour wrap-up
-  await page.getByText("Stop spending your time applying.").scrollIntoViewIfNeeded();
+  await page.getByText("Stop spending your time applying").scrollIntoViewIfNeeded();
   await page.waitForTimeout(550);
-  const finalPath = path.join(ARTIFACT_DIR, "v9-final-cta.png");
+  const finalPath = path.join(ARTIFACT_DIR, "v10-final-cta.png");
   await page.screenshot({ path: finalPath });
   results.screenshots.push(finalPath);
 
@@ -478,6 +478,45 @@ try {
     v7Audit,
   );
 
+  // V10 Gate 19: Zero full stops across all visible text nodes + tighter section padding check
+  const v10Audit = await page.evaluate(() => {
+    const offending = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      if (!parent || parent.closest("script, style, noscript, [hidden], .sr-only")) continue;
+      const cs = getComputedStyle(parent);
+      if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) {
+        continue;
+      }
+      const raw = (node.textContent || "").trim();
+      if (!raw || !raw.includes(".")) continue;
+      const cleaned = raw
+        .replace(/[^\s]+@[^\s]+\.[a-z]{2,}/gi, "")
+        .replace(/\b[a-z0-9-]+\.(?:com|org|io|ai|net)(?:\/[^\s]*)?/gi, "")
+        .replace(/\d+\.\d+/g, "");
+      if (cleaned.includes(".")) {
+        offending.push({ tag: parent.tagName, text: raw.slice(0, 72) });
+      }
+    }
+    const pricingPb = parseFloat(getComputedStyle(document.getElementById("pricing")).paddingBottom);
+    const shiftPb = parseFloat(
+      getComputedStyle(document.getElementById("strategic-shift")).paddingBottom,
+    );
+    return {
+      fullStopCount: offending.length,
+      offendingSample: offending.slice(0, 8),
+      pricingPb,
+      shiftPb,
+    };
+  });
+  record(
+    "v10_zero_full_stops_and_tighter_padding",
+    v10Audit.fullStopCount === 0 && v10Audit.pricingPb <= 60 && v10Audit.shiftPb <= 60,
+    v10Audit,
+  );
+
   await page.close();
   await desktopContext.close();
 
@@ -519,7 +558,7 @@ try {
     if (w === 390) {
       await respPage.evaluate(() => window.scrollTo(0, 0));
       await respPage.waitForTimeout(250);
-      const mobileHeroPath = path.join(ARTIFACT_DIR, "v9-hero-mobile-390.png");
+      const mobileHeroPath = path.join(ARTIFACT_DIR, "v10-hero-mobile-390.png");
       await respPage.screenshot({ path: mobileHeroPath });
       results.screenshots.push(mobileHeroPath);
     }
@@ -594,7 +633,7 @@ try {
     const img = document.querySelector('img[src="/models/jobby-poster.png"]');
     return Boolean(img && img.complete && img.naturalWidth > 0);
   });
-  const fallbackShot = path.join(ARTIFACT_DIR, "v9-fallback-poster.png");
+  const fallbackShot = path.join(ARTIFACT_DIR, "v10-fallback-poster.png");
   await fallbackPage.screenshot({ path: fallbackShot });
   results.screenshots.push(fallbackShot);
   record("blocked_glb_poster_fallback", posterVisible, { posterVisible });
@@ -603,7 +642,7 @@ try {
   await browser.close();
 }
 
-const reportPath = path.join(ARTIFACT_DIR, "v9-browser-report.json");
+const reportPath = path.join(ARTIFACT_DIR, "v10-browser-report.json");
 fs.writeFileSync(reportPath, JSON.stringify(results, null, 2));
 console.log("Saved report:", reportPath);
 

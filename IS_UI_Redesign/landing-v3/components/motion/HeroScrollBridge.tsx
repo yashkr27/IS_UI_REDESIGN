@@ -58,7 +58,7 @@ export function HeroScrollBridge({ nextSection }: HeroScrollBridgeProps) {
         {/* Editorial SVG trajectory guide path connecting Hero studio -> Walkthrough anchor */}
         <div
           aria-hidden="true"
-          className="pointer-events-none relative z-10 mx-auto hidden h-20 w-full max-w-[1200px] px-gutter lg:block lg:px-gutter-lg"
+          className="pointer-events-none relative z-10 mx-auto hidden h-12 w-full max-w-[1200px] px-gutter lg:block lg:px-gutter-lg"
         >
           <svg
             viewBox="0 0 1120 84"
@@ -89,7 +89,7 @@ export function HeroScrollBridge({ nextSection }: HeroScrollBridgeProps) {
       </div>
 
       {/* Walkthrough foreground — strictly full opacity 1, transform none */}
-      <div className="relative z-10 mx-auto w-full max-w-[1200px] px-gutter pt-4 lg:px-gutter-lg">
+      <div className="relative z-10 mx-auto w-full max-w-[1200px] px-gutter pt-1 lg:px-gutter-lg">
         {nextSection}
       </div>
     </div>

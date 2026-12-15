@@ -20,7 +20,7 @@ export const MARKETING_PACKAGES: readonly MarketingPackage[] = [
     price: "$199",
     payment: "One-time",
     identity:
-      "Curated jobs, a CV tailored to each one, and a personal assistant who fills in and submits your applications.",
+      "Curated jobs, a CV tailored to each one, and a personal assistant who fills in and submits your applications",
   },
   {
     key: "professional",
@@ -29,7 +29,7 @@ export const MARKETING_PACKAGES: readonly MarketingPackage[] = [
     price: "$499",
     payment: "One-time",
     identity:
-      "Everything in Starter, plus a CV and LinkedIn makeover, hiring contacts with personalised outreach drafts, and Instant CV with an application for any LinkedIn post or job description you bring.",
+      "Everything in Starter, plus a CV and LinkedIn makeover, hiring contacts with personalised outreach drafts, and Instant CV with an application for any LinkedIn post or job description you bring",
     mostPopular: true,
   },
   {
@@ -38,13 +38,13 @@ export const MARKETING_PACKAGES: readonly MarketingPackage[] = [
     listPrice: "$2,200",
     price: "$1,999",
     payment: "One-time",
-    identity: "Everything in Professional, plus interview preparation.",
+    identity: "Everything in Professional, plus interview preparation",
   },
 ];
 
 export const FROM_PRICE = MARKETING_PACKAGES[0].price;
 
-export const PACKAGES_AXIS_LINE = `Same ${ALLOWANCE_HEADLINE} in all three. What changes is how much of the rest a person does for you.`;
+export const PACKAGES_AXIS_LINE = `Same ${ALLOWANCE_HEADLINE} in all three — what changes is how much of the rest a person does for you`;
 
 export type ComparisonCell =
   | { readonly kind: "yes" }

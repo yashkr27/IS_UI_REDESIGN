@@ -19,8 +19,8 @@ const companyLinks = [
 export function Footer() {
   return (
     <footer className="border-t border-surge-border bg-white text-surge-fg">
-      <div className="mx-auto max-w-[1200px] px-gutter py-16 lg:px-gutter-lg">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_minmax(max-content,1.3fr)]">
+      <div className="mx-auto max-w-[1200px] px-gutter py-10 lg:px-gutter-lg lg:py-12">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_minmax(max-content,1.3fr)]">
           <div>
             <Link href="/" className="inline-block">
               <Image
@@ -31,9 +31,9 @@ export function Footer() {
                 className="h-8 w-auto"
               />
             </Link>
-            <p className="mt-4 max-w-sm text-sm font-light leading-relaxed text-surge-fg">
-              We don&apos;t guarantee. We just make you interview-ready — roles found, CV tailored,
-              outreach drafted.
+            <p className="mt-3.5 max-w-sm text-sm font-light leading-relaxed text-surge-fg">
+              We don&apos;t guarantee — we just make you interview-ready: roles found, CV tailored,
+              outreach drafted
             </p>
           </div>
 
@@ -42,8 +42,8 @@ export function Footer() {
           <FooterColumn title="Contact" links={companyLinks} />
         </div>
 
-        <div className="mt-12 flex flex-col gap-4 border-t border-surge-border pt-8 text-xs font-light text-surge-fg sm:flex-row sm:items-center sm:justify-between">
-          <span>© {new Date().getFullYear()} InterviewSurge. All rights reserved.</span>
+        <div className="mt-8 flex flex-col gap-4 border-t border-surge-border pt-6 text-xs font-light text-surge-fg sm:flex-row sm:items-center sm:justify-between">
+          <span>© {new Date().getFullYear()} InterviewSurge · All rights reserved</span>
           <div className="flex gap-5">
             <Link href="/#faq" className="underline-offset-4 hover:underline">
               Privacy

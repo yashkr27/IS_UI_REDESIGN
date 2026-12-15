@@ -26,9 +26,9 @@ const sourceSerif = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "InterviewSurge — Stop Applying. Start Interviewing.",
+  title: "InterviewSurge — Stop Applying, Start Interviewing",
   description:
-    "AI + Human job search concierge. Tell us the roles, locations, and salary you want — InterviewSurge curates roles, tailors your CV, prepares applications, and drafts outreach.",
+    "AI + Human job search concierge — tell us the roles, locations, and salary you want and InterviewSurge curates roles, tailors your CV, prepares applications, and drafts outreach",
   icons: {
     icon: "/interview_surge_fav.png",
   },

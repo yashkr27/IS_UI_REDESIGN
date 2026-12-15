@@ -54,17 +54,17 @@ const TIER_DEPTH: Record<PackageKey, { level: number; scopeLabel: string; note: 
   starter: {
     level: 1,
     scopeLabel: "Layer 1 · Core delivery",
-    note: "Core 600 job packages: curated roles, per-role CVs, and manual submission.",
+    note: "Core 600 job packages: curated roles, per-role CVs, and manual submission",
   },
   professional: {
     level: 2,
     scopeLabel: "Layer 2 · + Profile & outreach",
-    note: "Most popular — adds CV & LinkedIn makeover, hiring contacts, and 100 Instant CVs.",
+    note: "Most popular — adds CV & LinkedIn makeover, hiring contacts, and 100 Instant CVs",
   },
   end_to_end: {
     level: 3,
     scopeLabel: "Layer 3 · + Interview & offer",
-    note: "Full concierge — adds Top 100 advocacy, mock interviews, dossiers, and negotiation prep.",
+    note: "Full concierge — adds Top 100 advocacy, mock interviews, dossiers, and negotiation prep",
   },
 };
 
@@ -102,14 +102,14 @@ export function PricingTeaser() {
   };
 
   return (
-    <section id="pricing" className="w-full scroll-mt-24 pb-space-3xl">
+    <section id="pricing" className="w-full scroll-mt-24 pb-12 lg:pb-14">
       {/* Editorial Header + Compact Grounded Jobby Guide */}
-      <div className="mx-auto mb-space-xl flex max-w-3xl flex-col items-center text-center">
+      <div className="mx-auto mb-6 flex max-w-3xl flex-col items-center text-center lg:mb-7">
         <h2 className="font-serif text-headline-lg-mobile font-normal tracking-tight text-surge-fg lg:text-headline-lg">
-          One payment. <em className="font-light italic text-surge-fg">No subscription.</em>
+          One payment — <em className="font-light italic text-surge-fg">no subscription</em>
         </h2>
 
-        <div className="mt-5 flex flex-col items-center gap-1.5 sm:flex-row sm:gap-4">
+        <div className="mt-3 flex flex-col items-center gap-1.5 sm:flex-row sm:gap-4">
           <JobbyAnchorSlot
             id="pricing"
             showMobileBadge={true}
@@ -126,7 +126,7 @@ export function PricingTeaser() {
       </div>
 
       {/* Three Clean, Uncluttered Tier Cards */}
-      <div className="grid grid-cols-1 gap-space-lg md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
         {MARKETING_PACKAGES.map((pkg) => {
           const bullets = pkg.key === "starter" ? starterBullets() : upgradeRows(pkg.key);
           const leadIn = pkg.key === "starter" ? null : LEAD_INS[pkg.key];
@@ -138,7 +138,7 @@ export function PricingTeaser() {
               key={pkg.key}
               onMouseEnter={() => selectTier(pkg.key)}
               onClick={() => selectTier(pkg.key)}
-              className={`flex cursor-pointer flex-col justify-between rounded-2xl bg-white/92 p-6 backdrop-blur-[2px] transition-all duration-300 ${
+              className={`flex cursor-pointer flex-col justify-between rounded-2xl bg-white/92 p-5 backdrop-blur-[2px] transition-all duration-300 ${
                 isSelected
                   ? "-translate-y-0.5 shadow-xl ring-2 ring-surge-fg"
                   : "border border-surge-border shadow-soft hover:border-surge-borderStrong"
@@ -169,9 +169,9 @@ export function PricingTeaser() {
                   <span className="text-[11px] font-light text-surge-fg">{depth.scopeLabel}</span>
                 </div>
 
-                <p className="mb-space-md text-body-sm font-light text-surge-fg">{pkg.identity}</p>
+                <p className="mb-3.5 text-body-sm font-light text-surge-fg">{pkg.identity}</p>
 
-                <div className="mb-space-lg border-y border-surge-border/70 py-4">
+                <div className="mb-4 border-y border-surge-border/70 py-3">
                   <StruckPrice
                     listPrice={pkg.listPrice}
                     price={pkg.price}
@@ -182,7 +182,7 @@ export function PricingTeaser() {
                   </div>
                 </div>
 
-                <ul className="mb-space-lg space-y-2 text-body-sm">
+                <ul className="mb-4 space-y-2 text-body-sm">
                   {leadIn ? <li className="font-semibold text-surge-fg">{leadIn}</li> : null}
                   {bullets.map((label) => (
                     <li key={pkg.key + label} className="flex items-start gap-2 font-normal text-surge-fg">
@@ -211,7 +211,7 @@ export function PricingTeaser() {
       </div>
 
       {/* Full 14-Row Matrix: Cleanly Collapsed by Default, One Click Away */}
-      <div className="mt-8">
+      <div className="mt-6">
         <div className="flex flex-col items-center gap-2">
           <button
             type="button"
@@ -227,11 +227,11 @@ export function PricingTeaser() {
             />
           </button>
           <p className="text-center text-body-sm font-light text-surge-fg">
-            Yours for {PACKAGE_VALIDITY}, bought once — never a subscription.
+            Yours for {PACKAGE_VALIDITY}, bought once — never a subscription
           </p>
         </div>
 
-        <div id="full-package-comparison-matrix" hidden={!showMatrix} className="mt-6">
+        <div id="full-package-comparison-matrix" hidden={!showMatrix} className="mt-5">
           <PackageComparison highlightedKey={selectedTier} />
         </div>
       </div>

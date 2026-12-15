@@ -10,7 +10,7 @@ export function StruckPrice({
   return (
     <>
       <span className="sr-only">
-        Was {listPrice}, now {price}.
+        Was {listPrice}, now {price}
       </span>
       <s aria-hidden="true" className="text-sm font-light text-surge-fg">
         {listPrice}

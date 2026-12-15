@@ -26,15 +26,15 @@ const ANCHOR_ORDER: readonly JobbyAnchorId[] = [
 ];
 
 const HERO_INTRO_LINES: Record<Exclude<HeroIntroPhase, "tour">, string> = {
-  entrance: "Hi, I'm Jobby.",
-  wave: "Hi, I'm Jobby — your job search concierge guide.",
-  handoff: "Here's how we take applying off your plate:",
+  entrance: "Hi, I'm Jobby",
+  wave: "Hi, I'm Jobby — your job search concierge guide",
+  handoff: "Here's how we take applying off your plate",
 };
 
 const HERO_TOUR_LINES = [
-  "1. We curate roles matched to your exact rules.",
-  "2. We tailor a dedicated CV from your own record.",
-  "3. You approve once — our team submits for you.",
+  "1 · We curate roles matched to your exact rules",
+  "2 · We tailor a dedicated CV from your own record",
+  "3 · You approve once — our team submits for you",
 ] as const;
 
 const PERSISTENT_CAMERA_Z = 6.0;

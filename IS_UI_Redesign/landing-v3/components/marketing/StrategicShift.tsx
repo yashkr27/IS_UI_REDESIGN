@@ -57,11 +57,11 @@ export const SURGE_POINTS = [
 ] as const;
 
 const LANE_PAIR_IDEAS = [
-  "Job boards → Curated matches for your rules.",
-  "Generic CVs → Tailored to each role's criteria.",
-  "Portal forms → Handled by our team on your OK.",
-  "Cold DMs → Direct outreach to decision-makers.",
-  "Spreadsheets → One private dashboard.",
+  "Job boards → Curated matches for your rules",
+  "Generic CVs → Tailored to each role's criteria",
+  "Portal forms → Handled by our team on your OK",
+  "Cold DMs → Direct outreach to decision-makers",
+  "Spreadsheets → One private dashboard",
 ] as const;
 
 const LANE_Y = [42, 126, 210, 294, 378] as const;
@@ -116,22 +116,22 @@ export function StrategicShift() {
   return (
     <section
       id="strategic-shift"
-      className="w-full scroll-mt-24 pb-space-3xl"
+      className="w-full scroll-mt-24 pb-12 lg:pb-14"
       aria-label="How the InterviewSurge search differs from a traditional search"
     >
-      <div className="mx-auto mb-space-xl max-w-2xl text-center">
+      <div className="mx-auto mb-6 max-w-2xl text-center lg:mb-7">
         <h2 className="font-serif text-headline-lg-mobile font-normal tracking-tight text-surge-fg lg:text-headline-lg">
           Your job search should not <br className="hidden sm:block" />
-          <em className="font-light italic text-surge-fg">feel like a second job.</em>
+          <em className="font-light italic text-surge-fg">feel like a second job</em>
         </h2>
       </div>
 
       {/* Permanent Side-by-Side Live Signal Transformation Canvas */}
       <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12 lg:gap-0">
         {/* Left: Traditional Manual Search */}
-        <div className="flex flex-col justify-between rounded-2xl border border-surge-border bg-surge-containerLow/90 p-6 shadow-soft backdrop-blur-[2px] lg:col-span-5">
+        <div className="flex flex-col justify-between rounded-2xl border border-surge-border bg-surge-containerLow/90 p-4 shadow-soft backdrop-blur-[2px] sm:p-5 lg:col-span-5">
           <div>
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-2.5 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-surge-fg" />
                 <h3 className="text-headline-sm font-semibold text-surge-fg">
@@ -142,11 +142,11 @@ export function StrategicShift() {
                 Fragmented
               </span>
             </div>
-            <p className="mb-5 text-body-sm font-light text-surge-fg">
-              Manual, repetitive, and mentally draining hours after your real workday.
+            <p className="mb-3.5 text-body-sm font-light text-surge-fg">
+              Manual, repetitive, and mentally draining hours after your real workday
             </p>
 
-            <ul className="space-y-2.5">
+            <ul className="space-y-2">
               {TRADITIONAL_POINTS.map((point, idx) => {
                 const isLaneActive = activeRow === idx;
                 return (
@@ -159,7 +159,7 @@ export function StrategicShift() {
                     onMouseEnter={() => handleRowFocus(idx, "left")}
                     onMouseLeave={() => setHoveredRow(null)}
                     onClick={() => handleRowFocus(idx, "left")}
-                    className={`cursor-pointer rounded-xl border p-3 transition-all duration-200 ${
+                    className={`cursor-pointer rounded-xl border p-2.5 transition-all duration-200 ${
                       isLaneActive
                         ? "border-surge-fg/55 bg-surge-surface shadow-soft"
                         : "border-dashed border-surge-borderStrong bg-surge-surface/85 hover:border-surge-fg/35"
@@ -182,11 +182,11 @@ export function StrategicShift() {
             </ul>
           </div>
 
-          <div className="mt-5 rounded-xl bg-surge-surface p-4">
+          <div className="mt-3.5 rounded-xl bg-surge-surface p-3.5">
             <div className="text-body-md font-semibold text-surge-fg">Your nights and weekends</div>
             <div className="mt-0.5 text-body-sm font-light text-surge-fg">
               Spent on administrative busywork, with no visibility into where your applications
-              actually stand.
+              actually stand
             </div>
           </div>
         </div>
@@ -391,23 +391,23 @@ export function StrategicShift() {
         </div>
 
         {/* Right: The InterviewSurge Way */}
-        <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl bg-white/92 p-6 shadow-xl ring-1 ring-surge-fg/12 backdrop-blur-[2px] lg:col-span-5">
+        <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl bg-white/92 p-4 shadow-xl ring-1 ring-surge-fg/12 backdrop-blur-[2px] sm:p-5 lg:col-span-5">
           <div className="absolute right-0 top-0 rounded-bl-xl bg-surge-fg px-3.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-surge-bg">
             Concierge standard
           </div>
 
           <div>
-            <div className="mb-3 flex items-center gap-2">
+            <div className="mb-2.5 flex items-center gap-2">
               <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
               <h3 className="text-headline-sm font-semibold text-surge-fg">
                 The InterviewSurge way
               </h3>
             </div>
-            <p className="mb-5 text-body-sm font-light text-surge-fg">
-              Precise, delegated, and checked by a person before anything is sent.
+            <p className="mb-3.5 text-body-sm font-light text-surge-fg">
+              Precise, delegated, and checked by a person before anything is sent
             </p>
 
-            <ul className="space-y-2.5">
+            <ul className="space-y-2">
               {SURGE_POINTS.map((point, idx) => {
                 const isLaneActive = activeRow === idx;
                 return (
@@ -420,7 +420,7 @@ export function StrategicShift() {
                     onMouseEnter={() => handleRowFocus(idx, "right")}
                     onMouseLeave={() => setHoveredRow(null)}
                     onClick={() => handleRowFocus(idx, "right")}
-                    className={`cursor-pointer rounded-xl border p-3 transition-all duration-200 ${
+                    className={`cursor-pointer rounded-xl border p-2.5 transition-all duration-200 ${
                       isLaneActive
                         ? "border-emerald-600/60 bg-emerald-50/40 shadow-medium"
                         : "border-surge-border bg-surge-containerLow/60 shadow-soft hover:border-emerald-600/40"
@@ -443,10 +443,10 @@ export function StrategicShift() {
             </ul>
           </div>
 
-          <div className="mt-5 rounded-xl bg-surge-containerLow p-4">
+          <div className="mt-3.5 rounded-xl bg-surge-containerLow p-3.5">
             <div className="text-body-md font-semibold text-surge-fg">A few minutes a day</div>
             <div className="mt-0.5 text-body-sm font-light text-surge-fg">
-              Review pre-drafted dossiers; spend your energy preparing for actual interviews.
+              Review pre-drafted dossiers; spend your energy preparing for actual interviews
             </div>
           </div>
         </div>

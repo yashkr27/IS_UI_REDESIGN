@@ -19,26 +19,26 @@ import { JobbyAnchorSlot } from "@/components/motion/LandingMotionProvider";
  */
 export function TrialBanner() {
   return (
-    <section className="w-full pb-space-3xl" aria-label="Free trial">
-      <div className="relative overflow-hidden rounded-3xl border border-surge-border bg-white/92 p-6 shadow-large backdrop-blur-[2px] sm:p-10 lg:p-12">
-        <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+    <section className="w-full pb-12 lg:pb-14" aria-label="Free trial">
+      <div className="relative overflow-hidden rounded-3xl border border-surge-border bg-white/92 p-5 shadow-large backdrop-blur-[2px] sm:p-7 lg:p-8">
+        <div className="relative z-10 grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
           {/* Left: Clean editorial terms & primary CTA */}
           <div className="lg:col-span-6">
             <h2 className="font-serif text-headline-lg-mobile font-normal tracking-tight text-surge-fg lg:text-headline-lg">
               Experience the entire workflow{" "}
-              <em className="font-light italic text-surge-fg">before deciding.</em>
+              <em className="font-light italic text-surge-fg">before deciding</em>
             </h2>
 
-            <p className="mt-3 max-w-xl text-body-md font-medium text-surge-fg">
+            <p className="mt-2.5 max-w-xl text-body-md font-medium text-surge-fg">
               {FREE_TRIAL_LINE}
             </p>
 
             <p className="mt-2 max-w-lg text-body-sm font-light leading-relaxed text-surge-fg">
               Every role matched to your criteria, every CV written from your real experience, and
-              every dossier prepared for your review — walk away free if it is not for you.
+              every dossier prepared for your review — walk away free if it is not for you
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-4">
+            <div className="mt-5 flex flex-wrap items-center gap-4">
               <Link
                 href="/book-a-call"
                 className="group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-surge-fg px-space-xl py-3.5 text-label-md font-semibold text-surge-bg shadow-medium transition-all duration-300 hover:-translate-y-0.5 hover:shadow-large active:translate-y-0 active:scale-[0.98]"
@@ -70,7 +70,7 @@ export function TrialBanner() {
               />
               <JobbyTourSpeech
                 anchor="trial"
-                text="100 real job packages — zero card needed."
+                text="100 real job packages — zero card needed"
                 className="max-w-[170px]"
               />
             </div>

@@ -26,14 +26,14 @@ import {
 const AUTOPLAY_MS = 4200;
 
 const STAGE_NARRATION: Record<number, string> = {
-  1: "Step 1 of 8 — Lock in your target titles, level, and pay rules.",
-  2: "Step 2 of 8 — Matched roles surfaced alongside the decision-maker.",
-  3: "Step 3 of 8 — Deep alignment check against every role requirement.",
-  4: "Step 4 of 8 — Your real experience, tailored for that specific job.",
-  5: "Step 5 of 8 — Human-checked dossier waiting for your approval.",
-  6: "Step 6 of 8 — Approve once and our team handles the entire submission.",
-  7: "Step 7 of 8 — Track every application cleanly in one private view.",
-  8: "Step 8 of 8 — Spend your energy preparing for interviews, not forms.",
+  1: "Step 1 of 8 — Lock in your target titles, level, and pay rules",
+  2: "Step 2 of 8 — Matched roles surfaced alongside the decision-maker",
+  3: "Step 3 of 8 — Deep alignment check against every role requirement",
+  4: "Step 4 of 8 — Your real experience, tailored for that specific job",
+  5: "Step 5 of 8 — Human-checked dossier waiting for your approval",
+  6: "Step 6 of 8 — Approve once and our team handles the entire submission",
+  7: "Step 7 of 8 — Track every application cleanly in one private view",
+  8: "Step 8 of 8 — Spend your energy preparing for interviews, not forms",
 };
 
 /**
@@ -287,11 +287,11 @@ export function ConsoleWalkthrough() {
     <section
       ref={sectionRef}
       id="how-it-works"
-      className="w-full scroll-mt-24 pb-space-3xl"
+      className="w-full scroll-mt-24 pb-12 lg:pb-14"
       aria-label="Interactive platform walkthrough"
     >
       {/* Editorial header paired with Jobby's Walkthrough arrival anchor */}
-      <div className="mb-space-lg flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="mb-4 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div className="flex items-center gap-4">
           <JobbyAnchorSlot
             id="walkthrough"
@@ -401,7 +401,7 @@ export function ConsoleWalkthrough() {
         </div>
 
         {/* Central Stage Showcase Surface */}
-        <div className="min-w-0 rounded-2xl border border-surge-border bg-white/92 p-5 shadow-medium backdrop-blur-[2px] sm:p-7 lg:col-span-9 lg:min-h-[470px]">
+        <div className="min-w-0 rounded-2xl border border-surge-border bg-white/92 p-4 shadow-medium backdrop-blur-[2px] sm:p-5 lg:col-span-9 lg:min-h-[420px]">
           {STAGES.map(({ n }) => {
             const active = n === stage;
             return (

@@ -103,8 +103,8 @@ export function PackageComparison({
       >
         <table className="w-full min-w-[660px] table-fixed border-collapse text-left lg:min-w-0">
           <caption className="sr-only">
-            What each package includes. Compare Starter, Professional and End-to-end across
-            pre-application, application, pre-interview, during interview and offer stage.
+            What each package includes — compare Starter, Professional and End-to-end across
+            pre-application, application, pre-interview, during interview and offer stage
           </caption>
           <colgroup>
             <col className="w-[40%]" />

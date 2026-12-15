@@ -32,7 +32,7 @@ function StageHeader({
   trailing?: React.ReactNode;
 }) {
   return (
-    <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
         <span className="text-label-caps font-semibold uppercase tracking-widest text-surge-muted">
           {kicker}
@@ -474,7 +474,7 @@ export function CvAnalyzerStage({
         trailing={<span className="text-body-sm text-surge-muted">Target: Vercel Core Platform</span>}
       />
 
-      <div className="grid grid-cols-1 items-center gap-6 rounded-2xl border border-surge-border bg-surge-containerLow/75 p-5 sm:p-7 md:grid-cols-12">
+      <div className="grid grid-cols-1 items-center gap-5 rounded-2xl border border-surge-border bg-surge-containerLow/75 p-4 sm:p-5 md:grid-cols-12">
         {/* Left: Scanned CV Sheet + Animated SVG Score Ring */}
         <div className="flex flex-col items-center justify-center md:col-span-5">
           <div className="relative flex flex-col items-center rounded-2xl border border-surge-border bg-surge-surface px-7 py-6 shadow-medium">
@@ -614,7 +614,7 @@ export function TailoredCvStage({
         {/* Baseline CV sheet */}
         <motion.div
           layout={!staticMotion}
-          className={`flex flex-col justify-between rounded-2xl border border-dashed border-surge-borderStrong bg-surge-containerLow p-space-lg ${
+          className={`flex flex-col justify-between rounded-2xl border border-dashed border-surge-borderStrong bg-surge-containerLow p-4 sm:p-5 ${
             focusView === "tailored" ? "hidden" : ""
           }`}
         >
@@ -622,24 +622,25 @@ export function TailoredCvStage({
             <div className="mb-2 text-label-caps font-semibold uppercase tracking-widest text-surge-muted">
               Original baseline CV
             </div>
-            <h4 className="mb-3 text-headline-sm font-medium text-surge-fg">
+            <h4 className="mb-2.5 text-headline-sm font-medium text-surge-fg">
               Senior Frontend Engineer
             </h4>
-            <p className="mb-4 text-body-sm font-light leading-relaxed text-surge-fg">
-              “Built React components and web apps; worked with backend teams on REST APIs. Improved
-              site speed (TTFB down ~40%, ~12M daily users). Helped close a ~$1.4M enterprise deal.”
+            <p className="mb-3.5 text-body-sm font-light leading-relaxed text-surge-fg">
+              “Built React components and web apps; worked with backend teams on REST APIs —
+              improved site speed (TTFB down ~40%, ~12M daily users) and helped close a ~$1.4M
+              enterprise deal”
             </p>
           </div>
           <div className="flex items-center gap-2 rounded-lg bg-surge-surface p-2.5 text-body-sm text-surge-muted">
             <Icon name="info" className="h-4 w-4 shrink-0" />
-            Impact buried, not aimed at this role.
+            Impact buried, not aimed at this role
           </div>
         </motion.div>
 
         {/* Role-Tailored CV sheet */}
         <motion.div
           layout={!staticMotion}
-          className="flex flex-col justify-between rounded-2xl bg-surge-surface p-space-lg shadow-medium ring-2 ring-surge-fg"
+          className="flex flex-col justify-between rounded-2xl bg-surge-surface p-4 shadow-medium ring-2 ring-surge-fg sm:p-5"
         >
           <div>
             <div className="mb-2 flex items-center justify-between">
@@ -648,14 +649,14 @@ export function TailoredCvStage({
               </div>
               <Icon name="verified" className="h-[18px] w-[18px] text-emerald-700" />
             </div>
-            <p className="mb-4 text-body-sm leading-relaxed text-surge-fg">
+            <p className="mb-3.5 text-body-sm leading-relaxed text-surge-fg">
               “Built{" "}
               <span className="border-b-2 border-surge-fg/40 font-semibold">React</span> components
               and web apps; worked with backend teams on{" "}
-              <span className="border-b-2 border-surge-fg/40 font-semibold">REST APIs</span>.
-              Improved site speed across 12M DAU, cutting{" "}
-              <span className="border-b-2 border-surge-fg/40 font-semibold">TTFB</span> by 41%.
-              Helped close a ~$1.4M enterprise deal.”
+              <span className="border-b-2 border-surge-fg/40 font-semibold">REST APIs</span> —
+              improved site speed across 12M DAU, cutting{" "}
+              <span className="border-b-2 border-surge-fg/40 font-semibold">TTFB</span> by 41%, and
+              helped close a ~$1.4M enterprise deal”
             </p>
           </div>
           <div className="flex flex-col gap-2 rounded-lg bg-surge-containerLow p-2.5 text-body-sm text-surge-fg sm:flex-row sm:items-center sm:justify-between">
@@ -702,7 +703,7 @@ export function AppPrepStage({
         trailing={<Pill tone="good">Human quality checked</Pill>}
       />
 
-      <div className="rounded-2xl border border-surge-border bg-surge-containerLow/80 p-5 sm:p-6">
+      <div className="rounded-2xl border border-surge-border bg-surge-containerLow/80 p-4">
         <div className="space-y-2.5">
           {PREP_ITEMS.map((item, idx) => (
             <motion.div
@@ -808,12 +809,12 @@ export function SubmissionStage({
       <h3 className="mb-2 font-serif text-headline-md font-normal text-surge-fg">
         Application submitted
       </h3>
-      <p className="mb-5 max-w-lg text-body-md font-light text-surge-fg">
-        Our team submitted your application on the company’s own site. Your note to the recruiter is
-        ready: send it yourself, or on the $1,999 plan we send it for you, with your OK.
+      <p className="mb-4 max-w-lg text-body-md font-light text-surge-fg">
+        Our team submitted your application on the company’s own site — your note to the recruiter
+        is ready: send it yourself, or on the $1,999 plan we send it for you, with your OK
       </p>
 
-      <div className="mb-5 w-full max-w-xl space-y-2.5 rounded-2xl border border-surge-border bg-surge-containerLow p-4 text-left shadow-soft">
+      <div className="mb-4 w-full max-w-xl space-y-2 rounded-2xl border border-surge-border bg-surge-containerLow p-4 text-left shadow-soft">
         <div className="flex items-center justify-between gap-3 text-body-sm">
           <span className="text-surge-muted">Submission timestamp</span>
           <span className="font-mono text-surge-fg">Today, 09:42</span>

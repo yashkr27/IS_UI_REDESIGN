@@ -34,13 +34,13 @@ export function FinalCta() {
           triggerReaction("shine");
         }
       }}
-      className="relative flex w-full flex-col items-center py-space-2xl text-center"
+      className="relative flex w-full flex-col items-center pb-10 pt-4 text-center lg:pb-12 lg:pt-6"
     >
-      {/* Generous dedicated stage above eyebrow so Jobby never touches text */}
-      <div className="mb-8 flex flex-col items-center gap-2.5">
+      {/* Clean dedicated stage above headline so Jobby never touches text */}
+      <div className="mb-5 flex flex-col items-center gap-2">
         <div
           aria-hidden="true"
-          className="h-8 w-px border-l border-dashed border-surge-borderStrong"
+          className="h-5 w-px border-l border-dashed border-surge-borderStrong"
         />
         <JobbyAnchorSlot
           id="final-cta"
@@ -50,17 +50,17 @@ export function FinalCta() {
         />
         <JobbyTourSpeech
           anchor="final-cta"
-          text="Ready when you are — let's get you interviewing."
+          text="Ready when you are — let's get you interviewing"
         />
       </div>
 
-      <h2 className="mb-space-md max-w-3xl font-serif text-display-mobile font-normal leading-[1.15] tracking-tight text-surge-fg lg:text-display">
-        Stop spending your time applying. <br />
-        <em className="font-light italic text-surge-fg">Start preparing for your interviews.</em>
+      <h2 className="mb-3 max-w-3xl font-serif text-display-mobile font-normal leading-[1.15] tracking-tight text-surge-fg lg:text-display">
+        Stop spending your time applying <br />
+        <em className="font-light italic text-surge-fg">Start preparing for your interviews</em>
       </h2>
-      <p className="mx-auto mb-space-xl max-w-xl text-body-lg font-light leading-relaxed text-surge-fg">
-        Book an admissions call today. Tell us your goals, and let InterviewSurge carry the
-        busywork between discovery and offer.
+      <p className="mx-auto mb-6 max-w-xl text-body-lg font-light leading-relaxed text-surge-fg">
+        Book an admissions call today — tell us your goals, and let InterviewSurge carry the
+        busywork between discovery and offer
       </p>
       <div className="flex w-full flex-col items-center justify-center gap-space-md sm:w-auto sm:flex-row">
         <Link
@@ -84,10 +84,10 @@ export function FinalCta() {
           Candidate portal sign in
         </Link>
       </div>
-      <p className="mt-space-xl max-w-lg text-body-sm font-medium text-surge-fg">{FREE_TRIAL_LINE}</p>
+      <p className="mt-6 max-w-lg text-body-sm font-medium text-surge-fg">{FREE_TRIAL_LINE}</p>
       <p className="mt-2 text-body-sm font-light text-surge-fg">
         After that, three packages from {FROM_PRICE} — each {ALLOWANCE_HEADLINE}, good for{" "}
-        {PACKAGE_VALIDITY}, bought once.
+        {PACKAGE_VALIDITY}, bought once
       </p>
     </motion.section>
   );

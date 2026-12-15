@@ -1,12 +1,12 @@
 export const STAGES: ReadonlyArray<{ n: number; shortLabel: string; label: string }> = [
-  { n: 1, shortLabel: "Preferences", label: "1. Preferences" },
-  { n: 2, shortLabel: "Matched Jobs", label: "2. Matched Jobs" },
-  { n: 3, shortLabel: "CV Analyzer", label: "3. CV Analyzer" },
-  { n: 4, shortLabel: "Tailored CV", label: "4. Tailored CV" },
-  { n: 5, shortLabel: "App Prep", label: "5. App Prep" },
-  { n: 6, shortLabel: "Submission", label: "6. Submission" },
-  { n: 7, shortLabel: "Dashboard", label: "7. Dashboard" },
-  { n: 8, shortLabel: "Live Tracking", label: "8. Live Tracking" },
+  { n: 1, shortLabel: "Preferences", label: "1 · Preferences" },
+  { n: 2, shortLabel: "Matched Jobs", label: "2 · Matched Jobs" },
+  { n: 3, shortLabel: "CV Analyzer", label: "3 · CV Analyzer" },
+  { n: 4, shortLabel: "Tailored CV", label: "4 · Tailored CV" },
+  { n: 5, shortLabel: "App Prep", label: "5 · App Prep" },
+  { n: 6, shortLabel: "Submission", label: "6 · Submission" },
+  { n: 7, shortLabel: "Dashboard", label: "7 · Dashboard" },
+  { n: 8, shortLabel: "Live Tracking", label: "8 · Live Tracking" },
 ];
 
 export const STAGE_COPY: Record<number, { kicker: string; title: string }> = {
@@ -18,7 +18,7 @@ export const STAGE_COPY: Record<number, { kicker: string; title: string }> = {
   3: { kicker: "CV Alignment Engine", title: "Turn your experience into a stronger match" },
   4: { kicker: "Role-Tailored Dossier", title: "Present your story for the opportunity" },
   5: { kicker: "Human-Checked Application", title: "Review a complete application package" },
-  6: { kicker: "Applied for you", title: "Approve once. We handle the submission." },
+  6: { kicker: "Applied for you", title: "Approve once — we handle the submission" },
   7: { kicker: "Your dashboard", title: "Know where every application stands" },
   8: { kicker: "Your interviews", title: "Track every opportunity in one place" },
 };
@@ -41,12 +41,12 @@ export const MATCHED_JOBS = [
     scoreNum: 96,
     primary: true,
     contactInitials: "ER",
-    contactName: "Elena R.",
+    contactName: "Elena R",
     contactRole: "VP Engineering · Vercel",
     contactLinkedin: "linkedin.com/in/elena-r•••",
     contactEmail: "e••••@vercel.com",
     outreachDraft:
-      "“Hi Elena — I noticed Vercel is scaling its Core Platform team. I’ve led frontend platform work that cut TTFB by 41%. I’d welcome a quick conversation about how that experience could help your team.”",
+      "“Hi Elena — noticed Vercel is scaling its Core Platform team; I’ve led frontend platform work that cut TTFB by 41% and would welcome a quick chat on how I could help”",
   },
   {
     id: "anthropic",
@@ -59,12 +59,12 @@ export const MATCHED_JOBS = [
     scoreNum: 91,
     primary: false,
     contactInitials: "DK",
-    contactName: "David K.",
+    contactName: "David K",
     contactRole: "Talent Partner · Anthropic",
     contactLinkedin: "linkedin.com/in/david-k•••",
     contactEmail: "d••••@anthropic.com",
     outreachDraft:
-      "“Hi David — following up on the ML Systems Engineer opening. I’ve led high-throughput inference tooling and platform reliability initiatives and would welcome a brief intro.”",
+      "“Hi David — following up on the ML Systems Engineer opening; I’ve led high-throughput inference tooling and platform reliability initiatives and would welcome a brief intro”",
   },
   {
     id: "stripe",
@@ -77,12 +77,12 @@ export const MATCHED_JOBS = [
     scoreNum: 89,
     primary: false,
     contactInitials: "MC",
-    contactName: "Marc C.",
+    contactName: "Marc C",
     contactRole: "Engineering Recruiting · Stripe",
     contactLinkedin: "linkedin.com/in/marc-c•••",
     contactEmail: "m••••@stripe.com",
     outreachDraft:
-      "“Hi Marc — I noticed Stripe is hiring for Senior Infrastructure Architect. My work scaling multi-region payment surfaces aligns closely with the role.”",
+      "“Hi Marc — noticed Stripe is hiring for Senior Infrastructure Architect, and my work scaling multi-region payment surfaces aligns closely with the role”",
   },
 ] as const;
 
@@ -120,7 +120,7 @@ export const DASH_ROWS: readonly DashRow[] = [
     score: "96%",
     status: "Applied — CV attached",
     statusTone: "neutral",
-    contact: "Elena R. (VP Eng)",
+    contact: "Elena R (VP Eng)",
     category: "applied",
   },
   {
@@ -130,7 +130,7 @@ export const DASH_ROWS: readonly DashRow[] = [
     score: "91%",
     status: "Applied — screening answers sent",
     statusTone: "neutral",
-    contact: "David K. (Talent Partner)",
+    contact: "David K (Talent Partner)",
     category: "applied",
   },
   {
@@ -140,7 +140,7 @@ export const DASH_ROWS: readonly DashRow[] = [
     score: "98%",
     status: "Offer $235,000 + equity",
     statusTone: "solid",
-    contact: "Sarah L. (VP Design)",
+    contact: "Sarah L (VP Design)",
     category: "offer",
   },
   {
@@ -150,7 +150,7 @@ export const DASH_ROWS: readonly DashRow[] = [
     score: "89%",
     status: "Recruiter replied",
     statusTone: "good",
-    contact: "Marc C. (Lead Recruiter)",
+    contact: "Marc C (Lead Recruiter)",
     category: "interview",
   },
   {
@@ -184,7 +184,7 @@ export const TRACK_COLUMNS: ReadonlyArray<{
   }>;
 }> = [
   {
-    title: "1. Applied (18)",
+    title: "1 · Applied (18)",
     dot: "bg-surge-borderStrong",
     cards: [
       { company: "Ramp", role: "Staff Platform", note: "Submitted 1d ago" },
@@ -192,7 +192,7 @@ export const TRACK_COLUMNS: ReadonlyArray<{
     ],
   },
   {
-    title: "2. Outreach (9)",
+    title: "2 · Outreach (9)",
     dot: "bg-surge-fg",
     cards: [
       {
@@ -205,7 +205,7 @@ export const TRACK_COLUMNS: ReadonlyArray<{
     ],
   },
   {
-    title: "3. Interview (4)",
+    title: "3 · Interview (4)",
     dot: "bg-emerald-600",
     cards: [
       {
@@ -218,7 +218,7 @@ export const TRACK_COLUMNS: ReadonlyArray<{
     ],
   },
   {
-    title: "4. Offer (1)",
+    title: "4 · Offer (1)",
     dot: "bg-emerald-600",
     cards: [
       {

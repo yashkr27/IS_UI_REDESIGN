@@ -35,12 +35,12 @@ export function HeroSection({
   return (
     <section
       aria-label="Hero"
-      className="relative z-10 mx-auto w-full max-w-[1200px] px-gutter pb-space-lg pt-10 sm:pt-14 lg:px-gutter-lg lg:pb-space-xl lg:pt-16"
+      className="relative z-10 mx-auto w-full max-w-[1200px] px-gutter pb-4 pt-6 sm:pt-8 lg:px-gutter-lg lg:pb-6 lg:pt-10"
     >
-      <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-6">
+      <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-6">
         {/* Left side: Always full opacity & contrast while in viewport */}
         <div className="flex flex-col items-start text-left lg:col-span-6">
-          <span className="mb-space-lg inline-flex items-center gap-2 rounded-full border border-surge-border bg-surge-surface/95 px-4 py-1.5 shadow-soft">
+          <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-surge-border bg-surge-surface/95 px-4 py-1.5 shadow-soft">
             <span aria-hidden="true" className="h-2 w-2 rounded-full bg-surge-fg" />
             <span className="text-label-caps font-semibold uppercase tracking-widest text-surge-fg">
               AI + Human job search concierge
@@ -48,17 +48,17 @@ export function HeroSection({
           </span>
 
           <h1 className="font-serif text-display-mobile font-normal leading-[1.1] tracking-tight text-surge-fg sm:text-[3.125rem] lg:text-display">
-            Stop applying.{" "}
-            <em className="block font-light italic text-surge-fg">Start interviewing.</em>
+            Stop applying{" "}
+            <em className="block font-light italic text-surge-fg">Start interviewing</em>
           </h1>
 
-          <p className="mt-space-md max-w-xl text-body-lg font-light leading-relaxed text-surge-fg">
-            Tell us the roles, locations, and salary you want. InterviewSurge curates the
+          <p className="mt-3.5 max-w-xl text-body-lg font-light leading-relaxed text-surge-fg">
+            Tell us the roles, locations, and salary you want — InterviewSurge curates the
             opportunities worth your time, tailors your CV for each, prepares the application, and
-            drafts outreach to the people who decide — so you focus entirely on the interview.
+            drafts outreach to the people who decide, so you focus entirely on the interview
           </p>
 
-          <div className="mt-space-xl flex w-full flex-col items-stretch gap-3.5 sm:w-auto sm:flex-row sm:items-center">
+          <div className="mt-6 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
             <Link
               href="/book-a-call"
               className="group relative inline-flex items-center justify-center gap-2.5 overflow-hidden rounded-full bg-surge-fg px-8 py-3.5 text-label-md font-semibold text-surge-bg shadow-medium transition-all duration-300 hover:-translate-y-0.5 hover:bg-surge-fg/92 hover:shadow-large active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg focus-visible:ring-offset-2"
@@ -82,7 +82,7 @@ export function HeroSection({
             </Link>
           </div>
 
-          <div className="mt-space-xl grid grid-cols-1 gap-x-6 gap-y-2.5 text-body-sm font-medium text-surge-fg sm:grid-cols-2">
+          <div className="mt-5 grid grid-cols-1 gap-x-6 gap-y-2 text-body-sm font-medium text-surge-fg sm:grid-cols-2">
             {TRUST_BADGES.map((badge) => (
               <span key={badge} className="inline-flex items-center gap-2">
                 <Icon name="check-circle" className="h-[18px] w-[18px] shrink-0 text-surge-fg" />
@@ -113,7 +113,7 @@ export function HeroSection({
       {/* Clean typographic continuity cue (no pill clutter) */}
       <motion.div
         style={reduceMotion || motionPaused ? undefined : { opacity: cueOpacity }}
-        className="mt-6 flex justify-center lg:mt-8"
+        className="mt-4 flex justify-center lg:mt-5"
       >
         <a
           href="#how-it-works"
