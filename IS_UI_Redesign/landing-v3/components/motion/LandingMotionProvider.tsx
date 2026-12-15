@@ -26,6 +26,8 @@ export type JobbyAnchorId =
 
 export type NavSectionId = "home" | "how-it-works" | "pricing" | "faq";
 
+export type HeroIntroPhase = "entrance" | "wave" | "handoff" | "tour";
+
 interface LandingMotionContextValue {
   anchorsRef: React.MutableRefObject<Map<JobbyAnchorId, HTMLElement>>;
   registerAnchor: (id: JobbyAnchorId, el: HTMLElement | null) => void;
@@ -34,6 +36,7 @@ interface LandingMotionContextValue {
   activeSection: NavSectionId;
   activeWalkthroughStage: number;
   setActiveWalkthroughStage: (stage: number) => void;
+  heroIntroPhase: HeroIntroPhase;
   heroSpotlightIndex: number;
   setHeroSpotlightIndex: React.Dispatch<React.SetStateAction<number>>;
   /** True only when the visitor explicitly pauses ambient motion via the always-visible toggle. */
@@ -60,6 +63,7 @@ const DEFAULT_CONTEXT: LandingMotionContextValue = {
   activeSection: "home",
   activeWalkthroughStage: 1,
   setActiveWalkthroughStage: () => undefined,
+  heroIntroPhase: "entrance",
   heroSpotlightIndex: 0,
   setHeroSpotlightIndex: () => undefined,
   reduceMotion: false,
@@ -146,10 +150,29 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
   const [activeAnchorId, setActiveAnchorId] = useState<JobbyAnchorId>("hero");
   const [activeSection, setActiveSection] = useState<NavSectionId>("home");
   const [activeWalkthroughStage, setActiveWalkthroughStage] = useState<number>(1);
+  const [heroIntroPhase, setHeroIntroPhase] = useState<HeroIntroPhase>("entrance");
   const [heroSpotlightIndex, setHeroSpotlightIndex] = useState<number>(0);
   const [motionPaused, setMotionPaused] = useState<boolean>(false);
   const [webglFailed, setWebglFailed] = useState<boolean>(false);
   const [jobbyLoaded, setJobbyLoaded] = useState<boolean>(false);
+
+  // Autonomous 5.0s Hero self-introduction sequence starting right when 3D Jobby is ready
+  useEffect(() => {
+    if (motionPaused) {
+      setHeroIntroPhase("tour");
+      return;
+    }
+    if (!jobbyLoaded && !webglFailed) return;
+    setHeroIntroPhase("entrance");
+    const tWave = window.setTimeout(() => setHeroIntroPhase("wave"), 1200);
+    const tHandoff = window.setTimeout(() => setHeroIntroPhase("handoff"), 3500);
+    const tTour = window.setTimeout(() => setHeroIntroPhase("tour"), 5000);
+    return () => {
+      window.clearTimeout(tWave);
+      window.clearTimeout(tHandoff);
+      window.clearTimeout(tTour);
+    };
+  }, [motionPaused, jobbyLoaded, webglFailed]);
 
   useEffect(() => {
     const ids: Array<{ id: string; nav: NavSectionId }> = [
@@ -231,6 +254,7 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
       activeSection,
       activeWalkthroughStage,
       setActiveWalkthroughStage,
+      heroIntroPhase,
       heroSpotlightIndex,
       setHeroSpotlightIndex,
       reduceMotion: motionPaused,
@@ -250,6 +274,7 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
       activeAnchorId,
       activeSection,
       activeWalkthroughStage,
+      heroIntroPhase,
       heroSpotlightIndex,
       motionPaused,
       toggleMotionPaused,

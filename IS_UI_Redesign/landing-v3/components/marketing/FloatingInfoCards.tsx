@@ -30,6 +30,7 @@ export function FloatingInfoCards({
 }: FloatingInfoCardsProps) {
   const {
     motionPaused,
+    heroIntroPhase,
     heroSpotlightIndex,
     setHeroSpotlightIndex,
     triggerReaction,
@@ -37,15 +38,23 @@ export function FloatingInfoCards({
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   useEffect(() => {
-    if (motionPaused || hoveredIdx !== null) return;
+    if (motionPaused || hoveredIdx !== null || heroIntroPhase !== "tour") return;
     const id = window.setInterval(() => {
       setHeroSpotlightIndex((curr) => (curr + 1) % 3);
       triggerReaction("shine");
     }, 2800);
     return () => window.clearInterval(id);
-  }, [motionPaused, hoveredIdx, setHeroSpotlightIndex, triggerReaction]);
+  }, [motionPaused, hoveredIdx, heroIntroPhase, setHeroSpotlightIndex, triggerReaction]);
 
-  const activeIdx = hoveredIdx !== null ? hoveredIdx : heroSpotlightIndex;
+  // Hold cards calm while Jobby waves & introduces himself, gently cue Card 1 on handoff, then spotlight 0->1->2
+  const activeIdx =
+    hoveredIdx !== null
+      ? hoveredIdx
+      : heroIntroPhase === "tour"
+        ? heroSpotlightIndex
+        : heroIntroPhase === "handoff"
+          ? 0
+          : -1;
 
   const focusCard = (idx: number, tiltDir: number) => {
     setHoveredIdx(idx);

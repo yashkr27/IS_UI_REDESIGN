@@ -25,6 +25,8 @@ export type JobbySectionRole =
   | "faq"
   | "final-cta";
 
+export type JobbyHeroIntroPhase = "entrance" | "wave" | "handoff" | "tour";
+
 const ROLE_FACING_YAW: Record<JobbySectionRole, number> = {
   hero: -0.04,
   walkthrough: 0.24,
@@ -159,6 +161,7 @@ export interface JobbyModelProps {
   worldPoseRef?: React.MutableRefObject<WorldPose>;
   anchorsRef?: React.MutableRefObject<Map<JobbySectionRole, HTMLElement>>;
   activeAnchorRef?: React.MutableRefObject<JobbySectionRole | null>;
+  heroIntroPhaseRef?: React.MutableRefObject<JobbyHeroIntroPhase>;
   heroSpotlightRef?: React.MutableRefObject<number>;
   cameraZ?: number;
   fov?: number;
@@ -208,6 +211,7 @@ export function JobbyModel({
   worldPoseRef,
   anchorsRef,
   activeAnchorRef,
+  heroIntroPhaseRef,
   heroSpotlightRef,
   cameraZ = 6.0,
   fov = 34,
@@ -226,6 +230,8 @@ export function JobbyModel({
   const lastWallMsRef = useRef<number | null>(null);
   const lastMountedAnchorRef = useRef<JobbySectionRole | null>(null);
   const arrivalStartMsRef = useRef<number>(0);
+  const introMountMsRef = useRef<number | null>(null);
+  const waveStartMsRef = useRef<number | null>(null);
 
   const shadowTexture = useMemo(() => createGroundShadowTexture(), []);
 
@@ -529,6 +535,14 @@ export function JobbyModel({
 
     const elapsedSec = activeElapsedRef.current;
     const sample = sampleJobbyCycle(elapsedSec);
+    const heroIntro: JobbyHeroIntroPhase = heroIntroPhaseRef?.current ?? "tour";
+
+    if (introMountMsRef.current === null) {
+      introMountMsRef.current = nowMs;
+    }
+    if (heroIntro === "wave" && waveStartMsRef.current === null) {
+      waveStartMsRef.current = nowMs;
+    }
 
     // 3. Autonomous per-section tour choreography tailored to 3 antennae + 2 flippers
     let roleBounceScale = isMobile ? 0.72 : 1;
@@ -539,16 +553,60 @@ export function JobbyModel({
     let roleAntennaBoost = 0;
     let flipperGestureBias = 0;
     let flipperEnergyBoost = 0;
+    let introYOffset = 0;
+    let introScaleMult = 1;
+    let isHeroIntroWave = false;
+    let introBlinkOverride: number | null = null;
 
     switch (currentRole) {
       case "hero": {
-        roleBounceScale = isMobile ? 0.72 : 0.9;
-        const idx = heroSpotlightRef?.current ?? 0;
-        roleYaw = idx === 0 ? -0.26 : idx === 1 ? -0.22 : 0.28;
-        rolePitch = idx === 0 ? -0.06 : 0.05;
-        roleRoll = idx === 0 ? 0.045 : idx === 1 ? 0.035 : -0.045;
-        flipperGestureBias = idx === 2 ? 0.9 : -0.85;
-        flipperEnergyBoost = 0.35;
+        if (heroIntro === "entrance") {
+          const age = Math.min(1, Math.max(0, (nowMs - introMountMsRef.current) / 1100));
+          const easeOut = 1 - Math.pow(1 - age, 3);
+          const hop = Math.sin(age * Math.PI);
+          introScaleMult = 0.68 + easeOut * 0.32 + hop * 0.06;
+          introYOffset = hop * 0.28;
+          roleBounceScale = 0.3;
+          roleYaw = 0;
+          rolePitch = -0.04;
+          roleGlowBoost = hop * 0.65;
+          roleAntennaBoost = 0.85;
+          flipperEnergyBoost = 0.55;
+        } else if (heroIntro === "wave") {
+          // Enthusiastic self-introduction: face visitor, warm tilt, lively right-flipper wave & happy double-blink
+          isHeroIntroWave = true;
+          roleBounceScale = 0.42;
+          roleYaw = Math.sin(elapsedSec * 2.2) * 0.06;
+          rolePitch = -0.05;
+          roleRoll = -0.095 + Math.sin(elapsedSec * 3.4) * 0.025;
+          roleGlowBoost = 0.35;
+          roleAntennaBoost = 0.72;
+          flipperEnergyBoost = 0.75;
+          const waveAge = waveStartMsRef.current !== null ? (nowMs - waveStartMsRef.current) / 1000 : 0;
+          if (waveAge > 0.35 && waveAge < 0.51) {
+            introBlinkOverride = 1 - Math.sin(((waveAge - 0.35) / 0.16) * Math.PI) * 0.88;
+          } else if (waveAge > 0.66 && waveAge < 0.82) {
+            introBlinkOverride = 1 - Math.sin(((waveAge - 0.66) / 0.16) * Math.PI) * 0.88;
+          }
+        } else if (heroIntro === "handoff") {
+          // Eager welcoming nod & turn toward Card 1 (Matched roles)
+          roleBounceScale = 0.6;
+          roleYaw = -0.26;
+          rolePitch = Math.sin(elapsedSec * 5.2) * 0.07;
+          roleRoll = 0.05;
+          roleGlowBoost = 0.45;
+          roleAntennaBoost = 0.6;
+          flipperGestureBias = -0.95;
+          flipperEnergyBoost = 0.5;
+        } else {
+          roleBounceScale = isMobile ? 0.72 : 0.9;
+          const idx = heroSpotlightRef?.current ?? 0;
+          roleYaw = idx === 0 ? -0.26 : idx === 1 ? -0.22 : 0.28;
+          rolePitch = idx === 0 ? -0.06 : 0.05;
+          roleRoll = idx === 0 ? 0.045 : idx === 1 ? 0.035 : -0.045;
+          flipperGestureBias = idx === 2 ? 0.9 : -0.85;
+          flipperEnergyBoost = 0.35;
+        }
         break;
       }
       case "walkthrough":
@@ -653,7 +711,7 @@ export function JobbyModel({
       }
     }
 
-    const totalY = sample.y * amp + reactionY + arrivalPopY;
+    const totalY = sample.y * amp + reactionY + arrivalPopY + introYOffset;
     const totalGlow = Math.min(1, sample.glowIntensity + roleGlowBoost + reactionGlow + arrivalGlow);
     const totalAntennaPulse = Math.min(
       1,
@@ -666,9 +724,9 @@ export function JobbyModel({
 
     localRig.position.y = totalY;
     localRig.scale.set(
-      1 + (sample.scaleX - 1) * amp,
-      1 + (sample.scaleY - 1) * amp,
-      1 + (sample.scaleX - 1) * amp,
+      (1 + (sample.scaleX - 1) * amp) * introScaleMult,
+      (1 + (sample.scaleY - 1) * amp) * introScaleMult,
+      (1 + (sample.scaleX - 1) * amp) * introScaleMult,
     );
 
     const pointerScale = currentRole === "hero" ? 0.55 : 0.35;
@@ -716,21 +774,31 @@ export function JobbyModel({
       if (mag > maxAntWiggle) maxAntWiggle = mag;
     }
 
-    // Articulate both expressive side flippers
+    // Articulate both expressive side flippers (with dedicated enthusiastic right-flipper wave during Hero self-intro)
     let maxFlipWave = 0;
     for (const fl of rig.flippers) {
-      const [rotZ, rotX] = computeFlipperWave(
-        elapsedSec,
-        fl.side,
-        totalFlipperEnergy,
-        flipperGestureBias,
-      );
+      let rotZ: number;
+      let rotX: number;
+      if (isHeroIntroWave && fl.side === 1) {
+        rotZ = 0.34 + Math.sin(elapsedSec * 12.5) * 0.14;
+        rotX = -0.18;
+      } else if (isHeroIntroWave && fl.side === -1) {
+        rotZ = -0.06 - Math.sin(elapsedSec * 3.2) * 0.03;
+        rotX = -0.04;
+      } else {
+        [rotZ, rotX] = computeFlipperWave(
+          elapsedSec,
+          fl.side,
+          totalFlipperEnergy,
+          flipperGestureBias,
+        );
+      }
       fl.pivot.rotation.set(rotX, 0, rotZ);
       const mag = Math.abs(rotZ) + Math.abs(rotX);
       if (mag > maxFlipWave) maxFlipWave = mag;
     }
 
-    const blinkScale = computeBlinkScale(elapsedSec);
+    const blinkScale = introBlinkOverride ?? computeBlinkScale(elapsedSec);
     for (const pivot of rig.eyePivots) {
       pivot.scale.y = blinkScale;
     }
@@ -748,6 +816,7 @@ export function JobbyModel({
     if (typeof window !== "undefined") {
       (window as unknown as Record<string, unknown>).__JOBBY_RUNTIME__ = {
         activeAnchor: currentRole,
+        heroIntroPhase: heroIntro,
         phase: sample.phase,
         localY: totalY,
         glow: totalGlow,

@@ -68,13 +68,9 @@ try {
     { status: posterRes.status, bytes: posterBuf.length },
   );
 
-  // ── 2. Desktop Full Guided Tour Journey + Video Recording (1440x900) ─────
+  // ── 2. Desktop Full Guided Tour Journey (1440x900) ───────────────────────
   const desktopContext = await browser.newContext({
     viewport: { width: 1440, height: 900 },
-    recordVideo: {
-      dir: ARTIFACT_DIR,
-      size: { width: 1280, height: 800 },
-    },
   });
   const page = await desktopContext.newPage();
 
@@ -88,7 +84,7 @@ try {
 
   await page.goto(BASE_URL, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(350);
 
   // Typography, 7 anchors, TourChapterRail, zero gimmicks
   const heroMetrics = await page.evaluate(() => {
@@ -125,20 +121,38 @@ try {
     heroMetrics,
   );
 
-  // Hero autonomous 3-pillar tour (observe transitions across 3.8s WITHOUT clicking!)
+  // Hero self-introduction sequence (0–4.8s: entrance -> wave -> handoff -> tour) + 3-pillar tour
+  const seenIntroPhases = new Set();
   const seenSpotlights = new Set();
   const seenSpeeches = new Set();
   const jobbySamples = [];
-  for (let i = 0; i < 18; i++) {
+  let waveShotTaken = false;
+
+  for (let i = 0; i < 44; i++) {
     const snap = await page.evaluate(() => ({
       rt: window.__JOBBY_RUNTIME__ || null,
+      introPhase:
+        document.querySelector("[data-hero-intro-phase]")?.getAttribute("data-hero-intro-phase") ||
+        "",
       spot: document.querySelector("[data-hero-spotlight]")?.getAttribute("data-hero-spotlight"),
       speech: document.querySelector('[data-jobby-speech="hero"]')?.textContent || "",
     }));
     if (snap.rt) jobbySamples.push(snap.rt);
-    if (snap.spot !== null && snap.spot !== undefined) seenSpotlights.add(snap.spot);
+    if (snap.introPhase) seenIntroPhases.add(snap.introPhase);
+    if (snap.spot !== null && snap.spot !== undefined && snap.spot !== "-1") {
+      seenSpotlights.add(snap.spot);
+    }
     if (snap.speech) seenSpeeches.add(snap.speech);
-    await page.waitForTimeout(220);
+
+    if (!waveShotTaken && snap.introPhase === "wave") {
+      waveShotTaken = true;
+      await page.waitForTimeout(260);
+      const waveShotPath = path.join(ARTIFACT_DIR, "v9-hero-intro-wave.png");
+      await page.screenshot({ path: waveShotPath });
+      results.screenshots.push(waveShotPath);
+    } else {
+      await page.waitForTimeout(250);
+    }
   }
   const minY = Math.min(...jobbySamples.map((s) => s.localY));
   const maxY = Math.max(...jobbySamples.map((s) => s.localY));
@@ -162,31 +176,49 @@ try {
     },
   );
 
+  const speechArr = Array.from(seenSpeeches);
+  const introArr = Array.from(seenIntroPhases);
   record(
-    "hero_auto_tour_spotlight",
-    seenSpotlights.size >= 2 && seenSpeeches.size >= 2,
-    { seenSpotlights: Array.from(seenSpotlights), seenSpeeches: Array.from(seenSpeeches) },
+    "hero_jobby_self_intro_sequence",
+    (seenIntroPhases.has("entrance") || seenIntroPhases.has("wave")) &&
+      seenIntroPhases.has("tour") &&
+      speechArr.some((s) => /hi, i'm jobby/i.test(s)) &&
+      maxFlipperWave > 0.25,
+    {
+      seenIntroPhases: introArr,
+      maxFlipperWave: +maxFlipperWave.toFixed(3),
+      introSpeeches: speechArr.filter((s) => !/^[1-3]\./.test(s)),
+    },
   );
 
-  // Living background lattice: ambient wave motion at rest + cursor gravity well + pause toggle
+  record(
+    "hero_auto_tour_spotlight",
+    seenSpotlights.size >= 2 && speechArr.filter((s) => /^[1-3]\./.test(s)).length >= 2,
+    { seenSpotlights: Array.from(seenSpotlights), seenSpeeches: speechArr },
+  );
+
+  // Living background lattice: ambient wave + soft silver-grey RGB tone + gentle cursor gravity well
   const sampleLatticeRegion = () =>
     page.evaluate(() => {
       const c = document.querySelector("canvas[data-gravity-lattice]");
       const ctx = c?.getContext("2d");
-      if (!ctx) return { alphaSum: 0, nonZero: 0, hash: 0 };
+      if (!ctx) return { alphaSum: 0, nonZero: 0, hash: 0, avgR: 0 };
       const d = ctx.getImageData(480, 260, 120, 120).data;
       let alphaSum = 0;
       let nonZero = 0;
       let hash = 0;
-      for (let i = 3; i < d.length; i += 4) {
-        const a = d[i];
+      let rWeighted = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const a = d[i + 3];
         if (a > 0) {
           nonZero++;
           alphaSum += a;
+          rWeighted += d[i] * a;
           hash = (hash + a * ((i >> 2) % 97)) % 1000000007;
         }
       }
-      return { alphaSum, nonZero, hash };
+      const avgR = alphaSum > 0 ? Math.round(rWeighted / alphaSum) : 0;
+      return { alphaSum, nonZero, hash, avgR };
     });
 
   const ambientA = await sampleLatticeRegion();
@@ -194,10 +226,10 @@ try {
   const ambientB = await sampleLatticeRegion();
 
   await page.mouse.move(540, 320);
-  await page.waitForTimeout(380);
+  await page.waitForTimeout(480);
   const latticeHover = await sampleLatticeRegion();
 
-  const heroPath = path.join(ARTIFACT_DIR, "v8-hero-desktop.png");
+  const heroPath = path.join(ARTIFACT_DIR, "v9-hero-desktop.png");
   await page.screenshot({ path: heroPath });
   results.screenshots.push(heroPath);
 
@@ -210,7 +242,9 @@ try {
   record(
     "living_dot_lattice_ambient_and_gravity_well",
     ambientA.hash !== ambientB.hash &&
-      latticeHover.alphaSum > Math.max(ambientA.alphaSum, ambientB.alphaSum) * 2.5 &&
+      latticeHover.alphaSum > Math.max(ambientA.alphaSum, ambientB.alphaSum) * 1.4 &&
+      latticeHover.avgR >= 90 &&
+      latticeHover.avgR <= 170 &&
       pausedPressed === "true" &&
       resumedPressed === "false",
     { ambientA, ambientB, latticeHover, pausedPressed, resumedPressed },
@@ -245,7 +279,7 @@ try {
   await page.getByRole("tab", { name: "3. CV Analyzer" }).click();
   await page.waitForTimeout(450);
   const walkSpeechStage3 = await page.locator('[data-jobby-speech="walkthrough"]').innerText();
-  const walkStage3Path = path.join(ARTIFACT_DIR, "v8-walkthrough-stage3.png");
+  const walkStage3Path = path.join(ARTIFACT_DIR, "v9-walkthrough-stage3.png");
   await page.screenshot({ path: walkStage3Path });
   results.screenshots.push(walkStage3Path);
 
@@ -308,7 +342,7 @@ try {
       /portal forms/i.test(signalCircuit.speech),
     signalCircuit,
   );
-  const shiftPath = path.join(ARTIFACT_DIR, "v8-strategic-shift.png");
+  const shiftPath = path.join(ARTIFACT_DIR, "v9-strategic-shift.png");
   await page.screenshot({ path: shiftPath });
   results.screenshots.push(shiftPath);
 
@@ -318,7 +352,7 @@ try {
   const matrixHiddenInitially = await page
     .locator("#full-package-comparison-matrix")
     .evaluate((el) => el.hasAttribute("hidden"));
-  const pricingPath = path.join(ARTIFACT_DIR, "v8-pricing.png");
+  const pricingPath = path.join(ARTIFACT_DIR, "v9-pricing.png");
   await page.screenshot({ path: pricingPath });
   results.screenshots.push(pricingPath);
 
@@ -362,7 +396,7 @@ try {
       !trialMetrics.hasReplayBtn,
     trialMetrics,
   );
-  const trialPath = path.join(ARTIFACT_DIR, "v8-trial-falling-papers.png");
+  const trialPath = path.join(ARTIFACT_DIR, "v9-trial-falling-papers.png");
   await page.screenshot({ path: trialPath });
   results.screenshots.push(trialPath);
 
@@ -381,14 +415,14 @@ try {
     faqMetrics.q4Expanded === "true" && /zero subscriptions/i.test(faqMetrics.speech),
     faqMetrics,
   );
-  const faqPath = path.join(ARTIFACT_DIR, "v8-faq-ask-jobby.png");
+  const faqPath = path.join(ARTIFACT_DIR, "v9-faq-ask-jobby.png");
   await page.screenshot({ path: faqPath });
   results.screenshots.push(faqPath);
 
   // Final CTA clean tour wrap-up
   await page.getByText("Stop spending your time applying.").scrollIntoViewIfNeeded();
   await page.waitForTimeout(550);
-  const finalPath = path.join(ARTIFACT_DIR, "v8-final-cta.png");
+  const finalPath = path.join(ARTIFACT_DIR, "v9-final-cta.png");
   await page.screenshot({ path: finalPath });
   results.screenshots.push(finalPath);
 
@@ -444,22 +478,8 @@ try {
     v7Audit,
   );
 
-  const videoObj = page.video();
   await page.close();
   await desktopContext.close();
-  if (videoObj) {
-    const rawVideoPath = await videoObj.path();
-    const targetVideoPath = path.join(ARTIFACT_DIR, "v8-desktop-walkthrough.webm");
-    fs.copyFileSync(rawVideoPath, targetVideoPath);
-    if (rawVideoPath !== targetVideoPath) {
-      try {
-        fs.unlinkSync(rawVideoPath);
-      } catch {
-        // ignore
-      }
-    }
-    results.videoPath = targetVideoPath;
-  }
 
   // ── 3. Direct anchor load /#how-it-works ─────────────────────────────────
   const anchorPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -499,7 +519,7 @@ try {
     if (w === 390) {
       await respPage.evaluate(() => window.scrollTo(0, 0));
       await respPage.waitForTimeout(250);
-      const mobileHeroPath = path.join(ARTIFACT_DIR, "v8-hero-mobile-390.png");
+      const mobileHeroPath = path.join(ARTIFACT_DIR, "v9-hero-mobile-390.png");
       await respPage.screenshot({ path: mobileHeroPath });
       results.screenshots.push(mobileHeroPath);
     }
@@ -540,7 +560,7 @@ try {
   await winRmPage.waitForTimeout(750);
   const rmAmbB = await sampleRmLattice();
   await winRmPage.mouse.move(540, 320);
-  await winRmPage.waitForTimeout(350);
+  await winRmPage.waitForTimeout(480);
   const rmHover = await sampleRmLattice();
 
   const rmStatus = await winRmPage.evaluate(() => ({
@@ -557,7 +577,7 @@ try {
       rmStatus.signalPackets >= 10 &&
       rmStatus.fallingRunning >= 10 &&
       rmAmbA.hash !== rmAmbB.hash &&
-      rmHover.alphaSum > rmAmbA.alphaSum * 2.5,
+      rmHover.alphaSum > rmAmbA.alphaSum * 1.4,
     { rmAmbA, rmAmbB, rmHover, ...rmStatus },
   );
   await winRmContext.close();
@@ -574,7 +594,7 @@ try {
     const img = document.querySelector('img[src="/models/jobby-poster.png"]');
     return Boolean(img && img.complete && img.naturalWidth > 0);
   });
-  const fallbackShot = path.join(ARTIFACT_DIR, "v8-fallback-poster.png");
+  const fallbackShot = path.join(ARTIFACT_DIR, "v9-fallback-poster.png");
   await fallbackPage.screenshot({ path: fallbackShot });
   results.screenshots.push(fallbackShot);
   record("blocked_glb_poster_fallback", posterVisible, { posterVisible });
@@ -583,7 +603,7 @@ try {
   await browser.close();
 }
 
-const reportPath = path.join(ARTIFACT_DIR, "v8-browser-report.json");
+const reportPath = path.join(ARTIFACT_DIR, "v9-browser-report.json");
 fs.writeFileSync(reportPath, JSON.stringify(results, null, 2));
 console.log("Saved report:", reportPath);
 

@@ -1,17 +1,17 @@
 export const DOT_FIELD_CONFIG = {
   /** ~1 cm architectural lattice rhythm on standard desktop screens. */
   spacing: 32,
-  baseRadius: 1.45,
-  influenceRadius: 205,
+  baseRadius: 1.35,
+  influenceRadius: 215,
   dragInfluenceRadius: 270,
-  /** Gravity pull strength (pixels toward cursor gravity ball). */
-  maxPull: 18,
-  dragMaxPull: 28,
-  baseOpacity: 0.2,
-  hoverOpacityBoost: 0.48,
-  maxScaleBoost: 2.05,
-  springStiffness: 0.14,
-  springDamping: 0.76,
+  /** Gentle gravity pull strength (pixels toward cursor gravity ball). */
+  maxPull: 11,
+  dragMaxPull: 17,
+  baseOpacity: 0.24,
+  hoverOpacityBoost: 0.18,
+  maxScaleBoost: 1.1,
+  springStiffness: 0.085,
+  springDamping: 0.84,
   settleEpsilon: 0.025,
 } as const;
 
@@ -120,18 +120,18 @@ export function computeAmbientLatticeWave(
   if (!Number.isFinite(homeX) || !Number.isFinite(homeY) || !Number.isFinite(timeSec)) {
     return { ox: 0, oy: 0, scaleBoost: 0, opacityBoost: 0, energy: 0 };
   }
-  const phase1 = homeX * 0.0082 + homeY * 0.0058 - timeSec * 1.45;
-  const phase2 = homeX * 0.0046 - homeY * 0.0084 + timeSec * 0.95;
+  const phase1 = homeX * 0.0076 + homeY * 0.0054 - timeSec * 0.68;
+  const phase2 = homeX * 0.0044 - homeY * 0.0078 + timeSec * 0.44;
   const combined = Math.sin(phase1) * 0.68 + Math.cos(phase2) * 0.32;
   const normalized = (combined + 1) * 0.5;
   const crest = normalized * normalized * normalized;
 
   return {
-    ox: Math.cos(phase1) * crest * 3.4,
-    oy: Math.sin(phase2) * crest * 3.4,
-    scaleBoost: crest * 0.58,
-    opacityBoost: crest * 0.16,
-    energy: crest * 0.28,
+    ox: Math.cos(phase1) * crest * 2.0,
+    oy: Math.sin(phase2) * crest * 2.0,
+    scaleBoost: crest * 0.26,
+    opacityBoost: crest * 0.07,
+    energy: crest * 0.11,
   };
 }
 

@@ -6,6 +6,7 @@ import { GlowHalo } from "@/components/motion/GlowHalo";
 import { JobbyTourSpeech } from "@/components/motion/JobbyTourSpeech";
 import {
   useLandingMotion,
+  type HeroIntroPhase,
   type JobbyAnchorId,
 } from "@/components/motion/LandingMotionProvider";
 
@@ -23,6 +24,12 @@ const ANCHOR_ORDER: readonly JobbyAnchorId[] = [
   "faq",
   "final-cta",
 ];
+
+const HERO_INTRO_LINES: Record<Exclude<HeroIntroPhase, "tour">, string> = {
+  entrance: "Hi, I'm Jobby.",
+  wave: "Hi, I'm Jobby — your job search concierge guide.",
+  handoff: "Here's how we take applying off your plate:",
+};
 
 const HERO_TOUR_LINES = [
   "1. We curate roles matched to your exact rules.",
@@ -61,6 +68,7 @@ export function PersistentJobbyOverlay() {
   const {
     anchorsRef,
     setActiveAnchorId,
+    heroIntroPhase,
     heroSpotlightIndex,
     syncEpochMs,
     reduceMotion,
@@ -76,6 +84,8 @@ export function PersistentJobbyOverlay() {
   const [mounted, setMounted] = useState(false);
   const [hasVisibleAnchor, setHasVisibleAnchor] = useState(true);
   const activeAnchorRef = useRef<JobbyAnchorId | null>("hero");
+  const heroIntroPhaseRef = useRef<HeroIntroPhase>(heroIntroPhase);
+  heroIntroPhaseRef.current = heroIntroPhase;
   const heroSpotlightRef = useRef<number>(heroSpotlightIndex);
   heroSpotlightRef.current = heroSpotlightIndex;
 
@@ -181,6 +191,7 @@ export function PersistentJobbyOverlay() {
         pointerRef={pointerRef}
         anchorsRef={anchorsRef}
         activeAnchorRef={activeAnchorRef}
+        heroIntroPhaseRef={heroIntroPhaseRef}
         heroSpotlightRef={heroSpotlightRef}
         reactionRef={reactionRef}
         cameraZ={PERSISTENT_CAMERA_Z}
@@ -208,6 +219,7 @@ interface JobbySceneProps {
 export function JobbyScene({ className = "" }: JobbySceneProps) {
   const {
     registerAnchor,
+    heroIntroPhase,
     heroSpotlightIndex,
     syncEpochMs,
     reduceMotion,
@@ -223,6 +235,8 @@ export function JobbyScene({ className = "" }: JobbySceneProps) {
   const [isDesktop, setIsDesktop] = useState<boolean | null>(null);
   const [onScreen, setOnScreen] = useState(true);
   const studioRef = useRef<HTMLDivElement>(null);
+  const heroIntroPhaseRef = useRef<HeroIntroPhase>(heroIntroPhase);
+  heroIntroPhaseRef.current = heroIntroPhase;
   const heroSpotlightRef = useRef<number>(heroSpotlightIndex);
   heroSpotlightRef.current = heroSpotlightIndex;
 
@@ -252,8 +266,13 @@ export function JobbyScene({ className = "" }: JobbySceneProps) {
   const showPosterFallback = isDesktop === null || webglFailed || !jobbyLoaded;
   const showBoundedMobileCanvas = isDesktop === false && !webglFailed;
 
+  const speechText =
+    heroIntroPhase === "tour"
+      ? (HERO_TOUR_LINES[heroSpotlightIndex] ?? HERO_TOUR_LINES[0])
+      : HERO_INTRO_LINES[heroIntroPhase];
+
   return (
-    <div className="flex flex-col items-center">
+    <div className="flex flex-col items-center" data-hero-intro-phase={heroIntroPhase}>
       <div
         ref={studioRef}
         data-jobby-anchor="hero"
@@ -276,6 +295,7 @@ export function JobbyScene({ className = "" }: JobbySceneProps) {
               isMobile={true}
               isVisible={onScreen}
               pointerRef={pointerRef}
+              heroIntroPhaseRef={heroIntroPhaseRef}
               heroSpotlightRef={heroSpotlightRef}
               reactionRef={reactionRef}
               cameraZ={4.6}
@@ -287,12 +307,9 @@ export function JobbyScene({ className = "" }: JobbySceneProps) {
         ) : null}
       </div>
 
-      {/* Whisper-clean tour caption synced with the active Hero pillar (no boxed pill!) */}
-      <div className="relative z-20 mt-2 max-w-[300px]">
-        <JobbyTourSpeech
-          anchor="hero"
-          text={HERO_TOUR_LINES[heroSpotlightIndex] ?? HERO_TOUR_LINES[0]}
-        />
+      {/* Whisper-clean self-introduction & tour caption synced with Jobby */}
+      <div className="relative z-20 mt-2 max-w-[320px]">
+        <JobbyTourSpeech anchor="hero" text={speechText} />
       </div>
     </div>
   );
