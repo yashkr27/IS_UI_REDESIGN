@@ -38,10 +38,10 @@ const FLOW_STEPS: readonly FlowStep[] = [
 ];
 
 /**
- * Sheet 2 — Visual 8-Stage Flow Machine Driven by Jobby:
- * - Minimal text, maximum visual SVG storytelling.
- * - Replaces heavy tab bars with a sleek 8-node SVG progress rail + discreet Play/Pause control.
- * - Auto-drives steps 1 -> 8 every 2.4s while giving instant manual control on any node click.
+ * Sheet 2 — Full-Height Visual 8-Stage Flow Machine Driven by Jobby:
+ * - Expands cleanly across the full mobile screen (`min-h-full flex-1 justify-between`)
+ *   so the interactive visual stage occupies the center with zero dead top/bottom gaps.
+ * - Auto-drives steps 1 -> 8 every 2.4s while giving instant manual control via rail or step chevrons.
  */
 export function HowItWorksSpread() {
   const book = useBookOrchestrator();
@@ -76,6 +76,11 @@ export function HowItWorksSpread() {
     setStep(next);
     if (manual) setStepsPaused(true);
     fireStepReaction(next);
+  };
+
+  const cycleStep = (delta: -1 | 1) => {
+    const next = ((step - 1 + delta + 8) % 8) + 1;
+    selectStep(next, true);
   };
 
   const current = FLOW_STEPS[step - 1] ?? FLOW_STEPS[0];
@@ -113,23 +118,23 @@ export function HowItWorksSpread() {
       aria-label="How InterviewSurge works"
       data-flow-step={step}
       data-flow-paused={stepsPaused ? "true" : "false"}
-      className="flex w-full flex-col gap-2.5 sm:gap-3.5"
+      className="flex min-h-full w-full flex-1 flex-col justify-between gap-3 sm:gap-3.5 lg:min-h-0 lg:flex-none"
     >
-      {/* Compact Header: 3D Jobby Narrating + Minimal Playback Control */}
+      {/* Top Header: 3D Jobby Narrating + Compact Step Controls */}
       <div className="flex items-center justify-between gap-2.5">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <BookJobbySlot
             role="walkthrough"
             ariaLabel="Jobby narrating the 8-step product flow"
-            className="h-14 w-14 sm:h-20 sm:w-20"
+            className="h-16 w-16 sm:h-20 sm:w-20"
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-surge-fg">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-surge-fg">
                 Step {current.num} / 08 · {current.label}
               </span>
             </div>
-            <div className="mt-0.5">
+            <div className="mt-1">
               <JobbyTourSpeech anchor="walkthrough" align="left" text={current.jobbyLine} />
             </div>
           </div>
@@ -140,23 +145,22 @@ export function HowItWorksSpread() {
           onClick={() => setStepsPaused((p) => !p)}
           aria-pressed={stepsPaused}
           aria-label={stepsPaused ? "Play steps" : "Pause steps"}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-surge-borderStrong bg-white px-3 text-[11px] font-semibold text-surge-fg shadow-soft hover:border-surge-fg"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-surge-borderStrong bg-white px-3 text-xs font-semibold text-surge-fg shadow-soft hover:border-surge-fg"
         >
           <Icon name={stepsPaused ? "play-arrow" : "pause"} className="h-3.5 w-3.5" />
           <span>{stepsPaused ? "Play" : "Pause"}</span>
         </button>
       </div>
 
-      {/* Minimalist 8-Node Connected Visual Rail (No Heavy Tab Strip!) */}
+      {/* Minimalist 8-Node Connected Visual Rail */}
       <div
         role="tablist"
         aria-label="Workflow steps"
         className="relative flex items-center justify-between px-1 py-1"
       >
-        {/* Connecting background track + live emerald fill */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-4 top-[15px] h-[2px] bg-surge-border"
+          className="pointer-events-none absolute inset-x-4 top-[17px] h-[2px] bg-surge-border"
         >
           <div
             className="h-full bg-emerald-600 transition-[width] duration-300"
@@ -178,7 +182,7 @@ export function HowItWorksSpread() {
               className="group relative z-10 flex flex-col items-center gap-1 focus-visible:outline-none"
             >
               <span
-                className={`flex h-6 w-6 items-center justify-center rounded-full border font-mono text-[10px] transition-transform ${
+                className={`flex h-7 w-7 items-center justify-center rounded-full border font-mono text-[11px] transition-transform sm:h-6 sm:w-6 sm:text-[10px] ${
                   active
                     ? "scale-110 border-surge-fg bg-surge-fg font-bold text-white shadow-soft"
                     : past
@@ -200,17 +204,37 @@ export function HowItWorksSpread() {
         })}
       </div>
 
-      {/* Main Kinetic Visual SVG Stage (Zero Blank Exit Frames, Guaranteed Compact Height) */}
-      <div className="relative flex min-h-[210px] w-full items-center justify-center overflow-hidden rounded-2xl border border-surge-border bg-surge-bg/65 p-3 shadow-inner sm:min-h-[250px] sm:p-5">
+      {/* Main Kinetic Visual SVG Stage — Expands to Fill Available Mobile Height Cleanly */}
+      <div className="relative flex min-h-[250px] w-full flex-1 items-center justify-center overflow-hidden rounded-2xl border border-surge-border bg-surge-bg/70 p-3.5 shadow-inner sm:min-h-[250px] sm:p-5 lg:min-h-[245px] lg:flex-none">
         <motion.div
           key={step}
-          initial={motionPaused ? false : { opacity: 0.35, x: 12 }}
+          initial={motionPaused ? false : { opacity: 0.4, x: 10 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
+          transition={{ duration: 0.22, ease: "easeOut" }}
           className="w-full"
         >
           {renderVisual()}
         </motion.div>
+      </div>
+
+      {/* Mobile Step Switcher Bar (Thumb-Friendly Prev/Next Step Below Stage) */}
+      <div className="flex items-center justify-between gap-2 sm:hidden">
+        <button
+          type="button"
+          onClick={() => cycleStep(-1)}
+          className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-xl border border-surge-borderStrong bg-white px-3 text-xs font-semibold text-surge-fg shadow-soft"
+        >
+          <span>←</span>
+          <span>Prev step</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => cycleStep(1)}
+          className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-xl border border-surge-fg bg-surge-containerLow px-3 text-xs font-semibold text-surge-fg shadow-soft"
+        >
+          <span>Next step</span>
+          <span>→</span>
+        </button>
       </div>
     </section>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { FREE_TRIAL_APPLICATIONS, FREE_TRIAL_DAYS } from "@/lib/marketing/package-offer";
 
 interface FallingSheetSpec {
@@ -208,11 +208,30 @@ const FALLING_SHEETS: readonly FallingSheetSpec[] = [
  * - Zero clicks required; pauses cleanly in place if the visitor clicks "Pause motion".
  */
 export function FallingPapersStage() {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [stageHeight, setStageHeight] = useState<number>(255);
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const sync = () => {
+      const h = el.clientHeight;
+      if (h > 100) setStageHeight(Math.round(h));
+    };
+    sync();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   return (
     <div
+      ref={stageRef}
       data-falling-papers="true"
       aria-label="Illustrated job package sheets fluttering down into your free trial stack"
-      className="relative h-[205px] w-full max-w-[320px] overflow-hidden rounded-2xl border border-surge-border/80 bg-surge-bg/75 shadow-inner sm:h-[250px] lg:h-[285px]"
+      style={{ "--stage-h": `${stageHeight}px` } as CSSProperties}
+      className="relative h-full min-h-[220px] w-full overflow-hidden rounded-2xl border border-surge-border/80 bg-surge-bg/75 shadow-inner lg:h-[275px] lg:max-w-[340px]"
     >
       {/* Subtle top fade vignette so papers enter cleanly from above */}
       <div

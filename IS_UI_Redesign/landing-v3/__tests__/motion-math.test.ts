@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  classifyWheelGesture,
   computeAmbientLatticeWave,
   computeAntennaWiggle,
   computeBlinkScale,
   computeBookTransitionDecision,
   computeDotForce,
+  computeExpDamp,
   computeFlipperWave,
   computePageTurnBreeze,
   computeRayPulseOffset,
   computeRippleBoost,
+  computeRubberBandOffset,
+  createWheelGestureState,
   DOT_FIELD_CONFIG,
   interpolateWorldPose,
   JOBBY_CYCLE_DURATION,
@@ -275,5 +279,59 @@ describe("V11 Book orchestrator first-visit transition & page-turn breeze", () =
     const done = computePageTurnBreeze(720, 1440, 1, 1.2);
     expect(done.ox).toBe(0);
     expect(done.opacityBoost).toBe(0);
+  });
+});
+
+describe("V13 kinetic gesture & damping primitives", () => {
+  it("turns once per trackpad flick, absorbs inertia decay, and unlocks immediately on reversal", () => {
+    let state = createWheelGestureState();
+
+    // 1. Initial forward flick turns +1
+    const r1 = classifyWheelGesture(state, 42, 1000);
+    expect(r1.turn).toBe(1);
+    state = r1.nextState;
+
+    // 2. Trailing decaying momentum events over next 600ms never double-fire
+    for (let i = 1; i <= 12; i++) {
+      const decayDelta = Math.max(4, 38 - i * 3);
+      const decay = classifyWheelGesture(state, decayDelta, 1000 + i * 45);
+      expect(decay.turn).toBe(0);
+      state = decay.nextState;
+    }
+
+    // 3. Reversing scroll direction upward unlocks immediately once minTurnGapMs elapsed
+    const rev = classifyWheelGesture(state, -46, 1600);
+    expect(rev.turn).toBe(-1);
+    state = rev.nextState;
+
+    // 4. Clean pause (>150ms) + fresh upward flick turns -1 again
+    const fresh = classifyWheelGesture(state, -48, 2100);
+    expect(fresh.turn).toBe(-1);
+  });
+
+  it("computes framerate-independent exponential damping in [0, 1]", () => {
+    const d1 = computeExpDamp(8, 0.016);
+    const d2 = computeExpDamp(8, 0.064);
+    expect(d1).toBeGreaterThan(0);
+    expect(d1).toBeLessThan(d2);
+    expect(d2).toBeLessThanOrEqual(1);
+
+    // 4 steps of 16ms equals 1 step of 64ms under exponential decay
+    let xFourSteps = 0;
+    for (let i = 0; i < 4; i++) {
+      xFourSteps += (1 - xFourSteps) * computeExpDamp(8, 0.016);
+    }
+    const xOneStep = computeExpDamp(8, 0.064);
+    expect(xFourSteps).toBeCloseTo(xOneStep, 5);
+  });
+
+  it("computes bounded hyperbolic rubber-band resistance for boundary drags", () => {
+    expect(computeRubberBandOffset(0, 18)).toBe(0);
+    const small = computeRubberBandOffset(12, 18);
+    const huge = computeRubberBandOffset(900, 18);
+    expect(small).toBeGreaterThan(0);
+    expect(small).toBeLessThan(huge);
+    expect(huge).toBeLessThan(18);
+    expect(computeRubberBandOffset(-100, 18)).toBeCloseTo(-computeRubberBandOffset(100, 18), 6);
   });
 });

@@ -7,6 +7,7 @@ import * as THREE from "three";
 import {
   computeAntennaWiggle,
   computeBlinkScale,
+  computeExpDamp,
   computeFlipperWave,
   projectAnchorToWorld,
   sampleJobbyCycle,
@@ -193,6 +194,49 @@ function createGroundShadowTexture(): THREE.CanvasTexture | null {
   const texture = new THREE.CanvasTexture(canvas);
   texture.needsUpdate = true;
   return texture;
+}
+
+/**
+ * Computes a BookJobbySlot's exact resting viewport coordinates INDEPENDENT of its
+ * parent paper sheet's CSS translate/rotate animation. Prevents 3D Jobby from whipping
+ * off-screen to the left when scrolling upward brings the previous sheet in from -106%.
+ */
+function measureSettledSlotRect(el: HTMLElement): {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  bottom: number;
+} {
+  const width = el.offsetWidth;
+  const height = el.offsetHeight;
+  const spread = el.closest("[data-book-spread]") as HTMLElement | null;
+  const frame = el.closest("[data-book-pad-frame]") as HTMLElement | null;
+
+  if (spread && frame && width > 0 && height > 0) {
+    let offsetLeft = 0;
+    let offsetTop = 0;
+    let node: HTMLElement | null = el;
+    let steps = 0;
+
+    while (node && node !== spread && steps < 24) {
+      const parent = node.offsetParent as HTMLElement | null;
+      offsetLeft += node.offsetLeft - (parent ? parent.scrollLeft : 0);
+      offsetTop += node.offsetTop - (parent ? parent.scrollTop : 0);
+      node = parent;
+      steps += 1;
+    }
+
+    if (node === spread) {
+      const frameRect = frame.getBoundingClientRect();
+      const left = frameRect.left + spread.clientLeft + offsetLeft;
+      const top = frameRect.top + spread.clientTop + offsetTop;
+      return { left, top, width, height, bottom: top + height };
+    }
+  }
+
+  const r = el.getBoundingClientRect();
+  return { left: r.left, top: r.top, width: r.width, height: r.height, bottom: r.bottom };
 }
 
 /**
@@ -467,12 +511,12 @@ export function JobbyModel({
 
       const el = anchorsRef.current.get(activeId);
       if (el) {
-        const rect = el.getBoundingClientRect();
+        const rect = measureSettledSlotRect(el);
         if (rect.width > 12 && rect.height > 12) {
           const spotMult = bookMode === "spotlight" ? 1.08 : 1.0;
           const maxSlotH = isCompact
             ? activeId === "hero"
-              ? 168
+              ? 184
               : 104
             : activeId === "hero"
               ? 240
@@ -497,6 +541,7 @@ export function JobbyModel({
 
       if (targetPose) {
         const sw = smoothWorldRef.current;
+        const dt = Math.min(0.1, Math.max(delta, realDt));
         if (!sw.initialized || isPaused) {
           sw.x = targetPose.x;
           sw.y = targetPose.y;
@@ -504,15 +549,16 @@ export function JobbyModel({
           sw.scale = targetPose.scale;
           sw.initialized = true;
         } else {
-          const posRate = Math.min(1, Math.max(delta, realDt) * (bookMode === "spotlight" ? 6.5 : 9.2));
-          sw.x = THREE.MathUtils.lerp(sw.x, targetPose.x, posRate);
-          sw.y = THREE.MathUtils.lerp(sw.y, targetPose.y, posRate);
-          sw.z = THREE.MathUtils.lerp(sw.z, targetZ, posRate * 0.85);
-          sw.scale = THREE.MathUtils.lerp(sw.scale, targetPose.scale, posRate);
+          const posAlpha = computeExpDamp(bookMode === "spotlight" ? 7.5 : 10.5, dt);
+          const zAlpha = computeExpDamp(bookMode === "spotlight" ? 6.5 : 9.0, dt);
+          sw.x = THREE.MathUtils.lerp(sw.x, targetPose.x, posAlpha);
+          sw.y = THREE.MathUtils.lerp(sw.y, targetPose.y, posAlpha);
+          sw.z = THREE.MathUtils.lerp(sw.z, targetZ, zAlpha);
+          sw.scale = THREE.MathUtils.lerp(sw.scale, targetPose.scale, posAlpha);
         }
 
         const travelDist = Math.hypot(targetPose.x - sw.x, targetPose.y - sw.y);
-        const arcLift = !isPaused ? Math.min(0.24, travelDist * 0.1) : 0;
+        const arcLift = !isPaused ? Math.min(0.14, travelDist * 0.055) : 0;
 
         anchorGroup.visible = true;
         anchorGroup.position.set(sw.x, sw.y + arcLift, sw.z);
@@ -520,7 +566,7 @@ export function JobbyModel({
         anchorGroup.rotation.y = THREE.MathUtils.lerp(
           anchorGroup.rotation.y,
           targetPose.facingYaw + staticYaw,
-          Math.min(1, Math.max(delta, realDt) * 9),
+          computeExpDamp(9.5, dt),
         );
       } else if (smoothWorldRef.current.initialized) {
         anchorGroup.visible = true;

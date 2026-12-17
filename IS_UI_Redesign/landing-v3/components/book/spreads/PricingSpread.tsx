@@ -103,11 +103,10 @@ const TIER_RANK: Record<PackageKey, number> = {
 const TIER_ORDER: readonly PackageKey[] = ["starter", "professional", "end_to_end"];
 
 /**
- * Sheet 4 — Interactive Visual 5-Stage Career-Journey Pricing Blueprint:
- * - Zero repetitive 3-card text walls!
- * - Interactive 3-Tier Dial on top illuminates the exact stages & capabilities unlocked along
- *   a live 5-stage horizontal SVG career journey while 3D Jobby speaks a crisp 1-line summary.
- * - Full 14-row matrix remains 1 click away inside a clean slide-over modal.
+ * Sheet 4 — Full-Height Interactive Visual 5-Stage Career-Journey Pricing Blueprint:
+ * - On mobile (< lg), fills the entire sheet height evenly (`min-h-full flex-1 justify-between`),
+ *   wraps every capability cleanly with ZERO ellipsis truncation, and spans Stage 05 symmetrically
+ *   across the bottom row (`col-span-2 md:col-span-1`) so zero orphan gaps remain.
  */
 export function PricingSpread() {
   const book = useBookOrchestrator();
@@ -147,27 +146,31 @@ export function PricingSpread() {
   const meta = TIER_META[selectedTier];
 
   return (
-    <section id="pricing" aria-label="Pricing packages" className="flex w-full flex-col gap-3">
-      {/* Compact Header + Docked 3D Jobby Narrating Active Tier */}
+    <section
+      id="pricing"
+      aria-label="Pricing packages"
+      className="flex min-h-full w-full flex-1 flex-col justify-between gap-2.5 sm:gap-3 lg:min-h-0 lg:flex-none"
+    >
+      {/* Top Header + Docked 3D Jobby Narrating Active Tier */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <BookJobbySlot
             role="pricing"
             ariaLabel="Jobby explaining each one-time package"
-            className="h-14 w-14 sm:h-20 sm:w-20"
+            className="h-16 w-16 sm:h-20 sm:w-20"
           />
-          <div className="min-w-0">
-            <h2 className="font-serif text-xl font-normal tracking-tight text-surge-fg sm:text-3xl">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-serif text-2xl font-normal tracking-tight text-surge-fg sm:text-3xl">
               One payment — <em className="font-light italic">no subscription</em>
             </h2>
-            <div className="mt-0.5">
+            <div className="mt-1">
               <JobbyTourSpeech anchor="pricing" align="left" text={meta.jobbyVoice} className="max-w-xl" />
             </div>
           </div>
         </div>
       </div>
 
-      {/* Interactive 3-Tier Visual Selector Dial (Zero Repetition, High Contrast on Every Frame) */}
+      {/* Interactive 3-Tier Visual Selector Dial */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {MARKETING_PACKAGES.map((pkg) => {
           const active = pkg.key === selectedTier;
@@ -179,7 +182,7 @@ export function PricingSpread() {
               onMouseEnter={() => selectTier(pkg.key)}
               onClick={() => selectTier(pkg.key)}
               aria-pressed={active}
-              className={`flex flex-col items-start rounded-2xl border px-2 py-2 text-left sm:p-3.5 ${
+              className={`flex flex-col items-start justify-between rounded-2xl border px-2.5 py-2.5 text-left sm:p-3.5 ${
                 active
                   ? "border-2 border-surge-fg bg-surge-containerLow/80 text-surge-fg shadow-medium"
                   : "border-surge-border bg-white text-surge-fg hover:border-surge-fg/60"
@@ -208,7 +211,7 @@ export function PricingSpread() {
                 />
               </div>
 
-              <div className="mt-1.5 flex w-full items-center justify-between gap-1">
+              <div className="mt-2 flex w-full items-center justify-between gap-1">
                 <div className="flex gap-1" aria-hidden="true">
                   {[1, 2, 3].map((step) => (
                     <span
@@ -232,9 +235,9 @@ export function PricingSpread() {
         })}
       </div>
 
-      {/* Creative 5-Stage Visual Career-Journey Blueprint Illuminated by Selected Tier */}
-      <div className="rounded-2xl border border-surge-border bg-surge-bg/65 p-3 sm:p-4">
-        {/* Horizontal SVG signal bar illuminating stages 1 -> 5 */}
+      {/* 5-Stage Visual Career-Journey Blueprint — Fills Mobile Height Evenly With Zero Truncation */}
+      <div className="flex flex-1 flex-col justify-between rounded-2xl border border-surge-border bg-surge-bg/70 p-3 sm:p-4 lg:flex-none">
+        {/* Horizontal SVG signal bar illuminating stages 1 -> 5 on md+ */}
         <div aria-hidden="true" className="mb-2.5 hidden px-6 md:block">
           <svg viewBox="0 0 600 18" fill="none" className="h-4 w-full overflow-visible">
             <path d="M 24 9 L 576 9" stroke="rgba(10,10,10,0.14)" strokeWidth="2" strokeDasharray="4 5" />
@@ -268,46 +271,51 @@ export function PricingSpread() {
           </svg>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-          {BLUEPRINT_STAGES.map((stage) => {
+        <div className="grid flex-1 grid-cols-2 gap-2 md:grid-cols-5 lg:flex-none">
+          {BLUEPRINT_STAGES.map((stage, stageIdx) => {
             const stageUnlocked = selectedRank >= TIER_RANK[stage.minTier];
+            const isOfferFooter = stageIdx === 4;
             return (
               <div
                 key={stage.title}
-                className={`flex flex-col rounded-xl border p-2.5 transition-all ${
+                data-blueprint-stage={stage.num}
+                className={`flex flex-col justify-start rounded-xl border p-2.5 transition-all ${
+                  isOfferFooter ? "col-span-2 md:col-span-1" : ""
+                } ${
                   stageUnlocked
                     ? "border-surge-borderStrong bg-white shadow-soft"
-                    : "border-dashed border-surge-border bg-white/45 opacity-45"
+                    : "border-dashed border-surge-border bg-white/55 opacity-55"
                 }`}
               >
-                <div className="mb-1.5 flex items-center justify-between">
+                <div className="mb-1.5 flex items-center justify-between gap-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-surge-fg">
                     {stage.num} · {stage.title}
                   </span>
                   <span
                     aria-hidden="true"
-                    className={`h-2 w-2 rounded-full ${
+                    className={`h-2 w-2 shrink-0 rounded-full ${
                       stageUnlocked ? "bg-emerald-600" : "bg-surge-borderStrong"
                     }`}
                   />
                 </div>
-                <ul className="space-y-1">
+                <ul className="space-y-1.5 md:space-y-1">
                   {stage.items.map((item) => {
                     const included = selectedRank >= TIER_RANK[item.minTier];
                     return (
                       <li
                         key={item.label}
-                        className={`flex items-center gap-1 text-[11px] leading-tight ${
-                          included ? "font-medium text-surge-fg" : "font-light text-surge-fg line-through opacity-50"
+                        data-blueprint-item="true"
+                        className={`flex items-start gap-1.5 text-[11px] leading-snug ${
+                          included ? "font-medium text-surge-fg" : "font-light text-surge-fg line-through opacity-55"
                         }`}
                       >
                         <Icon
                           name={included ? "check" : "close"}
-                          className={`h-3 w-3 shrink-0 ${
+                          className={`mt-0.5 h-3 w-3 shrink-0 ${
                             included ? "text-emerald-600" : "text-surge-fg/50"
                           }`}
                         />
-                        <span className="truncate">{item.label}</span>
+                        <span>{item.label}</span>
                       </li>
                     );
                   })}
@@ -318,23 +326,23 @@ export function PricingSpread() {
         </div>
       </div>
 
-      {/* Compact Bottom Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] font-light text-surge-fg sm:text-xs">
+      {/* Bottom Action Bar Anchored Cleanly */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <span className="text-xs font-light text-surge-fg">
           One-time · {ALLOWANCE_HEADLINE} · Valid {PACKAGE_VALIDITY}
         </span>
 
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 items-center gap-2 sm:flex">
           <button
             type="button"
             onClick={() => setShowMatrixModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-surge-borderStrong bg-white px-3.5 py-2 text-xs font-semibold text-surge-fg shadow-soft hover:border-surge-fg"
+            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-surge-borderStrong bg-white px-3.5 py-2 text-xs font-semibold text-surge-fg shadow-soft hover:border-surge-fg sm:min-h-0"
           >
             Compare all 14 features
           </button>
           <Link
             href="/book-a-call"
-            className="inline-flex items-center gap-1.5 rounded-full bg-surge-fg px-5 py-2 text-xs font-semibold text-surge-bg shadow-medium transition-transform hover:-translate-y-0.5"
+            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-surge-fg px-5 py-2 text-xs font-semibold text-surge-bg shadow-medium transition-transform hover:-translate-y-0.5 sm:min-h-0"
           >
             Book a call
             <Icon name="arrow-forward" className="h-3.5 w-3.5" />

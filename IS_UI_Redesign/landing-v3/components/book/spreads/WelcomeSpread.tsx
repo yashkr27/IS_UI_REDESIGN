@@ -36,11 +36,10 @@ const ORBIT_STATIONS = [
 ] as const;
 
 /**
- * Sheet 1 — Meet Jobby (Dedicated Self-Introduction & Orbital Visual Stage):
- * - Jobby introduces himself directly on the Welcome sheet ("Hey, I'm Jobby — your end-to-end
- *   job search agent") with zero blocking modal and zero text walls.
- * - Live animated 3-station SVG orbital machine surrounds 3D Jobby while Jobby narrates each step.
- * - Engineered to fit cleanly inside 1280x650 laptops AND 360x640 mobile screens with zero clipping.
+ * Sheet 1 — Meet Jobby (Full-Height Responsive Self-Introduction & Orbital Stage):
+ * - On mobile (< lg), fills the full paper height seamlessly (`min-h-full justify-between`)
+ *   with a commanding orbital 3D Jobby stage on top and ergonomic full-width CTAs + trust strip below.
+ * - On laptop/desktop (>= lg), presents a crisp 12-column horizontal balance with zero clipping at 1280x650.
  */
 export function WelcomeSpread() {
   const book = useBookOrchestrator();
@@ -72,23 +71,22 @@ export function WelcomeSpread() {
     <section
       aria-label="Hero"
       data-jobby-intro-section="true"
-      className="grid w-full grid-cols-1 items-center gap-3 sm:gap-5 lg:grid-cols-12 lg:gap-8"
+      className="flex min-h-full w-full flex-1 flex-col justify-between gap-3 sm:gap-5 lg:grid lg:min-h-0 lg:flex-none lg:grid-cols-12 lg:items-center lg:gap-8"
     >
       {/* Prominent 3D Jobby + Animated 3-Station Orbital SVG Machine */}
-      <div className="order-1 flex flex-col items-center justify-center lg:order-2 lg:col-span-6">
+      <div className="order-1 flex flex-1 flex-col items-center justify-center lg:order-2 lg:col-span-6 lg:flex-none">
         <div
           data-hero-spotlight={shownIdx}
-          className="relative flex w-full max-w-[440px] flex-col items-center"
+          className="relative flex h-full w-full max-w-[440px] flex-col items-center justify-center"
         >
           {/* Live Animated Orbital SVG Track Encircling 3D Jobby */}
-          <div className="relative flex h-[175px] w-full items-center justify-center sm:h-[220px] lg:h-[280px]">
+          <div className="relative flex min-h-[175px] w-full flex-1 items-center justify-center max-h-[290px] sm:min-h-[220px] lg:h-[265px] lg:flex-none">
             <svg
               aria-hidden="true"
               viewBox="0 0 420 260"
               fill="none"
               className="pointer-events-none absolute inset-0 h-full w-full"
             >
-              {/* Soft architectural orbit ellipse */}
               <ellipse
                 cx="210"
                 cy="132"
@@ -98,7 +96,6 @@ export function WelcomeSpread() {
                 strokeWidth="1.4"
                 strokeDasharray="5 6"
               />
-              {/* Animated flowing signal spark around the orbit */}
               {!motionPaused ? (
                 <>
                   <circle r="4" fill="#059669">
@@ -124,12 +121,12 @@ export function WelcomeSpread() {
             <BookJobbySlot
               role="hero"
               ariaLabel="Jobby introducing himself as your job search agent"
-              className="z-10 h-[145px] w-[155px] sm:h-[185px] sm:w-[195px] lg:h-[235px] lg:w-[235px]"
+              className="z-10 h-[155px] w-[165px] sm:h-[195px] sm:w-[205px] lg:h-[228px] lg:w-[228px]"
             />
           </div>
 
           {/* Interactive 3-Node Visual Station Strip beneath Orbit */}
-          <div className="mt-1 grid w-full max-w-[340px] grid-cols-3 gap-1.5 sm:gap-2">
+          <div className="mt-2 grid w-full grid-cols-3 gap-2 sm:max-w-[360px]">
             {ORBIT_STATIONS.map((station, idx) => {
               const active = shownIdx === idx;
               return (
@@ -146,10 +143,10 @@ export function WelcomeSpread() {
                     setActiveStation(idx);
                     book?.triggerReaction("nod");
                   }}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl border px-2 py-1.5 text-xs transition-colors ${
+                  className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-xs ${
                     active
-                      ? "border-surge-fg bg-surge-fg font-semibold text-white shadow-soft"
-                      : "border-surge-border bg-white/95 font-medium text-surge-fg hover:border-surge-fg"
+                      ? "border-2 border-surge-fg bg-surge-containerLow font-bold text-surge-fg shadow-soft"
+                      : "border-surge-border bg-white font-medium text-surge-fg hover:border-surge-fg"
                   }`}
                 >
                   <span className="font-mono text-[10px]">{station.num}</span>
@@ -161,37 +158,37 @@ export function WelcomeSpread() {
         </div>
       </div>
 
-      {/* Left / Main Introduction Stage Spoken Directly by Jobby */}
+      {/* Left / Lower Introduction Stage Spoken Directly by Jobby */}
       <div className="order-2 flex flex-col items-start text-left lg:order-1 lg:col-span-6">
-        <span className="mb-2 inline-flex items-center gap-2 rounded-full border border-surge-border bg-surge-containerLow/80 px-3 py-0.5 sm:mb-3">
+        <span className="mb-2 inline-flex items-center gap-2 rounded-full border border-surge-border bg-surge-containerLow/80 px-3 py-1 sm:mb-3">
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
           <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-surge-fg">
             Jobby · AI + Human job search agent
           </span>
         </span>
 
-        <h1 className="font-serif text-[clamp(1.85rem,3.8vw,3.35rem)] font-normal leading-[1.08] tracking-tight text-surge-fg">
+        <h1 className="font-serif text-[clamp(1.95rem,7.2vw,3.3rem)] font-normal leading-[1.08] tracking-tight text-surge-fg">
           Hey, I&apos;m Jobby{" "}
           <em className="block font-light italic text-surge-fg">
             Your end-to-end job search agent
           </em>
         </h1>
 
-        {/* Jobby's Live Spoken Description Bubble (replaces verbose marketing paragraphs) */}
+        {/* Jobby's Live Spoken Description Bubble */}
         <div
           data-jobby-speech="hero"
-          className="mt-2.5 w-full max-w-lg rounded-2xl border border-surge-borderStrong/80 bg-surge-containerLow/75 px-3.5 py-2.5 sm:mt-3.5 sm:px-4 sm:py-3"
+          className="mt-3 w-full rounded-2xl border border-surge-borderStrong/80 bg-surge-containerLow/75 px-4 py-3 lg:max-w-lg"
         >
-          <p className="text-xs font-normal leading-relaxed text-surge-fg sm:text-sm">
+          <p className="text-[13px] font-normal leading-relaxed text-surge-fg sm:text-sm">
             {jobbyVoice}
           </p>
         </div>
 
-        {/* Crisp Primary CTAs */}
-        <div className="mt-3.5 flex w-full flex-wrap items-center gap-2.5 sm:mt-4">
+        {/* Ergonomic Primary CTAs (full-width touch pair on mobile, crisp row on sm+) */}
+        <div className="mt-3.5 grid w-full grid-cols-2 items-center gap-2.5 sm:mt-4 sm:flex sm:flex-wrap">
           <Link
             href="/book-a-call"
-            className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-surge-fg px-5 py-2.5 text-xs font-semibold text-surge-bg shadow-medium transition-all duration-300 hover:-translate-y-0.5 sm:px-6 sm:py-3 sm:text-label-md"
+            className="group relative inline-flex min-h-[44px] items-center justify-center gap-2 overflow-hidden rounded-full bg-surge-fg px-5 py-2.5 text-xs font-semibold text-surge-bg shadow-medium transition-transform duration-200 hover:-translate-y-0.5 sm:px-6 sm:text-label-md"
           >
             <span
               aria-hidden="true"
@@ -206,7 +203,7 @@ export function WelcomeSpread() {
 
           <Link
             href="/login"
-            className="inline-flex items-center justify-center rounded-full border border-surge-borderStrong bg-white px-5 py-2.5 text-xs font-semibold text-surge-fg shadow-soft transition-colors hover:border-surge-fg sm:px-6 sm:py-3 sm:text-label-md"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-surge-borderStrong bg-white px-5 py-2.5 text-xs font-semibold text-surge-fg shadow-soft transition-colors hover:border-surge-fg sm:px-6 sm:text-label-md"
           >
             Sign in
           </Link>
@@ -214,19 +211,19 @@ export function WelcomeSpread() {
           <button
             type="button"
             onClick={() => book?.stepChapter(1)}
-            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium text-surge-fg underline-offset-4 hover:underline"
+            className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-medium text-surge-fg underline-offset-4 hover:underline sm:col-span-1 sm:justify-start sm:px-2.5"
           >
-            Peel to tour
+            Swipe or scroll to tour
             <Icon name="arrow-down" className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        {/* Compact 2x2 Trial Trust Strip */}
-        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] font-medium text-surge-fg sm:mt-4 sm:gap-x-6 sm:text-xs">
+        {/* Clean 2x2 Trial Trust Strip Anchored Along Bottom */}
+        <div className="mt-3 grid w-full grid-cols-2 gap-x-3 gap-y-1.5 border-t border-surge-border/70 pt-3 text-xs font-medium text-surge-fg sm:mt-4 sm:gap-x-6 lg:border-t-0 lg:pt-0">
           {TRUST_BADGES.map((badge) => (
             <span key={badge} className="inline-flex items-center gap-1.5">
               <Icon name="check-circle" className="h-3.5 w-3.5 shrink-0 text-surge-fg" />
-              {badge}
+              <span>{badge}</span>
             </span>
           ))}
         </div>

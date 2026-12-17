@@ -561,7 +561,7 @@ export function BookOrchestratorProvider({ children }: { children: ReactNode }) 
           data-turn-direction={direction}
           data-visited-chapters={Array.from(visitedChapters).join(",")}
           data-motion-paused={motionPaused ? "true" : "false"}
-          className="relative h-[100dvh] w-full overflow-hidden bg-surge-bg font-display text-surge-fg antialiased"
+          className="relative h-[100dvh] w-full overflow-hidden overscroll-none bg-surge-bg font-display text-surge-fg antialiased"
         >
           {/* Low-key silver-grey living background lattice with subtle page-turn breeze */}
           <DotField />

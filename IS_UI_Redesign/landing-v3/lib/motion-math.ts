@@ -554,3 +554,139 @@ export function interpolateWorldPose(from: WorldPose, to: WorldPose, progress: n
     traveling: clamped > 0.04 && clamped < 0.96,
   };
 }
+
+/**
+ * Framerate-independent exponential smoothing factor in [0, 1].
+ * Keeps 3D Jobby glides silky and identical across 30Hz, 60Hz, and 120Hz displays.
+ */
+export function computeExpDamp(speed: number, dtSec: number): number {
+  if (!Number.isFinite(speed) || !Number.isFinite(dtSec) || speed <= 0 || dtSec <= 0) {
+    return 0;
+  }
+  return Math.max(0, Math.min(1, 1 - Math.exp(-speed * dtSec)));
+}
+
+/**
+ * Smooth hyperbolic rubber-band resistance for boundary drags (Sheet 1 scrolling up / Sheet 6 down).
+ * Strictly bounded below `maxOffsetPx`, sign-preserving, and zero at rest.
+ */
+export function computeRubberBandOffset(rawDeltaPx: number, maxOffsetPx: number = 18): number {
+  if (!Number.isFinite(rawDeltaPx) || !Number.isFinite(maxOffsetPx) || maxOffsetPx <= 0) {
+    return 0;
+  }
+  const abs = Math.abs(rawDeltaPx);
+  if (abs < 0.001) return 0;
+  const sign = rawDeltaPx < 0 ? -1 : 1;
+  return sign * maxOffsetPx * (1 - 1 / (1 + abs / (maxOffsetPx * 2.5)));
+}
+
+export interface WheelGestureState {
+  accum: number;
+  lastEventMs: number;
+  lastTurnMs: number;
+  lastTurnDir: -1 | 0 | 1;
+  lastAbsDelta: number;
+  inInertiaTail: boolean;
+}
+
+export function createWheelGestureState(): WheelGestureState {
+  return {
+    accum: 0,
+    lastEventMs: -1e9,
+    lastTurnMs: -1e9,
+    lastTurnDir: 0,
+    lastAbsDelta: 0,
+    inInertiaTail: false,
+  };
+}
+
+/**
+ * Inertia-aware trackpad & mouse wheel classifier:
+ * - Turns exactly 1 sheet per deliberate flick without double-firing on momentum decay.
+ * - Unlocks immediately when the visitor reverses scroll direction or starts a fresh gesture.
+ */
+export function classifyWheelGesture(
+  state: WheelGestureState,
+  delta: number,
+  nowMs: number,
+  threshold: number = 34,
+  minTurnGapMs: number = 380,
+): { turn: -1 | 0 | 1; nextState: WheelGestureState } {
+  if (!Number.isFinite(delta) || !Number.isFinite(nowMs) || Math.abs(delta) < 1.5) {
+    return { turn: 0, nextState: state };
+  }
+
+  const gapSinceLast = nowMs - state.lastEventMs;
+  const dir: -1 | 1 = delta > 0 ? 1 : -1;
+  const absDelta = Math.abs(delta);
+
+  let accum = state.accum;
+  let inInertiaTail = state.inInertiaTail;
+
+  // Clean pause between wheel gestures resets accumulation and clears inertia tail
+  if (gapSinceLast > 150) {
+    accum = 0;
+    inInertiaTail = false;
+  }
+
+  // Reversing scroll direction immediately breaks out of prior inertia tail
+  if (state.lastTurnDir !== 0 && dir !== state.lastTurnDir) {
+    if (inInertiaTail) {
+      inInertiaTail = false;
+      accum = 0;
+    } else if (Math.sign(accum) !== 0 && Math.sign(accum) !== dir) {
+      accum = 0;
+    }
+  }
+
+  const sinceTurn = nowMs - state.lastTurnMs;
+
+  if (inInertiaTail) {
+    // Stay absorbed while trackpad inertia decays; break free on a deliberate fresh flick spike
+    const freshAcceleration =
+      sinceTurn >= 280 && absDelta >= 28 && absDelta > state.lastAbsDelta * 1.65;
+    const inertiaExpired = sinceTurn >= 780 && absDelta >= 16;
+    if (!freshAcceleration && !inertiaExpired) {
+      return {
+        turn: 0,
+        nextState: {
+          ...state,
+          accum: 0,
+          lastEventMs: nowMs,
+          lastAbsDelta: absDelta,
+          inInertiaTail: true,
+        },
+      };
+    }
+    inInertiaTail = false;
+    accum = 0;
+  }
+
+  accum += delta;
+
+  if (Math.abs(accum) >= threshold && sinceTurn >= minTurnGapMs) {
+    const turn: -1 | 1 = accum > 0 ? 1 : -1;
+    return {
+      turn,
+      nextState: {
+        accum: 0,
+        lastEventMs: nowMs,
+        lastTurnMs: nowMs,
+        lastTurnDir: turn,
+        lastAbsDelta: absDelta,
+        inInertiaTail: true,
+      },
+    };
+  }
+
+  return {
+    turn: 0,
+    nextState: {
+      ...state,
+      accum,
+      lastEventMs: nowMs,
+      lastAbsDelta: absDelta,
+      inInertiaTail: false,
+    },
+  };
+}

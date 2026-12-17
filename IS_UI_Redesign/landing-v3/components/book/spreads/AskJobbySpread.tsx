@@ -8,10 +8,10 @@ import { BookJobbySlot } from "@/components/book/BookJobbySlot";
 import { useBookOrchestrator } from "@/components/book/BookOrchestratorProvider";
 
 /**
- * Sheet 6 — Conversational Ask-Jobby Desk + Compact Closing Strip:
- * - Replaces the tall 10-card vertical accordion wall with a true conversational agent interface:
- *   3D Jobby + live reply plate + instant search bar + scannable 2-column grid of all 10 topics.
- * - Zero clipping on 1280x650 laptops AND 360x640 mobile screens!
+ * Sheet 6 — Full-Height Conversational Ask-Jobby Desk + Closing Strip:
+ * - On mobile (< lg), fills the entire viewport cleanly (`min-h-full flex-1 justify-between`):
+ *   top Jobby + Search + Reply Plate, stretched 2x5 interactive topic grid in the middle,
+ *   and ergonomic closing CTA + footer anchored along the bottom border.
  */
 export function AskJobbySpread() {
   const book = useBookOrchestrator();
@@ -58,29 +58,28 @@ export function AskJobbySpread() {
     <section
       id="faq"
       aria-label="Ask Jobby anything and closing call to action"
-      className="flex w-full flex-col gap-2 sm:gap-3"
+      className="flex min-h-full w-full flex-1 flex-col justify-between gap-2.5 sm:gap-3 lg:min-h-0 lg:flex-none"
     >
       {/* Main Conversational Agent Split */}
-      <div className="grid grid-cols-1 items-start gap-2 sm:gap-3 lg:grid-cols-12 lg:gap-5">
-        {/* Left: 3D Jobby + Live Conversational Reply + Search Input */}
-        <div className="flex flex-col gap-1.5 sm:gap-2.5 lg:col-span-6">
+      <div className="flex flex-1 flex-col gap-2.5 sm:gap-3 lg:grid lg:flex-none lg:grid-cols-12 lg:items-start lg:gap-5">
+        {/* Top / Left: 3D Jobby + Search Input + Live Conversational Reply */}
+        <div className="flex flex-col gap-2 sm:gap-2.5 lg:col-span-6">
           <div className="flex items-center gap-3">
             <BookJobbySlot
               role="faq"
               ariaLabel="Jobby answering any question"
-              className="h-12 w-12 sm:h-20 sm:w-20"
+              className="h-14 w-14 sm:h-20 sm:w-20"
             />
             <div>
-              <h2 className="font-serif text-xl font-normal tracking-tight text-surge-fg sm:text-3xl">
+              <h2 className="font-serif text-2xl font-normal tracking-tight text-surge-fg sm:text-3xl">
                 Ask Jobby <em className="font-light italic">anything</em>
               </h2>
-              <p className="text-[11px] font-light text-surge-fg sm:text-xs">
+              <p className="text-xs font-light text-surge-fg">
                 Tap a common question or type your own below
               </p>
             </div>
           </div>
 
-          {/* Search Input */}
           <div>
             <label htmlFor="faq-ask-jobby-input" className="sr-only">
               Ask Jobby a question
@@ -91,15 +90,14 @@ export function AskJobbySpread() {
               value={query}
               onChange={(e) => handleAskChange(e.target.value)}
               placeholder="Ask Jobby — trial, subscription, privacy, apply"
-              className="w-full rounded-xl border border-surge-borderStrong bg-white px-3 py-1.5 text-xs font-normal text-surge-fg placeholder:font-light placeholder:text-surge-fg focus:border-surge-fg focus:outline-none focus:ring-1 focus:ring-surge-fg sm:px-3.5 sm:py-2 sm:text-sm"
+              className="w-full rounded-xl border border-surge-borderStrong bg-white px-3.5 py-2 text-xs font-normal text-surge-fg placeholder:font-light placeholder:text-surge-fg focus:border-surge-fg focus:outline-none focus:ring-1 focus:ring-surge-fg sm:text-sm"
             />
           </div>
 
-          {/* Jobby's Live Reply Plate */}
           <div
             data-jobby-speech="faq"
             data-active-faq-index={selectedIndex}
-            className="rounded-2xl border border-surge-fg/20 bg-surge-containerLow/80 p-2.5 shadow-soft sm:p-3.5"
+            className="rounded-2xl border border-surge-fg/20 bg-surge-containerLow/80 p-3 shadow-soft sm:p-3.5"
           >
             {noMatch ? (
               <p className="text-xs font-normal leading-relaxed text-surge-fg sm:text-sm">
@@ -111,7 +109,7 @@ export function AskJobbySpread() {
                 <p className="text-xs font-semibold text-surge-fg sm:text-sm">
                   {activeFaq.jobbyAdvocacy}
                 </p>
-                <div className="mt-1.5 space-y-1 border-t border-surge-border pt-1.5 text-[11px] font-light leading-snug text-surge-fg sm:text-xs">
+                <div className="mt-1.5 space-y-1 border-t border-surge-border pt-1.5 text-xs font-light leading-snug text-surge-fg">
                   {activeFaq.answer.slice(0, 2).map((line) => (
                     <p key={line}>{line}</p>
                   ))}
@@ -121,8 +119,8 @@ export function AskJobbySpread() {
           </div>
         </div>
 
-        {/* Right: Scannable Compact 10-Question Interactive Topic Grid (Zero Vertical Clipping!) */}
-        <div className="grid grid-cols-2 gap-1.5 lg:col-span-6 lg:gap-2">
+        {/* Middle / Right: Full-Height Stretched 10-Question Interactive Topic Grid */}
+        <div className="grid flex-1 grid-cols-2 auto-rows-fr gap-2 lg:col-span-6 lg:flex-none lg:auto-rows-auto">
           {COMMON_FAQ_ITEMS.map((item, idx) => {
             const active = selectedIndex === idx && !noMatch;
             const visible =
@@ -141,7 +139,7 @@ export function AskJobbySpread() {
                   setQuery("");
                   selectQuestion(idx);
                 }}
-                className={`items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left text-[11px] leading-snug sm:px-3 sm:py-2 sm:text-xs ${
+                className={`min-h-[42px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs leading-snug ${
                   visible ? "flex" : "hidden"
                 } ${
                   active
@@ -156,9 +154,9 @@ export function AskJobbySpread() {
         </div>
       </div>
 
-      {/* Slim Closing Call-to-Action & Footer Bar */}
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-surge-border pt-2 sm:pt-2.5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-surge-fg">
+      {/* Bottom Closing Call-to-Action & Footer Bar */}
+      <footer className="flex flex-col gap-2 border-t border-surge-border pt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-surge-fg">
           <span className="font-serif text-sm font-normal">
             Ready to start interviewing?
           </span>
@@ -168,17 +166,17 @@ export function AskJobbySpread() {
           </a>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:shrink-0">
           <Link
             href="/book-a-call"
-            className="inline-flex items-center gap-1.5 rounded-full bg-surge-fg px-4 py-1.5 text-xs font-semibold text-surge-bg shadow-soft hover:-translate-y-0.5"
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-surge-fg px-4 py-1.5 text-xs font-semibold text-surge-bg shadow-soft hover:-translate-y-0.5 sm:min-h-0"
           >
             Book a call
             <Icon name="arrow-forward" className="h-3.5 w-3.5" />
           </Link>
           <Link
             href="/login"
-            className="inline-flex items-center rounded-full border border-surge-borderStrong bg-white px-4 py-1.5 text-xs font-semibold text-surge-fg hover:border-surge-fg"
+            className="inline-flex min-h-[40px] items-center justify-center rounded-full border border-surge-borderStrong bg-white px-4 py-1.5 text-xs font-semibold text-surge-fg hover:border-surge-fg sm:min-h-0"
           >
             Sign in
           </Link>

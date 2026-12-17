@@ -48,14 +48,40 @@ export function VisualStage1Rules({ staticMotion }: VisualStageProps) {
             initial={staticMotion ? false : { x: -10, opacity: 0.3 }}
             animate={{ x: 0, opacity: 1 }}
             transition={{ duration: 0.3, delay: staticMotion ? 0 : idx * 0.07 }}
-            className="flex items-center justify-between gap-2 rounded-xl border border-surge-border bg-white px-3 py-2 shadow-soft"
+            className="flex flex-col items-start gap-0.5 rounded-xl border border-surge-border bg-white px-3 py-2 shadow-soft md:flex-row md:items-center md:justify-between md:gap-2"
           >
             <span className="text-[10px] font-semibold uppercase tracking-wider text-surge-fg">
               {item.label}
             </span>
-            <span className="truncate text-xs font-medium text-surge-fg">{item.value}</span>
+            <span className="text-xs font-medium text-surge-fg">{item.value}</span>
           </motion.div>
         ))}
+      </div>
+
+      {/* Mobile vertical converging SVG signal graph */}
+      <div aria-hidden="true" className="flex justify-center md:hidden">
+        <svg viewBox="0 0 180 42" fill="none" className="h-10 w-44 overflow-visible">
+          {[
+            "M 28 2 C 28 22, 90 18, 90 36",
+            "M 90 2 L 90 36",
+            "M 152 2 C 152 22, 90 18, 90 36",
+          ].map((d, idx) => (
+            <g key={d}>
+              <path d={d} stroke="rgba(10,10,10,0.18)" strokeWidth="1.6" strokeLinecap="round" />
+              {!staticMotion ? (
+                <circle r="3.2" fill="#059669">
+                  <animateMotion
+                    dur="1.4s"
+                    begin={`${idx * 0.25}s`}
+                    repeatCount="indefinite"
+                    path={d}
+                  />
+                </circle>
+              ) : null}
+            </g>
+          ))}
+          <circle cx="90" cy="36" r="6" fill="#0A0A0A" />
+        </svg>
       </div>
 
       {/* Center converging SVG signal graph */}
@@ -178,6 +204,18 @@ export function VisualStage2Matches({ staticMotion, onUserInteract }: VisualStag
             </button>
           );
         })}
+      </div>
+
+      {/* Mobile vertical live connecting signal */}
+      <div aria-hidden="true" className="flex justify-center md:hidden">
+        <svg viewBox="0 0 120 30" fill="none" className="h-7 w-28 overflow-visible">
+          <path d="M 60 2 L 60 28" stroke="rgba(10,10,10,0.2)" strokeWidth="1.8" strokeDasharray="3 4" />
+          {!staticMotion ? (
+            <circle r="3.6" fill="#059669">
+              <animateMotion dur="1.1s" repeatCount="indefinite" path="M 60 2 L 60 28" />
+            </circle>
+          ) : null}
+        </svg>
       </div>
 
       {/* Live connecting arc SVG */}
@@ -314,6 +352,24 @@ export function VisualStage4Tailoring({ staticMotion }: VisualStageProps) {
         <p className="mt-3 text-xs font-light text-surge-fg">
           Impact buried — same generic story sent everywhere
         </p>
+      </div>
+
+      {/* Mobile vertical morphing signal bridge */}
+      <div aria-hidden="true" className="flex justify-center md:hidden">
+        <svg viewBox="0 0 140 36" fill="none" className="h-9 w-36 overflow-visible">
+          {["M 32 2 C 32 18, 70 18, 70 34", "M 70 2 L 70 34", "M 108 2 C 108 18, 70 18, 70 34"].map(
+            (d, i) => (
+              <g key={d}>
+                <path d={d} stroke="rgba(10,10,10,0.18)" strokeWidth="1.6" />
+                {!staticMotion ? (
+                  <circle r="3.2" fill="#059669">
+                    <animateMotion dur="1.3s" begin={`${i * 0.22}s`} repeatCount="indefinite" path={d} />
+                  </circle>
+                ) : null}
+              </g>
+            ),
+          )}
+        </svg>
       </div>
 
       {/* Morphing Signal Bridge */}

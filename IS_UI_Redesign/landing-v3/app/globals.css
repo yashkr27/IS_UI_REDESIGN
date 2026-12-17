@@ -31,10 +31,14 @@
 
   html {
     scroll-behavior: smooth;
+    overscroll-behavior: none;
+    overscroll-behavior-y: none;
   }
 
   body {
     @apply bg-surge-bg text-surge-fg antialiased;
+    overscroll-behavior: none;
+    overscroll-behavior-y: none;
   }
 
   h1,
@@ -132,26 +136,26 @@
 
 @keyframes paperCascade {
   0% {
-    transform: translate3d(var(--sway-start, 0px), -42px, 0) rotate(var(--rot-start, -10deg));
+    transform: translate3d(var(--sway-start, 0px), -44px, 0) rotate(var(--rot-start, -10deg));
     opacity: 0;
   }
   10% {
     opacity: var(--sheet-opacity, 0.96);
   }
   35% {
-    transform: translate3d(var(--sway-mid, 14px), 78px, 0) rotate(var(--rot-mid, 8deg));
+    transform: translate3d(var(--sway-mid, 14px), calc(var(--stage-h, 240px) * 0.34), 0) rotate(var(--rot-mid, 8deg));
     opacity: var(--sheet-opacity, 0.96);
   }
   70% {
-    transform: translate3d(var(--sway-low, -10px), 178px, 0) rotate(var(--rot-low, -5deg));
+    transform: translate3d(var(--sway-low, -10px), calc(var(--stage-h, 240px) * 0.72), 0) rotate(var(--rot-low, -5deg));
     opacity: var(--sheet-opacity, 0.96);
   }
   90% {
-    transform: translate3d(var(--land-x, 0px), 232px, 0) rotate(var(--rot-end, 0deg));
+    transform: translate3d(var(--land-x, 0px), calc(var(--stage-h, 240px) - 24px), 0) rotate(var(--rot-end, 0deg));
     opacity: var(--sheet-opacity, 0.96);
   }
   100% {
-    transform: translate3d(var(--land-x, 0px), 240px, 0) rotate(var(--rot-end, 0deg));
+    transform: translate3d(var(--land-x, 0px), calc(var(--stage-h, 240px) - 14px), 0) rotate(var(--rot-end, 0deg));
     opacity: 0;
   }
 }
