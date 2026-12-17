@@ -37,12 +37,12 @@ export function JobbyTourSpeech({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: motionPaused ? 0 : 0.22, ease: "easeOut" }}
         data-jobby-speech={anchor}
-        className={`relative rounded-2xl border border-surge-border bg-white/95 px-4 py-3.5 text-left shadow-soft backdrop-blur-[2px] ${className}`}
+        className={`relative rounded-none border border-surge-fg/25 border-l-[3px] border-l-surge-fg bg-white px-4 py-3.5 text-left shadow-soft ${className}`}
       >
-        {/* Subtle upward pointer toward Jobby */}
+        {/* Crisp angled corner pointer toward Jobby */}
         <span
           aria-hidden="true"
-          className="absolute -top-1.5 left-8 h-3 w-3 rotate-45 border-l border-t border-surge-border bg-white"
+          className="absolute -top-1.5 left-8 h-3 w-3 rotate-45 border-l border-t border-surge-fg/25 bg-white"
         />
         <p className="relative z-10 text-body-sm leading-relaxed text-surge-fg">{text}</p>
       </motion.div>

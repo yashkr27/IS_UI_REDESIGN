@@ -36,10 +36,10 @@ const ORBIT_STATIONS = [
 ] as const;
 
 /**
- * Sheet 1 — Meet Jobby (Full-Height Responsive Self-Introduction & Orbital Stage):
- * - On mobile (< lg), fills the full paper height seamlessly (`min-h-full justify-between`)
- *   with a commanding orbital 3D Jobby stage on top and ergonomic full-width CTAs + trust strip below.
- * - On laptop/desktop (>= lg), presents a crisp 12-column horizontal balance with zero clipping at 1280x650.
+ * Sheet 1 — Meet Jobby (Sharp Architectural Geometry & Orbital Stage):
+ * - Zero curved pills or circular cards: sharp left-accented technical stamp, segmented
+ *   architectural station bar, left-ink-barred Jobby intro callout, chamfered solid ink CTA,
+ *   and razor-sharp rectangular secondary CTA.
  */
 export function WelcomeSpread() {
   const book = useBookOrchestrator();
@@ -73,13 +73,13 @@ export function WelcomeSpread() {
       data-jobby-intro-section="true"
       className="flex min-h-full w-full flex-1 flex-col justify-between gap-3 sm:gap-5 lg:grid lg:min-h-0 lg:flex-none lg:grid-cols-12 lg:items-center lg:gap-8"
     >
-      {/* Prominent 3D Jobby + Animated 3-Station Orbital SVG Machine */}
+      {/* Prominent 3D Jobby + Animated Sharp Geometric Octagonal Orbit */}
       <div className="order-1 flex flex-1 flex-col items-center justify-center lg:order-2 lg:col-span-6 lg:flex-none">
         <div
           data-hero-spotlight={shownIdx}
           className="relative flex h-full w-full max-w-[440px] flex-col items-center justify-center"
         >
-          {/* Live Animated Orbital SVG Track Encircling 3D Jobby */}
+          {/* Architectural Chamfered Octagon Track Encircling 3D Jobby */}
           <div className="relative flex min-h-[175px] w-full flex-1 items-center justify-center max-h-[290px] sm:min-h-[220px] lg:h-[265px] lg:flex-none">
             <svg
               aria-hidden="true"
@@ -87,32 +87,43 @@ export function WelcomeSpread() {
               fill="none"
               className="pointer-events-none absolute inset-0 h-full w-full"
             >
-              <ellipse
-                cx="210"
-                cy="132"
-                rx="168"
-                ry="88"
-                stroke="rgba(10, 10, 10, 0.13)"
+              {/* Crisp architectural chamfered octagon orbit */}
+              <polygon
+                points="94,38 326,38 384,96 384,164 326,222 94,222 36,164 36,96"
+                stroke="rgba(10, 10, 10, 0.16)"
                 strokeWidth="1.4"
-                strokeDasharray="5 6"
+                strokeDasharray="6 5"
               />
+              {/* Tiny technical vertex registration squares */}
+              {[
+                [94, 38],
+                [326, 38],
+                [384, 96],
+                [384, 164],
+                [326, 222],
+                [94, 222],
+                [36, 164],
+                [36, 96],
+              ].map(([x, y]) => (
+                <rect key={`${x}-${y}`} x={x - 2} y={y - 2} width="4" height="4" fill="#0A0A0A" opacity="0.28" />
+              ))}
               {!motionPaused ? (
                 <>
-                  <circle r="4" fill="#059669">
+                  <rect x="-4" y="-4" width="8" height="8" transform="rotate(45)" fill="#059669">
                     <animateMotion
                       dur="6.4s"
                       repeatCount="indefinite"
-                      path="M 42 132 A 168 88 0 1 1 378 132 A 168 88 0 1 1 42 132"
+                      path="M 94 38 L 326 38 L 384 96 L 384 164 L 326 222 L 94 222 L 36 164 L 36 96 Z"
                     />
-                  </circle>
-                  <circle r="3" fill="#0A0A0A">
+                  </rect>
+                  <rect x="-3" y="-3" width="6" height="6" fill="#0A0A0A">
                     <animateMotion
                       dur="6.4s"
                       begin="3.2s"
                       repeatCount="indefinite"
-                      path="M 42 132 A 168 88 0 1 1 378 132 A 168 88 0 1 1 42 132"
+                      path="M 94 38 L 326 38 L 384 96 L 384 164 L 326 222 L 94 222 L 36 164 L 36 96 Z"
                     />
-                  </circle>
+                  </rect>
                 </>
               ) : null}
             </svg>
@@ -125,8 +136,8 @@ export function WelcomeSpread() {
             />
           </div>
 
-          {/* Interactive 3-Node Visual Station Strip beneath Orbit */}
-          <div className="mt-2 grid w-full grid-cols-3 gap-2 sm:max-w-[360px]">
+          {/* Sharp Connected 3-Cell Architectural Switch Bar */}
+          <div className="mt-2 grid w-full grid-cols-3 divide-x divide-surge-fg/25 border border-surge-fg/35 bg-white sm:max-w-[360px]">
             {ORBIT_STATIONS.map((station, idx) => {
               const active = shownIdx === idx;
               return (
@@ -143,13 +154,19 @@ export function WelcomeSpread() {
                     setActiveStation(idx);
                     book?.triggerReaction("nod");
                   }}
-                  className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-xs ${
+                  className={`relative flex min-h-[38px] items-center justify-center gap-1.5 rounded-none px-2 py-2 text-xs ${
                     active
-                      ? "border-2 border-surge-fg bg-surge-containerLow font-bold text-surge-fg shadow-soft"
-                      : "border-surge-border bg-white font-medium text-surge-fg hover:border-surge-fg"
+                      ? "bg-surge-containerLow font-bold text-surge-fg"
+                      : "bg-white font-medium text-surge-fg hover:bg-surge-bg"
                   }`}
                 >
-                  <span className="font-mono text-[10px]">{station.num}</span>
+                  <span
+                    aria-hidden="true"
+                    className={`absolute inset-x-0 bottom-0 h-[3px] ${
+                      active ? "bg-emerald-600" : "bg-transparent"
+                    }`}
+                  />
+                  <span className="font-mono text-[10px] font-bold">{station.num}</span>
                   <span>{station.label}</span>
                 </button>
               );
@@ -160,9 +177,10 @@ export function WelcomeSpread() {
 
       {/* Left / Lower Introduction Stage Spoken Directly by Jobby */}
       <div className="order-2 flex flex-col items-start text-left lg:order-1 lg:col-span-6">
-        <span className="mb-2 inline-flex items-center gap-2 rounded-full border border-surge-border bg-surge-containerLow/80 px-3 py-1 sm:mb-3">
-          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-          <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-surge-fg">
+        {/* Sharp Left-Accented Technical Stamp (Zero Curved Pill!) */}
+        <span className="mb-2 inline-flex items-center gap-2 rounded-none border border-surge-borderStrong border-l-[3px] border-l-emerald-600 bg-surge-containerLow/80 px-2.5 py-1 sm:mb-3">
+          <span aria-hidden="true" className="h-2 w-2 rounded-none bg-emerald-600" />
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-surge-fg">
             Jobby · AI + Human job search agent
           </span>
         </span>
@@ -174,21 +192,21 @@ export function WelcomeSpread() {
           </em>
         </h1>
 
-        {/* Jobby's Live Spoken Description Bubble */}
+        {/* Sharp Architectural Left-Barred Jobby Narration Callout */}
         <div
           data-jobby-speech="hero"
-          className="mt-3 w-full rounded-2xl border border-surge-borderStrong/80 bg-surge-containerLow/75 px-4 py-3 lg:max-w-lg"
+          className="mt-3 w-full rounded-none border border-surge-fg/25 border-l-[3px] border-l-surge-fg bg-surge-containerLow/75 px-4 py-3 lg:max-w-lg"
         >
           <p className="text-[13px] font-normal leading-relaxed text-surge-fg sm:text-sm">
             {jobbyVoice}
           </p>
         </div>
 
-        {/* Ergonomic Primary CTAs (full-width touch pair on mobile, crisp row on sm+) */}
+        {/* Chamfered Primary CTA + Razor-Sharp Rectangular Secondary CTA */}
         <div className="mt-3.5 grid w-full grid-cols-2 items-center gap-2.5 sm:mt-4 sm:flex sm:flex-wrap">
           <Link
             href="/book-a-call"
-            className="group relative inline-flex min-h-[44px] items-center justify-center gap-2 overflow-hidden rounded-full bg-surge-fg px-5 py-2.5 text-xs font-semibold text-surge-bg shadow-medium transition-transform duration-200 hover:-translate-y-0.5 sm:px-6 sm:text-label-md"
+            className="geo-chamfer group relative inline-flex min-h-[44px] items-center justify-center gap-2 overflow-hidden rounded-none bg-surge-fg px-6 py-2.5 text-xs font-semibold text-surge-bg transition-transform duration-200 hover:-translate-y-0.5 sm:px-7 sm:text-label-md"
           >
             <span
               aria-hidden="true"
@@ -203,7 +221,7 @@ export function WelcomeSpread() {
 
           <Link
             href="/login"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-surge-borderStrong bg-white px-5 py-2.5 text-xs font-semibold text-surge-fg shadow-soft transition-colors hover:border-surge-fg sm:px-6 sm:text-label-md"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-none border border-surge-fg bg-white px-5 py-2.5 text-xs font-semibold text-surge-fg transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:geo-hard-shadow-sm sm:px-6 sm:text-label-md"
           >
             Sign in
           </Link>
@@ -211,18 +229,23 @@ export function WelcomeSpread() {
           <button
             type="button"
             onClick={() => book?.stepChapter(1)}
-            className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-medium text-surge-fg underline-offset-4 hover:underline sm:col-span-1 sm:justify-start sm:px-2.5"
+            className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-none py-1.5 font-mono text-xs font-medium uppercase tracking-wider text-surge-fg underline-offset-4 hover:underline sm:col-span-1 sm:justify-start sm:px-2.5"
           >
             Swipe or scroll to tour
             <Icon name="arrow-down" className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        {/* Clean 2x2 Trial Trust Strip Anchored Along Bottom */}
-        <div className="mt-3 grid w-full grid-cols-2 gap-x-3 gap-y-1.5 border-t border-surge-border/70 pt-3 text-xs font-medium text-surge-fg sm:mt-4 sm:gap-x-6 lg:border-t-0 lg:pt-0">
+        {/* Crisp 2x2 Trial Trust Strip with Sharp Square Markers */}
+        <div className="mt-3 grid w-full grid-cols-2 gap-x-3 gap-y-1.5 border-t border-surge-border/80 pt-3 text-xs font-medium text-surge-fg sm:mt-4 sm:gap-x-6 lg:border-t-0 lg:pt-0">
           {TRUST_BADGES.map((badge) => (
-            <span key={badge} className="inline-flex items-center gap-1.5">
-              <Icon name="check-circle" className="h-3.5 w-3.5 shrink-0 text-surge-fg" />
+            <span key={badge} className="inline-flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="flex h-3.5 w-3.5 shrink-0 items-center justify-center border border-surge-fg bg-white text-[9px] font-bold text-surge-fg"
+              >
+                ✓
+              </span>
               <span>{badge}</span>
             </span>
           ))}

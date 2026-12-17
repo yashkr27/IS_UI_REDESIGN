@@ -70,10 +70,10 @@ const MOBILE_OUTPUT_PATHS = [
 ] as const;
 
 /**
- * Sheet 3 — Full-Height Side-by-Side Visual Signal Converter Machine:
- * - Preserves side-by-side comparison on BOTH desktop and mobile.
- * - On mobile (< lg), the 5 paired rows expand across the full vertical screen (`flex-1 grid-rows-5`)
- *   with crisp readable touch cards and a tall vertical-ratio SVG circuit so zero huge top/bottom gaps remain.
+ * Sheet 3 — Sharp Side-by-Side Visual Signal Converter Machine:
+ * - Preserves side-by-side comparison on BOTH desktop and mobile with full-height fill.
+ * - Sharp 90° architectural cards with left emerald accent bars, hard offset active shadows,
+ *   square terminal pins, and a rotated-diamond central signal hub.
  */
 export function StrategicShiftSpread() {
   const book = useBookOrchestrator();
@@ -123,11 +123,11 @@ export function StrategicShiftSpread() {
         </div>
       </div>
 
-      {/* Unified Side-by-Side Visual Signal Converter Machine (Fills Full Mobile Screen Height!) */}
+      {/* Unified Side-by-Side Visual Signal Converter Machine */}
       <div className="grid w-full flex-1 grid-cols-12 items-stretch gap-1.5 sm:gap-3 lg:flex-none">
-        {/* Left: 5 Pain Nodes */}
+        {/* Left: 5 Sharp Dashed Pain Nodes */}
         <div className="col-span-5 flex flex-col gap-1.5 sm:col-span-4">
-          <div className="px-1 text-[10px] font-semibold uppercase tracking-widest text-surge-fg">
+          <div className="px-1 font-mono text-[10px] font-bold uppercase tracking-widest text-surge-fg">
             Manual search
           </div>
           <div className="grid flex-1 grid-rows-5 gap-2">
@@ -140,10 +140,10 @@ export function StrategicShiftSpread() {
                   onMouseEnter={() => focusLane(idx, -1)}
                   onMouseLeave={() => setHoveredRow(null)}
                   onClick={() => focusLane(idx, -1)}
-                  className={`flex h-full min-h-[44px] w-full items-center gap-1.5 rounded-xl border px-2.5 py-2 text-left text-xs leading-tight sm:px-3.5 ${
+                  className={`flex h-full min-h-[44px] w-full items-center gap-1.5 rounded-none border px-2.5 py-2 text-left text-xs leading-tight sm:px-3.5 ${
                     active
-                      ? "border-2 border-surge-fg bg-white font-semibold text-surge-fg shadow-soft"
-                      : "border-dashed border-surge-borderStrong bg-surge-containerLow/75 font-normal text-surge-fg hover:border-surge-fg/50"
+                      ? "border-2 border-surge-fg bg-white font-semibold text-surge-fg geo-hard-shadow-sm"
+                      : "border-dashed border-surge-fg/35 bg-surge-containerLow/75 font-normal text-surge-fg hover:border-solid hover:border-surge-fg"
                   }`}
                 >
                   <Icon name="close" className="h-3.5 w-3.5 shrink-0 text-red-600" />
@@ -154,14 +154,14 @@ export function StrategicShiftSpread() {
           </div>
         </div>
 
-        {/* Center: Live 10-Packet 5-in -> Hub -> 5-out Animated SVG Circuit */}
+        {/* Center: Live 10-Packet Animated SVG Circuit with Rotated-Diamond Hub */}
         <div
           aria-hidden="true"
           data-signal-circuit="true"
           data-active-lane={activeRow}
           className="col-span-2 flex items-center justify-center pt-5 sm:col-span-4"
         >
-          {/* Mobile Tall-Ratio Crisp Vector Circuit (preserves round circles across stretched 5-row stack) */}
+          {/* Mobile Tall-Ratio Vector Circuit */}
           <svg
             viewBox="0 0 84 320"
             fill="none"
@@ -176,19 +176,31 @@ export function StrategicShiftSpread() {
                     d={d}
                     stroke={isActive ? "rgba(10,10,10,0.45)" : "rgba(10,10,10,0.16)"}
                     strokeWidth={isActive ? 2.4 : 1.4}
-                    strokeLinecap="round"
                   />
                   {!motionPaused ? (
-                    <circle r={isActive ? 3.8 : 2.4} fill="#0A0A0A">
+                    <rect
+                      x={isActive ? -3.4 : -2.2}
+                      y={isActive ? -3.4 : -2.2}
+                      width={isActive ? 6.8 : 4.4}
+                      height={isActive ? 6.8 : 4.4}
+                      transform="rotate(45)"
+                      fill="#0A0A0A"
+                    >
                       <animateMotion
                         dur={isActive ? "1.1s" : "2.1s"}
                         begin={`${(idx * 0.34).toFixed(2)}s`}
                         repeatCount="indefinite"
                         path={d}
                       />
-                    </circle>
+                    </rect>
                   ) : null}
-                  <circle cx={2} cy={MOBILE_LANE_Y[idx]} r={isActive ? 3.5 : 2.2} fill={isActive ? "#0A0A0A" : "#A1A1AA"} />
+                  <rect
+                    x={isActive ? -1.5 : 0}
+                    y={MOBILE_LANE_Y[idx] - (isActive ? 3.5 : 2)}
+                    width={isActive ? 7 : 4}
+                    height={isActive ? 7 : 4}
+                    fill={isActive ? "#0A0A0A" : "#A1A1AA"}
+                  />
                 </g>
               );
             })}
@@ -201,47 +213,62 @@ export function StrategicShiftSpread() {
                     d={d}
                     stroke={isActive ? "rgba(5,150,105,0.55)" : "rgba(10,10,10,0.16)"}
                     strokeWidth={isActive ? 2.4 : 1.4}
-                    strokeLinecap="round"
                   />
                   {!motionPaused ? (
-                    <circle r={isActive ? 4 : 2.5} fill="#059669">
+                    <rect
+                      x={isActive ? -3.6 : -2.4}
+                      y={isActive ? -3.6 : -2.4}
+                      width={isActive ? 7.2 : 4.8}
+                      height={isActive ? 7.2 : 4.8}
+                      transform="rotate(45)"
+                      fill="#059669"
+                    >
                       <animateMotion
                         dur={isActive ? "1.1s" : "2.1s"}
                         begin={`${(0.5 + idx * 0.34).toFixed(2)}s`}
                         repeatCount="indefinite"
                         path={d}
                       />
-                    </circle>
+                    </rect>
                   ) : null}
-                  <circle cx={82} cy={MOBILE_LANE_Y[idx]} r={isActive ? 3.5 : 2.2} fill={isActive ? "#059669" : "#D4D4D8"} />
+                  <rect
+                    x={isActive ? 78.5 : 80}
+                    y={MOBILE_LANE_Y[idx] - (isActive ? 3.5 : 2)}
+                    width={isActive ? 7 : 4}
+                    height={isActive ? 7 : 4}
+                    fill={isActive ? "#059669" : "#D4D4D8"}
+                  />
                 </g>
               );
             })}
 
+            {/* Sharp Rotated-Diamond Central Hub */}
             <g>
               {!motionPaused ? (
-                <circle
-                  cx={42}
-                  cy={160}
-                  r={13}
+                <polygon
+                  points="42,144 58,160 42,176 26,160"
                   fill="none"
                   stroke="#059669"
                   strokeWidth={1.8}
                   className="signal-hub-ping"
                 />
               ) : null}
-              <circle cx={42} cy={160} r={12} fill="#0A0A0A" stroke="#FFFFFF" strokeWidth={2.2} />
+              <polygon
+                points="42,146 56,160 42,174 28,160"
+                fill="#0A0A0A"
+                stroke="#FFFFFF"
+                strokeWidth={2.2}
+              />
               <path
                 d="M 37.8 160.2 L 40.8 163.2 L 46.8 156.8"
                 stroke="#FFFFFF"
                 strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                strokeLinecap="square"
               />
             </g>
           </svg>
 
-          {/* Tablet / Desktop Wide Vector Circuit */}
+          {/* Desktop Wide Vector Circuit with Sharp Rotated-Diamond Hub */}
           <svg
             viewBox="0 0 220 240"
             fill="none"
@@ -256,7 +283,6 @@ export function StrategicShiftSpread() {
                     d={d}
                     stroke={isActive ? "rgba(10,10,10,0.45)" : "rgba(10,10,10,0.14)"}
                     strokeWidth={isActive ? 2.4 : 1.4}
-                    strokeLinecap="round"
                   />
                   {!motionPaused ? (
                     <>
@@ -264,21 +290,33 @@ export function StrategicShiftSpread() {
                         d={d}
                         stroke={isActive ? "#0A0A0A" : "rgba(10,10,10,0.55)"}
                         strokeWidth={isActive ? 2.8 : 1.7}
-                        strokeLinecap="round"
                         className={isActive ? "signal-flow-fast" : "signal-flow-in"}
                         style={{ animationDelay: `${(idx * 0.3).toFixed(2)}s` }}
                       />
-                      <circle r={isActive ? 4 : 2.6} fill="#0A0A0A">
+                      <rect
+                        x={isActive ? -3.6 : -2.5}
+                        y={isActive ? -3.6 : -2.5}
+                        width={isActive ? 7.2 : 5}
+                        height={isActive ? 7.2 : 5}
+                        transform="rotate(45)"
+                        fill="#0A0A0A"
+                      >
                         <animateMotion
                           dur={isActive ? "1.1s" : "2.1s"}
                           begin={`${(idx * 0.34).toFixed(2)}s`}
                           repeatCount="indefinite"
                           path={d}
                         />
-                      </circle>
+                      </rect>
                     </>
                   ) : null}
-                  <circle cx={4} cy={LANE_Y[idx]} r={isActive ? 4 : 2.5} fill={isActive ? "#0A0A0A" : "#A1A1AA"} />
+                  <rect
+                    x={isActive ? 0 : 1.5}
+                    y={LANE_Y[idx] - (isActive ? 4 : 2.5)}
+                    width={isActive ? 8 : 5}
+                    height={isActive ? 8 : 5}
+                    fill={isActive ? "#0A0A0A" : "#A1A1AA"}
+                  />
                 </g>
               );
             })}
@@ -291,7 +329,6 @@ export function StrategicShiftSpread() {
                     d={d}
                     stroke={isActive ? "rgba(5,150,105,0.5)" : "rgba(10,10,10,0.14)"}
                     strokeWidth={isActive ? 2.4 : 1.4}
-                    strokeLinecap="round"
                   />
                   {!motionPaused ? (
                     <>
@@ -299,52 +336,67 @@ export function StrategicShiftSpread() {
                         d={d}
                         stroke={isActive ? "#059669" : "rgba(5,150,105,0.68)"}
                         strokeWidth={isActive ? 2.9 : 1.8}
-                        strokeLinecap="round"
                         className={isActive ? "signal-flow-fast" : "signal-flow-out"}
                         style={{ animationDelay: `${(0.25 + idx * 0.3).toFixed(2)}s` }}
                       />
-                      <circle r={isActive ? 4.2 : 2.7} fill="#059669">
+                      <rect
+                        x={isActive ? -3.8 : -2.6}
+                        y={isActive ? -3.8 : -2.6}
+                        width={isActive ? 7.6 : 5.2}
+                        height={isActive ? 7.6 : 5.2}
+                        transform="rotate(45)"
+                        fill="#059669"
+                      >
                         <animateMotion
                           dur={isActive ? "1.1s" : "2.1s"}
                           begin={`${(0.5 + idx * 0.34).toFixed(2)}s`}
                           repeatCount="indefinite"
                           path={d}
                         />
-                      </circle>
+                      </rect>
                     </>
                   ) : null}
-                  <circle cx={216} cy={LANE_Y[idx]} r={isActive ? 4 : 2.5} fill={isActive ? "#059669" : "#D4D4D8"} />
+                  <rect
+                    x={isActive ? 212 : 213.5}
+                    y={LANE_Y[idx] - (isActive ? 4 : 2.5)}
+                    width={isActive ? 8 : 5}
+                    height={isActive ? 8 : 5}
+                    fill={isActive ? "#059669" : "#D4D4D8"}
+                  />
                 </g>
               );
             })}
 
+            {/* Sharp Rotated-Diamond Central Hub */}
             <g>
               {!motionPaused ? (
-                <circle
-                  cx={110}
-                  cy={120}
-                  r={14}
+                <polygon
+                  points="110,102 128,120 110,138 92,120"
                   fill="none"
                   stroke="#059669"
                   strokeWidth={1.8}
                   className="signal-hub-ping"
                 />
               ) : null}
-              <circle cx={110} cy={120} r={13} fill="#0A0A0A" stroke="#FFFFFF" strokeWidth={2.5} />
+              <polygon
+                points="110,105 125,120 110,135 95,120"
+                fill="#0A0A0A"
+                stroke="#FFFFFF"
+                strokeWidth={2.5}
+              />
               <path
                 d="M 105.2 120.2 L 108.5 123.5 L 115.2 116.5"
                 stroke="#FFFFFF"
                 strokeWidth={2.1}
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                strokeLinecap="square"
               />
             </g>
           </svg>
         </div>
 
-        {/* Right: 5 Outcome Nodes */}
+        {/* Right: 5 Sharp Left-Emerald-Barred Outcome Nodes */}
         <div className="col-span-5 flex flex-col gap-1.5 sm:col-span-4">
-          <div className="px-1 text-right text-[10px] font-semibold uppercase tracking-widest text-surge-fg">
+          <div className="px-1 text-right font-mono text-[10px] font-bold uppercase tracking-widest text-surge-fg">
             InterviewSurge
           </div>
           <div className="grid flex-1 grid-rows-5 gap-2">
@@ -357,10 +409,10 @@ export function StrategicShiftSpread() {
                   onMouseEnter={() => focusLane(idx, 1)}
                   onMouseLeave={() => setHoveredRow(null)}
                   onClick={() => focusLane(idx, 1)}
-                  className={`flex h-full min-h-[44px] w-full items-center gap-1.5 rounded-xl border px-2.5 py-2 text-left text-xs leading-tight sm:px-3.5 ${
+                  className={`flex h-full min-h-[44px] w-full items-center gap-1.5 rounded-none border border-l-[3px] px-2.5 py-2 text-left text-xs leading-tight sm:px-3.5 ${
                     active
-                      ? "border-2 border-emerald-600 bg-emerald-50/55 font-semibold text-surge-fg shadow-soft"
-                      : "border-surge-border bg-white font-normal text-surge-fg hover:border-emerald-600/50"
+                      ? "border-emerald-600 bg-emerald-50/55 font-semibold text-surge-fg geo-hard-shadow-emerald"
+                      : "border-surge-borderStrong border-l-emerald-600/45 bg-white font-normal text-surge-fg hover:border-emerald-600"
                   }`}
                 >
                   <Icon name="check" className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
@@ -372,8 +424,8 @@ export function StrategicShiftSpread() {
         </div>
       </div>
 
-      {/* Bottom Narration Plate Anchored Cleanly */}
-      <div className="w-full rounded-2xl border border-surge-borderStrong/80 bg-surge-containerLow/80 px-4 py-3 text-center lg:mx-auto lg:max-w-2xl lg:py-2.5">
+      {/* Sharp Ruled Narration Bar Anchored Cleanly at Bottom */}
+      <div className="w-full rounded-none border border-surge-fg/25 border-l-[3px] border-l-surge-fg bg-surge-containerLow/80 px-4 py-3 text-center lg:mx-auto lg:max-w-2xl lg:py-2.5">
         <JobbyTourSpeech anchor="comparison" text={activeLane.jobbyVoice} />
       </div>
     </section>

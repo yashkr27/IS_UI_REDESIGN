@@ -231,7 +231,7 @@ export function FallingPapersStage() {
       data-falling-papers="true"
       aria-label="Illustrated job package sheets fluttering down into your free trial stack"
       style={{ "--stage-h": `${stageHeight}px` } as CSSProperties}
-      className="relative h-full min-h-[220px] w-full overflow-hidden rounded-2xl border border-surge-border/80 bg-surge-bg/75 shadow-inner lg:h-[275px] lg:max-w-[340px]"
+      className="relative h-full min-h-[220px] w-full overflow-hidden rounded-none border border-surge-fg/25 bg-surge-bg/75 lg:h-[275px] lg:max-w-[340px]"
     >
       {/* Subtle top fade vignette so papers enter cleanly from above */}
       <div
@@ -262,46 +262,46 @@ export function FallingPapersStage() {
             key={sheet.id}
             data-falling-sheet="true"
             style={style}
-            className={`falling-paper-sheet pointer-events-none absolute top-0 rounded-lg border bg-white p-2 shadow-soft ${
+            className={`falling-paper-sheet geo-cut-tr-sm pointer-events-none absolute top-0 rounded-none border bg-white p-2 shadow-soft ${
               isFront
-                ? "z-10 w-[124px] border-surge-borderStrong/80 shadow-medium"
-                : "z-0 w-[110px] border-surge-border/80"
+                ? "z-10 w-[124px] border-surge-fg/35 shadow-medium"
+                : "z-0 w-[110px] border-surge-borderStrong"
             }`}
           >
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[8px] font-medium uppercase tracking-wider text-surge-fg">
+              <span className="font-mono text-[8px] font-semibold uppercase tracking-wider text-surge-fg">
                 {sheet.tag}
               </span>
               {sheet.accent ? (
-                <span className="rounded bg-emerald-50 px-1 py-0.5 text-[8px] font-semibold text-emerald-700">
+                <span className="rounded-none border border-emerald-600/30 bg-emerald-50 px-1 py-0.5 font-mono text-[8px] font-bold text-emerald-700">
                   {sheet.accent}
                 </span>
               ) : null}
             </div>
             <p className="mt-1 truncate text-[10px] font-semibold text-surge-fg">{sheet.title}</p>
             <div className="mt-1.5 space-y-1" aria-hidden="true">
-              <div className="h-1 w-4/5 rounded-full bg-surge-border" />
-              <div className="h-1 w-3/5 rounded-full bg-surge-border/70" />
+              <div className="h-1 w-4/5 bg-surge-border" />
+              <div className="h-1 w-3/5 bg-surge-border/70" />
             </div>
           </div>
         );
       })}
 
-      {/* Neat Grounded Landing Tray at Bottom (100 Free Packages Stack) */}
+      {/* Sharp Grounded Landing Tray at Bottom (100 Free Packages Stack) */}
       <div className="absolute inset-x-4 bottom-3 z-20">
-        {/* Stacked paper depth edges */}
+        {/* Stacked sharp paper depth edges */}
         <div
           aria-hidden="true"
-          className="mx-3 h-1.5 rounded-t-md border-x border-t border-surge-border bg-white/80"
+          className="mx-3 h-1.5 rounded-none border-x border-t border-surge-borderStrong bg-white/85"
         />
         <div
           aria-hidden="true"
-          className="mx-1.5 h-1.5 rounded-t-md border-x border-t border-surge-border bg-white/95"
+          className="mx-1.5 h-1.5 rounded-none border-x border-t border-surge-fg/25 bg-white"
         />
-        <div className="rounded-xl border border-surge-fg/20 bg-white px-3.5 py-2.5 shadow-medium">
+        <div className="rounded-none border border-surge-fg bg-white px-3.5 py-2.5 geo-hard-shadow-sm">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-surge-fg">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-600" />
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-surge-fg">
+              <span aria-hidden="true" className="h-2 w-2 rounded-none bg-emerald-600" />
               Trial stack ready
             </span>
             <span className="font-mono text-xs font-bold text-surge-fg">

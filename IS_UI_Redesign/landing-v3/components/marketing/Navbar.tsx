@@ -53,7 +53,7 @@ export function Navbar() {
           <Link
             href="/"
             onClick={(e) => handleNavClick(e, "home")}
-            className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg focus-visible:ring-offset-2"
+            className="shrink-0 rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg focus-visible:ring-offset-2"
           >
             <Image
               src="/logo.png"
@@ -74,7 +74,7 @@ export function Navbar() {
                   href={item.href}
                   onClick={(e) => handleNavClick(e, item.id)}
                   aria-current={active ? "page" : undefined}
-                  className={`relative rounded-lg px-4 py-2 text-sm text-surge-fg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg ${
+                  className={`relative rounded-none px-4 py-2 text-sm text-surge-fg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg ${
                     active ? "font-semibold" : "font-normal hover:font-medium"
                   }`}
                 >
@@ -84,7 +84,7 @@ export function Navbar() {
                       layoutId={reduceMotion ? undefined : "navbar-active-underline"}
                       transition={{ type: "spring", stiffness: 360, damping: 32 }}
                       aria-hidden="true"
-                      className="absolute inset-x-3 bottom-0.5 h-[2px] rounded-full bg-surge-fg"
+                      className="absolute inset-x-3 bottom-0.5 h-[2px] rounded-none bg-surge-fg"
                     />
                   ) : null}
                 </Link>
@@ -95,7 +95,7 @@ export function Navbar() {
           <div className="flex shrink-0 items-center gap-2.5">
             <Link
               href="/book-a-call"
-              className="group relative inline-flex items-center justify-center overflow-hidden rounded-full bg-surge-fg px-4 py-1.5 text-xs font-semibold text-surge-bg shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:bg-surge-fg/90 hover:shadow-medium active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg focus-visible:ring-offset-2"
+              className="geo-chamfer group relative inline-flex items-center justify-center overflow-hidden rounded-none bg-surge-fg px-5 py-1.5 text-xs font-semibold text-surge-bg transition-transform duration-200 hover:-translate-y-0.5 hover:bg-surge-fg/90 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg focus-visible:ring-offset-2"
             >
               <span
                 aria-hidden="true"
@@ -105,7 +105,7 @@ export function Navbar() {
             </Link>
             <Link
               href="/login"
-              className="inline-flex items-center justify-center rounded-full border border-surge-borderStrong px-3.5 py-1.5 text-xs font-semibold text-surge-fg transition-all duration-300 hover:-translate-y-0.5 hover:border-surge-fg/50 hover:bg-surge-containerLow active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center rounded-none border border-surge-fg bg-white px-4 py-1.5 text-xs font-semibold text-surge-fg transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:geo-hard-shadow-sm active:translate-x-0 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg focus-visible:ring-offset-2"
             >
               Sign in
             </Link>
@@ -118,7 +118,7 @@ export function Navbar() {
             <Link
               href="/"
               onClick={(e) => handleNavClick(e, "home")}
-              className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg"
+              className="rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg"
             >
               <Image
                 src="/logo.png"
@@ -133,7 +133,7 @@ export function Navbar() {
               ref={menuButtonRef}
               type="button"
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="rounded-lg p-2 text-surge-fg transition-colors hover:bg-surge-containerLow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg"
+              className="rounded-none border border-surge-borderStrong p-2 text-surge-fg transition-colors hover:border-surge-fg hover:bg-surge-containerLow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg"
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileMenuOpen}
               aria-controls={mobileMenuOpen ? "mobile-navigation" : undefined}
@@ -166,10 +166,10 @@ export function Navbar() {
                         setMobileMenuOpen(false);
                       }
                     }}
-                    className={`rounded-lg px-3 py-2 text-sm text-surge-fg transition-colors ${
+                    className={`rounded-none border-l-2 px-3 py-2 text-sm text-surge-fg transition-colors ${
                       active
-                        ? "bg-surge-containerLow font-semibold"
-                        : "font-normal hover:bg-surge-containerLow"
+                        ? "border-surge-fg bg-surge-containerLow font-semibold"
+                        : "border-transparent font-normal hover:bg-surge-containerLow"
                     }`}
                   >
                     {item.label}
@@ -179,14 +179,14 @@ export function Navbar() {
               <Link
                 href="/book-a-call"
                 onClick={() => setMobileMenuOpen(false)}
-                className="mt-1 inline-flex items-center justify-center rounded-full bg-surge-fg px-5 py-2.5 text-sm font-semibold text-surge-bg shadow-soft"
+                className="geo-chamfer mt-1 inline-flex items-center justify-center rounded-none bg-surge-fg px-5 py-2.5 text-sm font-semibold text-surge-bg"
               >
                 Book a call
               </Link>
               <Link
                 href="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="inline-flex items-center justify-center rounded-full border border-surge-borderStrong px-5 py-2.5 text-sm font-semibold text-surge-fg"
+                className="inline-flex items-center justify-center rounded-none border border-surge-fg bg-white px-5 py-2.5 text-sm font-semibold text-surge-fg"
               >
                 Sign in
               </Link>

@@ -88,6 +88,35 @@ async function waitForSingleSpread(page) {
   await page.waitForTimeout(160);
 }
 
+async function auditSharpGeometry(page) {
+  return page.evaluate(() => {
+    const offenders = [];
+    for (const el of document.querySelectorAll("button, a, input, div, span, section, footer")) {
+      if (el.closest("[hidden], .sr-only, svg")) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 10 || r.height < 10) continue;
+      const radii = [
+        parseFloat(cs.borderTopLeftRadius) || 0,
+        parseFloat(cs.borderTopRightRadius) || 0,
+        parseFloat(cs.borderBottomRightRadius) || 0,
+        parseFloat(cs.borderBottomLeftRadius) || 0,
+      ];
+      const maxR = Math.max(...radii);
+      if (maxR >= 8) {
+        offenders.push({
+          tag: el.tagName,
+          maxR,
+          cls: String(el.className || "").slice(0, 60),
+          text: (el.textContent || "").trim().slice(0, 28),
+        });
+      }
+    }
+    return { offenderCount: offenders.length, sample: offenders.slice(0, 6) };
+  });
+}
+
 try {
   // ── 1. HTTP Asset Verification ────────────────────────────────────────────
   const glbRes = await fetch(`${BASE_URL}/models/Jobby_New_Mascot.glb`);
@@ -155,7 +184,8 @@ try {
   const maxWorldZ = Math.max(...jobbySamples.map((s) => s.worldZ ?? -1), -1);
 
   const fit1 = await measureSheetFit(page);
-  const welcomeShot = path.join(ARTIFACT_DIR, "v13-laptop-welcome.png");
+  const geomWelcome = await auditSharpGeometry(page);
+  const welcomeShot = path.join(ARTIFACT_DIR, "v14-laptop-welcome.png");
   await page.screenshot({ path: welcomeShot });
   results.screenshots.push(welcomeShot);
 
@@ -271,7 +301,8 @@ try {
   await page.getByRole("tab", { name: "03 Align" }).click();
   await page.waitForTimeout(260);
   const fit2 = await measureSheetFit(page);
-  const flowShot = path.join(ARTIFACT_DIR, "v13-laptop-flow.png");
+  const geomFlow = await auditSharpGeometry(page);
+  const flowShot = path.join(ARTIFACT_DIR, "v14-laptop-flow.png");
   await page.screenshot({ path: flowShot });
   results.screenshots.push(flowShot);
 
@@ -301,7 +332,8 @@ try {
     speech: document.querySelector('[data-jobby-speech="comparison"]')?.textContent || "",
   }));
   const fit3 = await measureSheetFit(page);
-  const shiftShot = path.join(ARTIFACT_DIR, "v13-laptop-shift.png");
+  const geomShift = await auditSharpGeometry(page);
+  const shiftShot = path.join(ARTIFACT_DIR, "v14-laptop-shift.png");
   await page.screenshot({ path: shiftShot });
   results.screenshots.push(shiftShot);
 
@@ -314,7 +346,7 @@ try {
     { shiftFirstMode, shiftInfo, fit3 },
   );
 
-  // First-Visit-Only Rule: Scroll UP (backtrack) -> NEVER spotlight; Scroll DOWN (revisit) -> NEVER spotlight
+  // First-Visit-Only Rule: Scroll UP -> NEVER spotlight; Scroll DOWN (revisit) -> NEVER spotlight
   await page.waitForTimeout(450);
   await page.mouse.wheel(0, -140);
   await page.waitForTimeout(320);
@@ -340,25 +372,76 @@ try {
     { backState, revisitState },
   );
 
-  // Tear Sheet 3 -> Sheet 4 (Visual 5-Stage Pricing Blueprint)
+  // Tear Sheet 3 -> Sheet 4 (Visual 5-Stage Pricing Blueprint + Portal 14-Capability Board!)
   await page.waitForTimeout(550);
   await page.mouse.wheel(0, 140);
   await page.waitForTimeout(1800);
   await waitForSingleSpread(page);
   const fit4 = await measureSheetFit(page);
-  const pricingShot = path.join(ARTIFACT_DIR, "v13-laptop-pricing.png");
+  const geomPricing = await auditSharpGeometry(page);
+  const pricingShot = path.join(ARTIFACT_DIR, "v14-laptop-pricing.png");
   await page.screenshot({ path: pricingShot });
   results.screenshots.push(pricingShot);
 
+  // Open Portal-Mounted Visual 14-Capability Board on Desktop (1280x650)
   await page.getByRole("button", { name: "Compare all 14 features" }).click();
-  await page.waitForTimeout(260);
-  const matrixRows = await page.locator("#full-package-comparison-matrix tbody th[scope='row']").count();
+  await page.waitForTimeout(300);
+
+  const desktopBoard = await page.evaluate(() => {
+    const portal = document.querySelector('[data-capability-board-portal="true"]');
+    const dialog = document.querySelector("#full-package-comparison-matrix");
+    const isDirectBodyChild = portal?.parentElement === document.body;
+    const zIndex = portal ? parseInt(getComputedStyle(portal).zIndex || "0", 10) : 0;
+    const dRect = dialog?.getBoundingClientRect();
+    const tiles = document.querySelectorAll('[data-capability-tile="true"]');
+    const visibleCols = Array.from(document.querySelectorAll("[data-board-column]")).filter(
+      (c) => getComputedStyle(c).display !== "none",
+    ).length;
+    const horizOverflow = dialog ? Math.max(0, dialog.scrollWidth - dialog.clientWidth) : 999;
+    return {
+      isDirectBodyChild,
+      zIndex,
+      tileCount: tiles.length,
+      visibleCols,
+      horizOverflow,
+      fitsViewport: Boolean(
+        dRect &&
+          dRect.top >= 0 &&
+          dRect.left >= 0 &&
+          dRect.right <= window.innerWidth + 1 &&
+          dRect.bottom <= window.innerHeight + 1,
+      ),
+    };
+  });
+
+  // Switch Starter -> Professional -> End-to-end inside the board and verify unlocked counts (4 -> 8 -> 14)
+  await page.locator('[data-board-tier="starter"]').click();
+  await page.waitForTimeout(120);
+  const starterUnlocked = await page
+    .locator('[data-capability-board-portal="true"]')
+    .getAttribute("data-unlocked-count");
+
+  await page.locator('[data-board-tier="professional"]').click();
+  await page.waitForTimeout(120);
+  const proUnlocked = await page
+    .locator('[data-capability-board-portal="true"]')
+    .getAttribute("data-unlocked-count");
+
+  const compareLaptopShot = path.join(ARTIFACT_DIR, "v14-laptop-compare-14.png");
+  await page.screenshot({ path: compareLaptopShot });
+  results.screenshots.push(compareLaptopShot);
+
+  await page.locator('[data-board-tier="end_to_end"]').click();
+  await page.waitForTimeout(120);
+  const e2eUnlocked = await page
+    .locator('[data-capability-board-portal="true"]')
+    .getAttribute("data-unlocked-count");
+
+  const geomBoard = await auditSharpGeometry(page);
   await page.getByRole("button", { name: "Close comparison" }).click();
   await page.waitForTimeout(220);
-  record("visual_pricing_blueprint_and_14_features", matrixRows === 14, { matrixRows, fit4 });
 
-  // V13 SMOOTH SCROLL-UP CONTINUITY GATE: scroll UP pricing -> the-shift -> how-it-works -> welcome
-  // Sampling Jobby worldX & sheet opacity every 45ms to prove ZERO off-screen Jobby whip & ZERO opacity flash!
+  // V13/V14 Smooth Scroll-Up Continuity Gate
   let maxAbsWorldX = 0;
   let minSheetOpacity = 1;
   const scrollUpPath = [];
@@ -395,13 +478,14 @@ try {
     },
   );
 
-  // Jump cleanly to Sheet 5 (Free Trial) using HUD Next buttons or direct hash, then verify Sheet 5 & 6
+  // Sheet 5 (Free Trial)
   await page.evaluate(() => {
     window.location.hash = "#free-trial";
   });
   await page.waitForTimeout(700);
   await waitForSingleSpread(page);
   const fit5 = await measureSheetFit(page);
+  const geomTrial = await auditSharpGeometry(page);
   const trialInfo = await page.evaluate(() => {
     const sheets = Array.from(document.querySelectorAll('[data-falling-sheet="true"]'));
     return {
@@ -410,7 +494,7 @@ try {
       runningCount: sheets.filter((s) => getComputedStyle(s).animationPlayState === "running").length,
     };
   });
-  const trialShot = path.join(ARTIFACT_DIR, "v13-laptop-trial.png");
+  const trialShot = path.join(ARTIFACT_DIR, "v14-laptop-trial.png");
   await page.screenshot({ path: trialShot });
   results.screenshots.push(trialShot);
   record(
@@ -419,19 +503,20 @@ try {
     { trialInfo, fit5 },
   );
 
-  // Tear Sheet 5 -> Sheet 6 (Ask Jobby) via HUD Next chevron button!
+  // Sheet 6 (Ask Jobby) via HUD Next chevron
   await page.getByRole("button", { name: "Next sheet", exact: true }).click();
   await page.waitForTimeout(750);
   await waitForSingleSpread(page);
   await page.locator("#faq-ask-jobby-input").fill("subscription");
   await page.waitForTimeout(260);
   const fit6 = await measureSheetFit(page);
+  const geomFaq = await auditSharpGeometry(page);
   const faqInfo = await page.evaluate(() => ({
     chapter: document.querySelector("[data-book-experience]")?.getAttribute("data-active-chapter"),
     activeFaqIdx: document.querySelector('[data-jobby-speech="faq"]')?.getAttribute("data-active-faq-index"),
     speech: document.querySelector('[data-jobby-speech="faq"]')?.textContent || "",
   }));
-  const faqShot = path.join(ARTIFACT_DIR, "v13-laptop-faq.png");
+  const faqShot = path.join(ARTIFACT_DIR, "v14-laptop-faq.png");
   await page.screenshot({ path: faqShot });
   results.screenshots.push(faqShot);
   record(
@@ -440,6 +525,37 @@ try {
       faqInfo.activeFaqIdx === "3" &&
       /zero subscriptions/i.test(faqInfo.speech),
     { faqInfo, fit6 },
+  );
+
+  // Sharp Geometry Gate across ALL 6 Sheets + 14-Capability Board (ZERO pills or rounded-2xl slop!)
+  const geomAudit = {
+    welcome: geomWelcome.offenderCount,
+    flow: geomFlow.offenderCount,
+    shift: geomShift.offenderCount,
+    pricing: geomPricing.offenderCount,
+    board: geomBoard.offenderCount,
+    trial: geomTrial.offenderCount,
+    faq: geomFaq.offenderCount,
+    samples: [
+      ...geomWelcome.sample,
+      ...geomFlow.sample,
+      ...geomShift.sample,
+      ...geomPricing.sample,
+      ...geomBoard.sample,
+      ...geomTrial.sample,
+      ...geomFaq.sample,
+    ].slice(0, 8),
+  };
+  record(
+    "sharp_geometry_zero_pill_slop",
+    geomAudit.welcome === 0 &&
+      geomAudit.flow === 0 &&
+      geomAudit.shift === 0 &&
+      geomAudit.pricing === 0 &&
+      geomAudit.board === 0 &&
+      geomAudit.trial === 0 &&
+      geomAudit.faq === 0,
+    geomAudit,
   );
 
   // STRICT ZERO-CUTOFF LAPTOP GATE across ALL 6 SHEETS at 1280x650
@@ -488,7 +604,7 @@ try {
 
   await laptopContext.close();
 
-  // ── 3. Real Tall Mobile (390x844 iPhone 14 + 412x915 Android Pixel) Full Fill All 6 Sheets ──
+  // ── 3. Real Tall Mobile (390x844 iPhone 14 + 412x915 Android Pixel) + Mobile 14-Capability Board ──
   const mobileCtx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
@@ -514,16 +630,17 @@ try {
   }));
 
   const mobSheets = [
-    { hash: null, file: "v13-mobile-welcome.png" },
-    { hash: "#how-it-works", file: "v13-mobile-flow.png" },
-    { hash: "#the-shift", file: "v13-mobile-shift.png" },
-    { hash: "#pricing", file: "v13-mobile-pricing.png" },
-    { hash: "#free-trial", file: "v13-mobile-trial.png" },
-    { hash: "#faq", file: "v13-mobile-faq.png" },
+    { hash: null, file: "v14-mobile-welcome.png" },
+    { hash: "#how-it-works", file: "v14-mobile-flow.png" },
+    { hash: "#the-shift", file: "v14-mobile-shift.png" },
+    { hash: "#pricing", file: "v14-mobile-pricing.png" },
+    { hash: "#free-trial", file: "v14-mobile-trial.png" },
+    { hash: "#faq", file: "v14-mobile-faq.png" },
   ];
 
   const mobFits = [];
   let pricingTruncatedItems = 0;
+  let mobileBoardCheck = null;
 
   for (const s of mobSheets) {
     if (s.hash) {
@@ -536,6 +653,10 @@ try {
     const fit = await measureSheetFit(mob);
     mobFits.push(fit);
 
+    const p = path.join(ARTIFACT_DIR, s.file);
+    await mob.screenshot({ path: p });
+    results.screenshots.push(p);
+
     if (fit.chapter === "pricing") {
       pricingTruncatedItems = await mob.evaluate(() => {
         const items = Array.from(document.querySelectorAll('[data-blueprint-item="true"] span'));
@@ -544,14 +665,71 @@ try {
           return cs.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1;
         }).length;
       });
-    }
 
-    const p = path.join(ARTIFACT_DIR, s.file);
-    await mob.screenshot({ path: p });
-    results.screenshots.push(p);
+      // Open Portal-Mounted 14-Capability Board on 390x844 Mobile!
+      await mob.getByRole("button", { name: "Compare all 14 features" }).click();
+      await mob.waitForTimeout(300);
+
+      const mobPhaseCounts = {};
+      for (const phase of ["pre-app", "apply", "interview", "all"]) {
+        await mob.locator(`[data-board-phase-tab="${phase}"]`).click();
+        await mob.waitForTimeout(120);
+        mobPhaseCounts[phase] = await mob.evaluate(() =>
+          Array.from(document.querySelectorAll('[data-capability-tile="true"]')).filter(
+            (el) => el.getBoundingClientRect().height > 0,
+          ).length,
+        );
+      }
+      await mob.locator('[data-board-phase-tab="pre-app"]').click();
+      await mob.waitForTimeout(160);
+
+      mobileBoardCheck = await mob.evaluate(() => {
+        const portal = document.querySelector('[data-capability-board-portal="true"]');
+        const dialog = document.querySelector("#full-package-comparison-matrix");
+        const r = dialog?.getBoundingClientRect();
+        return {
+          isDirectBodyChild: portal?.parentElement === document.body,
+          horizOverflow: dialog ? Math.max(0, dialog.scrollWidth - dialog.clientWidth) : 999,
+          fitsViewport: Boolean(r && r.left >= 0 && r.right <= window.innerWidth + 1 && r.top >= 0),
+        };
+      });
+      mobileBoardCheck.phaseCounts = mobPhaseCounts;
+
+      const mobCompareShot = path.join(ARTIFACT_DIR, "v14-mobile-compare-14.png");
+      await mob.screenshot({ path: mobCompareShot });
+      results.screenshots.push(mobCompareShot);
+
+      await mob.getByRole("button", { name: "Close comparison" }).click();
+      await mob.waitForTimeout(200);
+    }
   }
 
-  // Also verify 412x915 Android Pixel tall screen fill on the-shift & pricing!
+  record(
+    "capability_board_portal_desktop_and_mobile",
+    desktopBoard.isDirectBodyChild &&
+      desktopBoard.zIndex >= 100 &&
+      desktopBoard.tileCount === 14 &&
+      desktopBoard.visibleCols === 3 &&
+      desktopBoard.horizOverflow === 0 &&
+      desktopBoard.fitsViewport &&
+      starterUnlocked === "4" &&
+      proUnlocked === "8" &&
+      e2eUnlocked === "14" &&
+      Boolean(mobileBoardCheck?.isDirectBodyChild) &&
+      mobileBoardCheck?.horizOverflow === 0 &&
+      Boolean(mobileBoardCheck?.fitsViewport) &&
+      mobileBoardCheck?.phaseCounts?.["pre-app"] === 5 &&
+      mobileBoardCheck?.phaseCounts?.apply === 4 &&
+      mobileBoardCheck?.phaseCounts?.interview === 5 &&
+      mobileBoardCheck?.phaseCounts?.all === 14,
+    {
+      desktopBoard,
+      unlockedProgression: { starterUnlocked, proUnlocked, e2eUnlocked },
+      mobileBoardCheck,
+    },
+  );
+
+  // Also verify 412x915 Android Pixel tall screen fill on the-shift & pricing
   await mob.setViewportSize({ width: 412, height: 915 });
   await mob.evaluate(() => {
     window.location.hash = "#the-shift";
@@ -585,7 +763,7 @@ try {
   );
   await mobileCtx.close();
 
-  // ── 4. Multi-Viewport Zero-Overflow Matrix (Compact & Tall Phones + Laptops) ─
+  // ── 4. Multi-Viewport Zero-Overflow Matrix ───────────────────────────────
   const matrixSizes = [
     [360, 640],
     [390, 844],
@@ -646,7 +824,7 @@ try {
   await browser.close();
 }
 
-const reportPath = path.join(ARTIFACT_DIR, "v13-browser-report.json");
+const reportPath = path.join(ARTIFACT_DIR, "v14-browser-report.json");
 fs.writeFileSync(reportPath, JSON.stringify(results, null, 2));
 console.log("Saved report:", reportPath);
 

@@ -38,10 +38,9 @@ const FLOW_STEPS: readonly FlowStep[] = [
 ];
 
 /**
- * Sheet 2 — Full-Height Visual 8-Stage Flow Machine Driven by Jobby:
- * - Expands cleanly across the full mobile screen (`min-h-full flex-1 justify-between`)
- *   so the interactive visual stage occupies the center with zero dead top/bottom gaps.
- * - Auto-drives steps 1 -> 8 every 2.4s while giving instant manual control via rail or step chevrons.
+ * Sheet 2 — Sharp Architectural 8-Stage Flow Machine Driven by Jobby:
+ * - Features rotated-diamond (`rotate-45`) step waypoints along a crisp drafting track,
+ *   rectangular precision controls, and a razor-sharp architectural visual frame.
  */
 export function HowItWorksSpread() {
   const book = useBookOrchestrator();
@@ -120,7 +119,7 @@ export function HowItWorksSpread() {
       data-flow-paused={stepsPaused ? "true" : "false"}
       className="flex min-h-full w-full flex-1 flex-col justify-between gap-3 sm:gap-3.5 lg:min-h-0 lg:flex-none"
     >
-      {/* Top Header: 3D Jobby Narrating + Compact Step Controls */}
+      {/* Top Header: 3D Jobby Narrating + Sharp Precision Step Toggle */}
       <div className="flex items-center justify-between gap-2.5">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <BookJobbySlot
@@ -130,7 +129,7 @@ export function HowItWorksSpread() {
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-surge-fg">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-surge-fg">
                 Step {current.num} / 08 · {current.label}
               </span>
             </div>
@@ -145,22 +144,22 @@ export function HowItWorksSpread() {
           onClick={() => setStepsPaused((p) => !p)}
           aria-pressed={stepsPaused}
           aria-label={stepsPaused ? "Play steps" : "Pause steps"}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-surge-borderStrong bg-white px-3 text-xs font-semibold text-surge-fg shadow-soft hover:border-surge-fg"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-none border border-surge-fg bg-white px-3 text-xs font-semibold uppercase tracking-wider text-surge-fg transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:geo-hard-shadow-sm"
         >
           <Icon name={stepsPaused ? "play-arrow" : "pause"} className="h-3.5 w-3.5" />
           <span>{stepsPaused ? "Play" : "Pause"}</span>
         </button>
       </div>
 
-      {/* Minimalist 8-Node Connected Visual Rail */}
+      {/* Sharp Rotated-Diamond 8-Node Architectural Track */}
       <div
         role="tablist"
         aria-label="Workflow steps"
-        className="relative flex items-center justify-between px-1 py-1"
+        className="relative flex items-center justify-between px-2 py-1.5"
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-4 top-[17px] h-[2px] bg-surge-border"
+          className="pointer-events-none absolute inset-x-5 top-[18px] h-[2px] bg-surge-border"
         >
           <div
             className="h-full bg-emerald-600 transition-[width] duration-300"
@@ -179,22 +178,22 @@ export function HowItWorksSpread() {
               aria-selected={active}
               aria-label={`${item.num} ${item.label}`}
               onClick={() => selectStep(item.n, true)}
-              className="group relative z-10 flex flex-col items-center gap-1 focus-visible:outline-none"
+              className="group relative z-10 flex flex-col items-center gap-1.5 rounded-none focus-visible:outline-none"
             >
               <span
-                className={`flex h-7 w-7 items-center justify-center rounded-full border font-mono text-[11px] transition-transform sm:h-6 sm:w-6 sm:text-[10px] ${
+                className={`flex h-6 w-6 rotate-45 items-center justify-center rounded-none border font-mono text-[10px] transition-transform ${
                   active
                     ? "scale-110 border-surge-fg bg-surge-fg font-bold text-white shadow-soft"
                     : past
                       ? "border-emerald-600 bg-white font-semibold text-emerald-700"
-                      : "border-surge-borderStrong bg-white font-normal text-surge-fg group-hover:border-surge-fg"
+                      : "border-surge-fg/35 bg-white font-normal text-surge-fg group-hover:border-surge-fg"
                 }`}
               >
-                {item.n}
+                <span className="-rotate-45">{item.n}</span>
               </span>
               <span
-                className={`hidden text-[10px] sm:inline ${
-                  active ? "font-semibold text-surge-fg" : "font-light text-surge-fg"
+                className={`hidden font-mono text-[10px] uppercase tracking-wider sm:inline ${
+                  active ? "font-bold text-surge-fg" : "font-light text-surge-fg"
                 }`}
               >
                 {item.label}
@@ -204,8 +203,8 @@ export function HowItWorksSpread() {
         })}
       </div>
 
-      {/* Main Kinetic Visual SVG Stage — Expands to Fill Available Mobile Height Cleanly */}
-      <div className="relative flex min-h-[250px] w-full flex-1 items-center justify-center overflow-hidden rounded-2xl border border-surge-border bg-surge-bg/70 p-3.5 shadow-inner sm:min-h-[250px] sm:p-5 lg:min-h-[245px] lg:flex-none">
+      {/* Main Kinetic Visual SVG Stage — Sharp Architectural Drafting Frame */}
+      <div className="relative flex min-h-[250px] w-full flex-1 items-center justify-center overflow-hidden rounded-none border border-surge-fg/25 bg-surge-bg/70 p-3.5 sm:min-h-[250px] sm:p-5 lg:min-h-[245px] lg:flex-none">
         <motion.div
           key={step}
           initial={motionPaused ? false : { opacity: 0.4, x: 10 }}
@@ -217,12 +216,12 @@ export function HowItWorksSpread() {
         </motion.div>
       </div>
 
-      {/* Mobile Step Switcher Bar (Thumb-Friendly Prev/Next Step Below Stage) */}
-      <div className="flex items-center justify-between gap-2 sm:hidden">
+      {/* Mobile Sharp Segmented Step Switcher Bar */}
+      <div className="grid grid-cols-2 divide-x divide-surge-fg border border-surge-fg sm:hidden">
         <button
           type="button"
           onClick={() => cycleStep(-1)}
-          className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-xl border border-surge-borderStrong bg-white px-3 text-xs font-semibold text-surge-fg shadow-soft"
+          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-none bg-white px-3 font-mono text-xs font-semibold uppercase tracking-wider text-surge-fg"
         >
           <span>←</span>
           <span>Prev step</span>
@@ -230,7 +229,7 @@ export function HowItWorksSpread() {
         <button
           type="button"
           onClick={() => cycleStep(1)}
-          className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-xl border border-surge-fg bg-surge-containerLow px-3 text-xs font-semibold text-surge-fg shadow-soft"
+          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-none bg-surge-containerLow px-3 font-mono text-xs font-bold uppercase tracking-wider text-surge-fg"
         >
           <span>Next step</span>
           <span>→</span>

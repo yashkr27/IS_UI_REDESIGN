@@ -414,17 +414,17 @@ export function BookStage({ spreads }: BookStageProps) {
         data-book-pad-frame="true"
         className="relative h-full w-full max-w-[1160px]"
       >
-        {/* Physical paper-stack edges visible underneath when more sheets remain */}
+        {/* Razor-sharp physical paper-stack edges visible underneath when more sheets remain */}
         {remainingSheets >= 2 ? (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-3 -bottom-2 top-2 rounded-2xl border border-surge-border/80 bg-white shadow-soft"
+            className="pointer-events-none absolute inset-x-3 -bottom-2 top-2 rounded-none border border-surge-borderStrong/75 bg-white shadow-soft"
           />
         ) : null}
         {remainingSheets >= 1 ? (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-1.5 -bottom-1 top-1 rounded-2xl border border-surge-borderStrong/65 bg-white shadow-soft"
+            className="pointer-events-none absolute inset-x-1.5 -bottom-1 top-1 rounded-none border border-surge-fg/20 bg-white shadow-soft"
           />
         ) : null}
 
@@ -443,7 +443,7 @@ export function BookStage({ spreads }: BookStageProps) {
               exit="exit"
               data-book-spread={activeChapter.id}
               style={{ transformOrigin: "top left" }}
-              className="absolute inset-0 flex h-full w-full flex-col overflow-hidden rounded-2xl border border-surge-borderStrong/80 bg-white shadow-xl will-change-transform"
+              className="absolute inset-0 flex h-full w-full flex-col overflow-hidden rounded-none border border-surge-fg/25 bg-white shadow-xl will-change-transform"
             >
               {/* Subtle perforated notebook tear-edge along the top of every paper sheet */}
               <div
@@ -460,18 +460,18 @@ export function BookStage({ spreads }: BookStageProps) {
                 {spreads[activeChapter.id]}
               </div>
 
-              {/* Subtle paper-corner peel button cleanly clear of the bottom HUD strip */}
+              {/* Sharp diagonal triangular folded paper dog-ear peel trigger */}
               {remainingSheets > 0 ? (
                 <button
                   type="button"
                   data-paper-peel-corner="true"
                   onClick={() => book.stepChapter(1)}
                   aria-label="Tear page to next sheet"
-                  className="group absolute bottom-0 right-0 z-10 flex h-8 w-8 items-end justify-end overflow-hidden rounded-tl-xl bg-gradient-to-tl from-surge-containerHigh via-surge-containerLow to-transparent transition-all hover:h-10 hover:w-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg"
+                  className="geo-dog-ear group absolute bottom-0 right-0 z-10 flex h-8 w-8 items-end justify-end rounded-none bg-surge-containerHigh transition-all hover:h-10 hover:w-10 hover:bg-surge-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg"
                 >
                   <span
                     aria-hidden="true"
-                    className="mb-1 mr-1 block h-2 w-2 rotate-45 border-b border-r border-surge-fg/55 transition-transform group-hover:translate-x-0.5 group-hover:translate-y-0.5"
+                    className="mb-1 mr-1 block h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-surge-fg transition-colors group-hover:border-white"
                   />
                 </button>
               ) : null}

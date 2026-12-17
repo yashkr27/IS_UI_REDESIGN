@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
 import { StruckPrice } from "@/components/marketing/StruckPrice";
-import { PackageComparison } from "@/components/marketing/PackageComparison";
 import { MARKETING_PACKAGES, type PackageKey } from "@/lib/marketing/packages";
 import { ALLOWANCE_HEADLINE, PACKAGE_VALIDITY } from "@/lib/marketing/package-offer";
 import { Icon } from "@/components/marketing/Icon";
 import { JobbyTourSpeech } from "@/components/motion/JobbyTourSpeech";
 import { BookJobbySlot } from "@/components/book/BookJobbySlot";
+import { CapabilityBoardModal } from "@/components/book/CapabilityBoardModal";
 import { useBookOrchestrator } from "@/components/book/BookOrchestratorProvider";
 
 const TIER_META: Record<
@@ -103,10 +102,10 @@ const TIER_RANK: Record<PackageKey, number> = {
 const TIER_ORDER: readonly PackageKey[] = ["starter", "professional", "end_to_end"];
 
 /**
- * Sheet 4 — Full-Height Interactive Visual 5-Stage Career-Journey Pricing Blueprint:
- * - On mobile (< lg), fills the entire sheet height evenly (`min-h-full flex-1 justify-between`),
- *   wraps every capability cleanly with ZERO ellipsis truncation, and spans Stage 05 symmetrically
- *   across the bottom row (`col-span-2 md:col-span-1`) so zero orphan gaps remain.
+ * Sheet 4 — Sharp Architectural 5-Stage Pricing Blueprint + Portal 14-Capability Board:
+ * - Zero curved pills or squishy cards: razor-sharp spec tier plates with top ink rules and
+ *   hard offset active shadows, square rail waypoints, and a portal-mounted 3-column Visual
+ *   Capability Board for inspecting all 14 features cleanly on both desktop and mobile.
  */
 export function PricingSpread() {
   const book = useBookOrchestrator();
@@ -126,15 +125,6 @@ export function PricingSpread() {
     }, 3600);
     return () => window.clearInterval(id);
   }, [motionPaused, userLocked, showMatrixModal]);
-
-  useEffect(() => {
-    if (!showMatrixModal) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShowMatrixModal(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [showMatrixModal]);
 
   const selectTier = (key: PackageKey) => {
     setUserLocked(true);
@@ -170,7 +160,7 @@ export function PricingSpread() {
         </div>
       </div>
 
-      {/* Interactive 3-Tier Visual Selector Dial */}
+      {/* Sharp Architectural 3-Tier Spec Selector Plates */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {MARKETING_PACKAGES.map((pkg) => {
           const active = pkg.key === selectedTier;
@@ -182,21 +172,28 @@ export function PricingSpread() {
               onMouseEnter={() => selectTier(pkg.key)}
               onClick={() => selectTier(pkg.key)}
               aria-pressed={active}
-              className={`flex flex-col items-start justify-between rounded-2xl border px-2.5 py-2.5 text-left sm:p-3.5 ${
+              className={`relative flex flex-col items-start justify-between rounded-none border px-2.5 py-2.5 text-left sm:p-3.5 ${
                 active
-                  ? "border-2 border-surge-fg bg-surge-containerLow/80 text-surge-fg shadow-medium"
-                  : "border-surge-border bg-white text-surge-fg hover:border-surge-fg/60"
+                  ? "border-2 border-surge-fg bg-surge-containerLow/80 text-surge-fg geo-hard-shadow"
+                  : "border-surge-fg/25 bg-white text-surge-fg hover:border-surge-fg"
               }`}
             >
+              <span
+                aria-hidden="true"
+                className={`absolute inset-x-0 top-0 h-[3px] ${
+                  active ? "bg-emerald-600" : "bg-transparent"
+                }`}
+              />
+
               <div className="flex w-full items-center justify-between gap-1">
-                <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-bold tracking-tight text-surge-fg sm:gap-1.5 sm:text-sm">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold uppercase tracking-tight text-surge-fg sm:text-xs">
                   {active ? (
-                    <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600 sm:h-2 sm:w-2" />
+                    <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-none bg-emerald-600" />
                   ) : null}
                   {pkg.name}
                 </span>
                 {pkg.mostPopular ? (
-                  <span className="hidden text-[9px] font-semibold uppercase tracking-wider text-emerald-700 sm:inline">
+                  <span className="hidden font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-700 sm:inline">
                     ★ Popular
                   </span>
                 ) : null}
@@ -216,7 +213,7 @@ export function PricingSpread() {
                   {[1, 2, 3].map((step) => (
                     <span
                       key={step}
-                      className={`h-1 w-3.5 rounded-full sm:w-5 ${
+                      className={`h-1.5 w-3.5 rounded-none sm:w-5 ${
                         step <= depth
                           ? active
                             ? "bg-emerald-600"
@@ -235,35 +232,37 @@ export function PricingSpread() {
         })}
       </div>
 
-      {/* 5-Stage Visual Career-Journey Blueprint — Fills Mobile Height Evenly With Zero Truncation */}
-      <div className="flex flex-1 flex-col justify-between rounded-2xl border border-surge-border bg-surge-bg/70 p-3 sm:p-4 lg:flex-none">
-        {/* Horizontal SVG signal bar illuminating stages 1 -> 5 on md+ */}
+      {/* Sharp Architectural 5-Stage Career-Journey Blueprint */}
+      <div className="flex flex-1 flex-col justify-between rounded-none border border-surge-fg/25 bg-surge-bg/70 p-3 sm:p-4 lg:flex-none">
+        {/* Horizontal SVG signal bar with sharp square/diamond waypoints on md+ */}
         <div aria-hidden="true" className="mb-2.5 hidden px-6 md:block">
           <svg viewBox="0 0 600 18" fill="none" className="h-4 w-full overflow-visible">
-            <path d="M 24 9 L 576 9" stroke="rgba(10,10,10,0.14)" strokeWidth="2" strokeDasharray="4 5" />
+            <path d="M 24 9 L 576 9" stroke="rgba(10,10,10,0.16)" strokeWidth="2" strokeDasharray="5 4" />
             <path
               d={`M 24 9 L ${selectedRank === 3 ? 576 : 210} 9`}
               stroke="#059669"
               strokeWidth="2.4"
-              strokeLinecap="round"
             />
             {!motionPaused ? (
-              <circle r="3.8" fill="#059669">
+              <rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)" fill="#059669">
                 <animateMotion
                   dur="2s"
                   repeatCount="indefinite"
                   path={`M 24 9 L ${selectedRank === 3 ? 576 : 210} 9`}
                 />
-              </circle>
+              </rect>
             ) : null}
             {[24, 162, 300, 438, 576].map((cx, i) => {
               const unlocked = i < 2 || selectedRank === 3;
+              const size = unlocked ? 8 : 6;
               return (
-                <circle
+                <rect
                   key={cx}
-                  cx={cx}
-                  cy={9}
-                  r={unlocked ? 4.5 : 3}
+                  x={cx - size / 2}
+                  y={9 - size / 2}
+                  width={size}
+                  height={size}
+                  transform={`rotate(45 ${cx} 9)`}
                   fill={unlocked ? "#0A0A0A" : "#D4D4D8"}
                 />
               );
@@ -279,21 +278,21 @@ export function PricingSpread() {
               <div
                 key={stage.title}
                 data-blueprint-stage={stage.num}
-                className={`flex flex-col justify-start rounded-xl border p-2.5 transition-all ${
+                className={`flex flex-col justify-start rounded-none border p-2.5 transition-all ${
                   isOfferFooter ? "col-span-2 md:col-span-1" : ""
                 } ${
                   stageUnlocked
-                    ? "border-surge-borderStrong bg-white shadow-soft"
-                    : "border-dashed border-surge-border bg-white/55 opacity-55"
+                    ? "border-surge-fg/40 border-t-2 border-t-emerald-600 bg-white"
+                    : "border-dashed border-surge-borderStrong bg-white/55 opacity-55"
                 }`}
               >
                 <div className="mb-1.5 flex items-center justify-between gap-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-surge-fg">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-surge-fg">
                     {stage.num} · {stage.title}
                   </span>
                   <span
                     aria-hidden="true"
-                    className={`h-2 w-2 shrink-0 rounded-full ${
+                    className={`h-2 w-2 shrink-0 rounded-none ${
                       stageUnlocked ? "bg-emerald-600" : "bg-surge-borderStrong"
                     }`}
                   />
@@ -326,9 +325,9 @@ export function PricingSpread() {
         </div>
       </div>
 
-      {/* Bottom Action Bar Anchored Cleanly */}
+      {/* Sharp Bottom Action Bar */}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <span className="text-xs font-light text-surge-fg">
+        <span className="font-mono text-[11px] font-light text-surge-fg sm:text-xs">
           One-time · {ALLOWANCE_HEADLINE} · Valid {PACKAGE_VALIDITY}
         </span>
 
@@ -336,13 +335,13 @@ export function PricingSpread() {
           <button
             type="button"
             onClick={() => setShowMatrixModal(true)}
-            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-surge-borderStrong bg-white px-3.5 py-2 text-xs font-semibold text-surge-fg shadow-soft hover:border-surge-fg sm:min-h-0"
+            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-none border border-surge-fg bg-white px-3.5 py-2 text-xs font-semibold text-surge-fg transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:geo-hard-shadow-sm sm:min-h-0"
           >
             Compare all 14 features
           </button>
           <Link
             href="/book-a-call"
-            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-surge-fg px-5 py-2 text-xs font-semibold text-surge-bg shadow-medium transition-transform hover:-translate-y-0.5 sm:min-h-0"
+            className="geo-chamfer inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-none bg-surge-fg px-6 py-2 text-xs font-semibold text-surge-bg transition-transform hover:-translate-y-0.5 sm:min-h-0"
           >
             Book a call
             <Icon name="arrow-forward" className="h-3.5 w-3.5" />
@@ -350,58 +349,13 @@ export function PricingSpread() {
         </div>
       </div>
 
-      {/* Accessible Slide-Over Modal for the Full 14-Row Comparison Matrix */}
-      <AnimatePresence>
-        {showMatrixModal ? (
-          <motion.div
-            key="pricing-matrix-modal"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setShowMatrixModal(false)}
-            data-book-modal="true"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Full 14-feature package comparison"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-3 backdrop-blur-xs sm:p-6"
-          >
-            <motion.div
-              initial={{ y: 20, scale: 0.98 }}
-              animate={{ y: 0, scale: 1 }}
-              exit={{ y: 12, scale: 0.98 }}
-              transition={{ duration: 0.22 }}
-              onClick={(e) => e.stopPropagation()}
-              className="flex max-h-[86dvh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-surge-borderStrong bg-surge-bg shadow-2xl"
-            >
-              <div className="flex items-center justify-between border-b border-surge-border bg-white px-5 py-3">
-                <div>
-                  <h3 className="font-serif text-lg font-normal text-surge-fg sm:text-xl">
-                    Full 14-feature comparison
-                  </h3>
-                  <p className="text-xs font-light text-surge-fg">
-                    Yours for {PACKAGE_VALIDITY}, bought once — never a subscription
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowMatrixModal(false)}
-                  aria-label="Close comparison"
-                  className="inline-flex items-center gap-1 rounded-full border border-surge-borderStrong bg-white px-3.5 py-1.5 text-xs font-semibold text-surge-fg hover:border-surge-fg"
-                >
-                  Close
-                  <Icon name="close" className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              <div
-                id="full-package-comparison-matrix"
-                className="flex-1 overflow-y-auto p-3 sm:p-5"
-              >
-                <PackageComparison highlightedKey={selectedTier} />
-              </div>
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      {/* True Portal-Mounted Visual 14-Capability Architectural Board (Zero Clipping, Zero List Clutter) */}
+      <CapabilityBoardModal
+        open={showMatrixModal}
+        selectedTier={selectedTier}
+        onSelectTier={selectTier}
+        onClose={() => setShowMatrixModal(false)}
+      />
     </section>
   );
 }
