@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import {
   JobbyModel,
+  type JobbyBookMode,
   type JobbyHeroIntroPhase,
   type JobbyReactionSignal,
   type JobbySectionRole,
@@ -24,6 +25,8 @@ export interface JobbyCanvasProps {
   activeAnchorRef?: React.MutableRefObject<JobbySectionRole | null>;
   heroIntroPhaseRef?: React.MutableRefObject<JobbyHeroIntroPhase>;
   heroSpotlightRef?: React.MutableRefObject<number>;
+  bookModeRef?: React.MutableRefObject<JobbyBookMode>;
+  bookSpotlightBeatRef?: React.MutableRefObject<number>;
   reactionRef?: React.MutableRefObject<JobbyReactionSignal>;
   cameraZ?: number;
   fov?: number;
@@ -153,6 +156,8 @@ export default function JobbyCanvas({
   activeAnchorRef,
   heroIntroPhaseRef,
   heroSpotlightRef,
+  bookModeRef,
+  bookSpotlightBeatRef,
   reactionRef,
   cameraZ = 6.0,
   fov = 34,
@@ -232,6 +237,8 @@ export default function JobbyCanvas({
               activeAnchorRef={activeAnchorRef}
               heroIntroPhaseRef={heroIntroPhaseRef}
               heroSpotlightRef={heroSpotlightRef}
+              bookModeRef={bookModeRef}
+              bookSpotlightBeatRef={bookSpotlightBeatRef}
               cameraZ={cameraZ}
               fov={fov}
               reactionRef={reactionRef}

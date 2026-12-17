@@ -32,16 +32,20 @@ vi.mock("next/image", async () => {
 });
 
 import HomePage from "@/app/page";
-import { HeroSection } from "@/components/marketing/HeroSection";
+import { WelcomeSpread } from "@/components/book/spreads/WelcomeSpread";
+import { HowItWorksSpread } from "@/components/book/spreads/HowItWorksSpread";
+import { StrategicShiftSpread } from "@/components/book/spreads/StrategicShiftSpread";
+import { PricingSpread } from "@/components/book/spreads/PricingSpread";
+import { FreeTrialSpread } from "@/components/book/spreads/FreeTrialSpread";
+import { AskJobbySpread } from "@/components/book/spreads/AskJobbySpread";
 import { COMMON_FAQ_ITEMS } from "@/components/marketing/FaqSection";
-import { SURGE_POINTS, TRADITIONAL_POINTS } from "@/components/marketing/StrategicShift";
 import {
   FREE_TRIAL_APPLICATIONS,
   FREE_TRIAL_DAYS,
   FREE_TRIAL_LINE,
   LIST_PRICE,
 } from "@/lib/marketing/package-offer";
-import { FROM_PRICE, MARKETING_PACKAGES, PACKAGE_COMPARISON } from "@/lib/marketing/packages";
+import { FROM_PRICE, MARKETING_PACKAGES } from "@/lib/marketing/packages";
 
 function visibleText(html: string): string {
   return html
@@ -56,20 +60,30 @@ function visibleText(html: string): string {
 const BANNED_WORD =
   /pipeline|transmit|automat\w*|placement|auto-(?!renewal)|real[\s-]time|optimi[sz]\w*/i;
 
-describe("V4 Landing Page SSR, Asset Gate & InterviewSurge claim discipline", () => {
-  const heroHtml = renderToString(React.createElement(HeroSection));
+describe("V12 Tear-Away Visual Agentic Book SSR, Asset Gate & Claim Discipline", () => {
   const homeHtml = renderToString(React.createElement(HomePage));
-  const homeText = visibleText(homeHtml);
+  const welcomeHtml = renderToString(React.createElement(WelcomeSpread));
+  const flowHtml = renderToString(React.createElement(HowItWorksSpread));
+  const shiftHtml = renderToString(React.createElement(StrategicShiftSpread));
+  const pricingHtml = renderToString(React.createElement(PricingSpread));
+  const trialHtml = renderToString(React.createElement(FreeTrialSpread));
+  const faqHtml = renderToString(React.createElement(AskJobbySpread));
 
-  it("renders the full home page cleanly under SSR without WebGL crashes", () => {
-    expect(homeHtml).toContain("Stop applying");
-    expect(homeHtml).toContain("Start interviewing");
+  const allBookHtml = [homeHtml, welcomeHtml, flowHtml, shiftHtml, pricingHtml, trialHtml, faqHtml].join("\n");
+  const allBookText = visibleText(allBookHtml);
+
+  it("renders Jobby's explicit self-introduction on the Welcome sheet with no bottom tab bar", () => {
+    expect(homeHtml).toContain('data-book-experience="true"');
+    expect(homeHtml).toContain('data-paper-hud="true"');
+    expect(homeHtml).not.toContain('data-book-dock="true"');
+    expect(visibleText(homeHtml)).toContain("Hey, I'm Jobby");
+    expect(visibleText(homeHtml)).toContain("end-to-end job search agent");
     expect(homeHtml).toContain("/logo.png");
     expect(homeHtml).toContain("/models/jobby-poster.png");
   });
 
-  it("enforces zero full stops across all visible landing copy (excluding emails, domains, and decimals)", () => {
-    const cleaned = homeText
+  it("enforces zero full stops across all 6 paper sheets (excluding emails, domains, and decimals)", () => {
+    const cleaned = allBookText
       .replace(/[^\s]+@[^\s]+\.[a-z]{2,}/gi, "")
       .replace(/\b[a-z0-9-]+\.(?:com|org|io|ai|net)(?:\/[^\s]*)?/gi, "")
       .replace(/\d+\.\d+/g, "");
@@ -86,86 +100,51 @@ describe("V4 Landing Page SSR, Asset Gate & InterviewSurge claim discipline", ()
     expect(canvasSrc).not.toContain("transmission=");
   });
 
-  it("preserves hero CTAs, trust badges, and drops forbidden claims/prices", () => {
-    expect(heroHtml).toContain("Book a call");
-    expect(heroHtml).toContain('href="/book-a-call"');
-    expect(heroHtml).toContain("Sign in");
-    expect(heroHtml).toContain('href="/login"');
-    expect(heroHtml).not.toContain('href="/signup"');
+  it("preserves Welcome CTAs, trust badges, and drops forbidden claims/prices", () => {
+    expect(welcomeHtml).toContain("Book a call");
+    expect(welcomeHtml).toContain('href="/book-a-call"');
+    expect(welcomeHtml).toContain("Sign in");
+    expect(welcomeHtml).toContain('href="/login"');
+    expect(welcomeHtml).not.toContain('href="/signup"');
 
-    expect(heroHtml).toContain(`${FREE_TRIAL_DAYS}-day free trial`);
-    expect(heroHtml).toContain(`${FREE_TRIAL_APPLICATIONS} free job packages`);
-    expect(heroHtml).toContain("No credit card required");
-    expect(heroHtml).toContain("No auto-renewal");
+    expect(welcomeHtml).toContain(`${FREE_TRIAL_DAYS}-day free trial`);
+    expect(welcomeHtml).toContain(`${FREE_TRIAL_APPLICATIONS} free job packages`);
+    expect(welcomeHtml).toContain("No credit card required");
+    expect(welcomeHtml).toContain("No auto-renewal");
 
-    expect(heroHtml).not.toContain(FROM_PRICE);
-    expect(heroHtml).not.toContain(LIST_PRICE);
-    expect(heroHtml).not.toContain("ATS");
-    expect(heroHtml).not.toContain("Start free");
-    expect(heroHtml).not.toContain(">live<");
-    expect(heroHtml).not.toContain("Drag to rotate");
-    expect(heroHtml).not.toContain("click to hop");
+    expect(welcomeHtml).not.toContain(FROM_PRICE);
+    expect(welcomeHtml).not.toContain(LIST_PRICE);
+    expect(welcomeHtml).not.toContain("ATS");
+    expect(welcomeHtml).not.toContain("Drag to rotate");
+    expect(welcomeHtml).not.toContain("click to hop");
   });
 
-  it("includes V6 guided-tour elements: falling trial papers, Ask Jobby Anything FAQ, and collapsed pricing matrix", () => {
-    expect(homeHtml).toContain('data-falling-papers="true"');
-    expect(homeHtml).toContain("Ask Jobby anything");
-    expect(homeHtml).toContain("faq-ask-jobby-input");
-    expect(homeHtml).toContain("Compare all 14 features");
+  it("includes visual agentic components across all sheets", () => {
+    expect(shiftHtml).toContain('data-signal-circuit="true"');
+    expect(pricingHtml).toContain("Compare all 14 features");
+    expect(trialHtml).toContain('data-falling-papers="true"');
+    expect(faqHtml).toContain("faq-ask-jobby-input");
   });
 
-  it("contains zero banned machinery words across all visible landing copy", () => {
-    const match = BANNED_WORD.exec(homeText);
+  it("contains zero banned machinery words across all 6 sheets", () => {
+    const match = BANNED_WORD.exec(allBookText);
     expect(
       match,
       match ? `Found banned word "${match[0]}" in landing copy` : undefined,
     ).toBeNull();
   });
 
-  it("mounts all 8 interactive walkthrough stages and keeps disclaimer visible", () => {
-    const probes = [
-      "Define your dream career parameters",
-      "Verified matches + recruiter contacts",
-      "Strong match for this role",
-      "Side-by-side narrative alignment",
-      "Application ready for your review",
-      "Application submitted",
-      "Know where every application stands",
-      "Where every application stands",
-    ];
-    for (const probe of probes) {
-      expect(homeHtml).toContain(probe);
-    }
-    expect(homeText).not.toContain("Illustrative product preview");
-    expect(homeText).not.toContain("Transparent investment");
-    expect(homeText).not.toContain("The strategic shift");
-  });
-
-  it("preserves full content parity across comparison, pricing, trial, and all 10 FAQ items", () => {
-    for (const pt of TRADITIONAL_POINTS) {
-      expect(homeText).toContain(pt.detail);
-    }
-    for (const pt of SURGE_POINTS) {
-      expect(homeText).toContain(pt.detail);
-    }
-
+  it("preserves canonical pricing, trial terms, and all 10 FAQ questions", () => {
     for (const pkg of MARKETING_PACKAGES) {
-      expect(homeText).toContain(pkg.name);
-      expect(homeText).toContain(pkg.price);
-      expect(homeText).toContain(pkg.listPrice);
+      expect(visibleText(pricingHtml)).toContain(pkg.name);
+      expect(visibleText(pricingHtml)).toContain(pkg.price);
+      expect(visibleText(pricingHtml)).toContain(pkg.listPrice);
     }
 
-    for (const section of PACKAGE_COMPARISON) {
-      expect(homeText).toContain(section.heading);
-      for (const row of section.rows) {
-        expect(homeText).toContain(row.feature);
-      }
-    }
-
-    expect(homeText).toContain(FREE_TRIAL_LINE);
+    expect(visibleText(trialHtml)).toContain(FREE_TRIAL_LINE);
 
     for (const faq of COMMON_FAQ_ITEMS) {
-      expect(homeText).toContain(faq.question);
+      expect(visibleText(faqHtml)).toContain(faq.question);
     }
   });
 });

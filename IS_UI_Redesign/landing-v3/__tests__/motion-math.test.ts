@@ -3,8 +3,10 @@ import {
   computeAmbientLatticeWave,
   computeAntennaWiggle,
   computeBlinkScale,
+  computeBookTransitionDecision,
   computeDotForce,
   computeFlipperWave,
+  computePageTurnBreeze,
   computeRayPulseOffset,
   computeRippleBoost,
   DOT_FIELD_CONFIG,
@@ -31,7 +33,7 @@ describe("computeDotForce (gravity-well lattice)", () => {
     expect(res.targetX).toBeLessThan(0);
     expect(res.targetY).toBeLessThan(0);
     expect(Math.hypot(res.targetX, res.targetY)).toBeLessThanOrEqual(DOT_FIELD_CONFIG.maxPull);
-    expect(res.scale).toBeGreaterThan(1.4);
+    expect(res.scale).toBeGreaterThan(1.25);
     expect(res.scale).toBeLessThanOrEqual(1 + DOT_FIELD_CONFIG.maxScaleBoost);
     expect(res.opacity).toBeGreaterThan(DOT_FIELD_CONFIG.baseOpacity);
   });
@@ -217,5 +219,61 @@ describe("ray pulse, blink, and world anchor projection", () => {
     const safeBad = computeAntennaWiggle(Number.NaN, 0, Number.POSITIVE_INFINITY);
     expect(Number.isFinite(safeBad[0])).toBe(true);
     expect(Number.isFinite(safeBad[1])).toBe(true);
+  });
+});
+
+describe("V11 Book orchestrator first-visit transition & page-turn breeze", () => {
+  const ids = ["welcome", "how-it-works", "the-shift", "pricing", "free-trial", "ask-jobby"] as const;
+
+  it("triggers Jobby spotlight ONLY on first forward visit, never on backtrack or revisit", () => {
+    const visited = new Set<(typeof ids)[number]>(["welcome"]);
+
+    // 1. Forward into unvisited chapter -> spotlight = true
+    const forwardNew = computeBookTransitionDecision(0, 1, ids, visited, false);
+    expect(forwardNew.changed).toBe(true);
+    expect(forwardNew.direction).toBe(1);
+    expect(forwardNew.nextId).toBe("how-it-works");
+    expect(forwardNew.shouldSpotlight).toBe(true);
+
+    visited.add("how-it-works");
+
+    // 2. Forward into next unvisited chapter -> spotlight = true
+    const toShift = computeBookTransitionDecision(1, 2, ids, visited, false);
+    expect(toShift.shouldSpotlight).toBe(true);
+    visited.add("the-shift");
+
+    // 3. Scrolling UP (backward) from the-shift to how-it-works -> NEVER spotlight
+    const back = computeBookTransitionDecision(2, 1, ids, visited, false);
+    expect(back.changed).toBe(true);
+    expect(back.direction).toBe(-1);
+    expect(back.shouldSpotlight).toBe(false);
+
+    // 4. Scrolling back forward into already-visited the-shift -> NEVER spotlight
+    const revisitForward = computeBookTransitionDecision(1, 2, ids, visited, false);
+    expect(revisitForward.changed).toBe(true);
+    expect(revisitForward.direction).toBe(1);
+    expect(revisitForward.shouldSpotlight).toBe(false);
+
+    // 5. Paused motion -> never spotlight even on unvisited forward
+    const pausedForward = computeBookTransitionDecision(2, 3, ids, visited, true);
+    expect(pausedForward.shouldSpotlight).toBe(false);
+
+    // 6. Clamps out-of-bounds index safely
+    const pastEnd = computeBookTransitionDecision(5, 9, ids, visited, false);
+    expect(pastEnd.changed).toBe(false);
+    expect(pastEnd.nextIndex).toBe(5);
+  });
+
+  it("produces a directional bounded horizontal breeze during page turns and returns 0 afterward", () => {
+    const fwd = computePageTurnBreeze(720, 1440, 1, 0.4);
+    expect(fwd.ox).toBeLessThan(0);
+    expect(fwd.opacityBoost).toBeGreaterThan(0);
+
+    const bwd = computePageTurnBreeze(720, 1440, -1, 0.4);
+    expect(bwd.ox).toBeGreaterThan(0);
+
+    const done = computePageTurnBreeze(720, 1440, 1, 1.2);
+    expect(done.ox).toBe(0);
+    expect(done.opacityBoost).toBe(0);
   });
 });

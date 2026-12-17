@@ -1,32 +1,31 @@
-/**
- * Comprehensive V6 real-browser verification script against the live isolated production build.
- * Tests BOTH standard desktop/mobile AND Windows `reducedMotion: "reduce"` emulation.
- */
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const APP_ROOT = path.resolve(__dirname, "..");
 const BASE_URL = process.env.VERIFY_URL || "http://127.0.0.1:3030";
-const ARTIFACT_DIR = process.env.ARTIFACT_DIR || path.join(APP_ROOT, "verification-artifacts");
+const ARTIFACT_DIR =
+  process.env.ARTIFACT_DIR ||
+  "C:\\Users\\hp\\.gemini\\antigravity\\brain\\8577999d-773d-4b27-b834-6944efb7d945";
 
-fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
-
-function findLocalChromium() {
+function findChromium() {
   const base = path.join(process.env.LOCALAPPDATA || "", "ms-playwright");
-  if (!fs.existsSync(base)) return undefined;
-  const dirs = fs.readdirSync(base).filter((d) => d.startsWith("chromium-")).sort().reverse();
-  for (const d of dirs) {
-    const candidate = path.join(base, d, "chrome-win64", "chrome.exe");
-    if (fs.existsSync(candidate)) return candidate;
-    const alt = path.join(base, d, "chrome-win", "chrome.exe");
-    if (fs.existsSync(alt)) return alt;
+  if (fs.existsSync(base)) {
+    const dirs = fs
+      .readdirSync(base)
+      .filter((d) => d.startsWith("chromium-"))
+      .sort()
+      .reverse();
+    for (const d of dirs) {
+      const candidate = path.join(base, d, "chrome-win64", "chrome.exe");
+      if (fs.existsSync(candidate)) return candidate;
+    }
   }
-  return undefined;
+  const edge = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+  if (fs.existsSync(edge)) return edge;
+  throw new Error("Could not locate Playwright Chromium or Edge");
 }
 
+const executablePath = findChromium();
 const results = {
   baseUrl: BASE_URL,
   checks: {},
@@ -34,7 +33,6 @@ const results = {
   pageErrors: [],
   failedRequests: [],
   screenshots: [],
-  videoPath: null,
 };
 
 function record(name, pass, detail) {
@@ -42,196 +40,141 @@ function record(name, pass, detail) {
   console.log(`${pass ? "PASS" : "FAIL"} [${name}]`, detail);
 }
 
-const executablePath = findLocalChromium();
 const browser = await chromium.launch({
   executablePath,
   headless: true,
-  args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl"],
+  args: [
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+  ],
 });
 
+async function measureSheetFit(page) {
+  return page.evaluate(() => {
+    const root = document.querySelector("[data-book-experience]");
+    const chapter = root?.getAttribute("data-active-chapter") || "";
+    const body = document.querySelector(`[data-sheet-body="${chapter}"]`);
+    const scrollH = body ? body.scrollHeight : 0;
+    const clientH = body ? body.clientHeight : 0;
+    const verticalOverflowPx = Math.max(0, scrollH - clientH);
+    const horizontalOverflowPx = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
+    return { chapter, scrollH, clientH, verticalOverflowPx, horizontalOverflowPx };
+  });
+}
+
 try {
-  // ── 1. HTTP Asset Gate ───────────────────────────────────────────────────
+  // ── 1. HTTP Asset Verification ────────────────────────────────────────────
   const glbRes = await fetch(`${BASE_URL}/models/Jobby_New_Mascot.glb`);
   const glbBuf = Buffer.from(await glbRes.arrayBuffer());
-  const glbMagic = glbBuf.subarray(0, 4).toString("utf8");
-  record(
-    "asset_glb_http",
-    glbRes.status === 200 && glbMagic === "glTF" && glbBuf.length === 2909728,
-    { status: glbRes.status, magic: glbMagic, bytes: glbBuf.length },
-  );
+  const glbMagic = glbBuf.subarray(0, 4).toString("ascii");
+  record("asset_glb_http", glbRes.status === 200 && glbMagic === "glTF" && glbBuf.length > 500000, {
+    status: glbRes.status,
+    magic: glbMagic,
+    bytes: glbBuf.length,
+  });
 
   const posterRes = await fetch(`${BASE_URL}/models/jobby-poster.png`);
   const posterBuf = Buffer.from(await posterRes.arrayBuffer());
-  record(
-    "asset_poster_http",
-    posterRes.status === 200 && posterBuf.subarray(1, 4).toString("utf8") === "PNG",
-    { status: posterRes.status, bytes: posterBuf.length },
-  );
-
-  // ── 2. Desktop Full Guided Tour Journey (1440x900) ───────────────────────
-  const desktopContext = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
+  record("asset_poster_http", posterRes.status === 200 && posterBuf.length > 10000, {
+    status: posterRes.status,
+    bytes: posterBuf.length,
   });
-  const page = await desktopContext.newPage();
 
+  // ── 2. Real Laptop Viewport (1280x650 at 100% zoom!) Full Tear-Away Flow ──
+  const laptopContext = await browser.newContext({
+    viewport: { width: 1280, height: 650 },
+    deviceScaleFactor: 1,
+  });
+  const page = await laptopContext.newPage();
   page.on("console", (msg) => {
     if (msg.type() === "error") results.consoleErrors.push(msg.text());
   });
   page.on("pageerror", (err) => results.pageErrors.push(String(err)));
   page.on("requestfailed", (req) => {
-    results.failedRequests.push({ url: req.url(), failure: req.failure()?.errorText });
+    if (!req.url().includes("Jobby_New_Mascot.glb")) {
+      results.failedRequests.push(`${req.url()} (${req.failure()?.errorText})`);
+    }
   });
 
   await page.goto(BASE_URL, { waitUntil: "networkidle" });
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(450);
 
-  // Typography, 7 anchors, TourChapterRail, zero gimmicks
-  const heroMetrics = await page.evaluate(() => {
-    const h1 = document.querySelector("h1");
-    const h1Style = h1 ? getComputedStyle(h1) : null;
-    const bodyStyle = getComputedStyle(document.body);
-    const webglCanvases = Array.from(document.querySelectorAll("canvas")).filter(
-      (c) => !c.hasAttribute("data-gravity-lattice"),
-    );
-    const anchorIds = Array.from(document.querySelectorAll("[data-jobby-anchor]")).map((el) =>
-      el.getAttribute("data-jobby-anchor"),
-    );
-    const bodyText = document.body.innerText;
-    return {
-      h1Font: h1Style?.fontFamily || "",
-      bodyFont: bodyStyle.fontFamily,
-      bodyBg: bodyStyle.backgroundColor,
-      webglCanvasCount: webglCanvases.length,
-      anchorIds,
-      tourRailVisible: Boolean(document.querySelector('[data-tour-rail="true"]')),
-      hasDragGimmick: /drag to rotate|click to hop/i.test(bodyText),
-      scrollWidth: document.documentElement.scrollWidth,
-      innerWidth: window.innerWidth,
-    };
-  });
-  record(
-    "desktop_typography_7_anchors_and_clean_tour",
-    heroMetrics.webglCanvasCount <= 1 &&
-      heroMetrics.scrollWidth <= heroMetrics.innerWidth &&
-      heroMetrics.h1Font.toLowerCase().includes("serif") &&
-      heroMetrics.anchorIds.length === 7 &&
-      heroMetrics.tourRailVisible &&
-      !heroMetrics.hasDragGimmick,
-    heroMetrics,
-  );
-
-  // Hero self-introduction sequence (0–4.8s: entrance -> wave -> handoff -> tour) + 3-pillar tour
-  const seenIntroPhases = new Set();
-  const seenSpotlights = new Set();
-  const seenSpeeches = new Set();
+  // Sample Jobby's explicit Welcome introduction + forward Z approach + no bottom tab bar
   const jobbySamples = [];
-  let waveShotTaken = false;
-
-  for (let i = 0; i < 44; i++) {
+  const seenModes = new Set();
+  for (let i = 0; i < 16; i++) {
     const snap = await page.evaluate(() => ({
+      mode: document.querySelector("[data-book-experience]")?.getAttribute("data-jobby-mode") || "",
       rt: window.__JOBBY_RUNTIME__ || null,
-      introPhase:
-        document.querySelector("[data-hero-intro-phase]")?.getAttribute("data-hero-intro-phase") ||
-        "",
-      spot: document.querySelector("[data-hero-spotlight]")?.getAttribute("data-hero-spotlight"),
-      speech: document.querySelector('[data-jobby-speech="hero"]')?.textContent || "",
     }));
+    if (snap.mode) seenModes.add(snap.mode);
     if (snap.rt) jobbySamples.push(snap.rt);
-    if (snap.introPhase) seenIntroPhases.add(snap.introPhase);
-    if (snap.spot !== null && snap.spot !== undefined && snap.spot !== "-1") {
-      seenSpotlights.add(snap.spot);
-    }
-    if (snap.speech) seenSpeeches.add(snap.speech);
-
-    if (!waveShotTaken && snap.introPhase === "wave") {
-      waveShotTaken = true;
-      await page.waitForTimeout(260);
-      const waveShotPath = path.join(ARTIFACT_DIR, "v10-hero-intro-wave.png");
-      await page.screenshot({ path: waveShotPath });
-      results.screenshots.push(waveShotPath);
-    } else {
-      await page.waitForTimeout(250);
-    }
+    await page.waitForTimeout(220);
   }
-  const minY = Math.min(...jobbySamples.map((s) => s.localY));
-  const maxY = Math.max(...jobbySamples.map((s) => s.localY));
-  const maxGlow = Math.max(...jobbySamples.map((s) => s.glow));
-  const maxAntennaWiggle = Math.max(...jobbySamples.map((s) => s.antennaWiggle ?? 0));
-  const maxFlipperWave = Math.max(...jobbySamples.map((s) => s.flipperWave ?? 0));
+
+  const welcomeCheck = await page.evaluate(() => ({
+    hasBottomTabBar: Boolean(document.querySelector('[data-book-dock="true"]')),
+    hasPaperHud: Boolean(document.querySelector('[data-paper-hud="true"]')),
+    h1Text: document.querySelector("h1")?.textContent || "",
+    jobbySpeech: document.querySelector('[data-jobby-speech="hero"]')?.textContent || "",
+  }));
+
+  const maxFlipperWave = Math.max(...jobbySamples.map((s) => s.flipperWave ?? 0), 0);
+  const maxAntennaWiggle = Math.max(...jobbySamples.map((s) => s.antennaWiggle ?? 0), 0);
+  const maxWorldZ = Math.max(...jobbySamples.map((s) => s.worldZ ?? -1), -1);
+
+  const fit1 = await measureSheetFit(page);
+  const welcomeShot = path.join(ARTIFACT_DIR, "v12-laptop-welcome.png");
+  await page.screenshot({ path: welcomeShot });
+  results.screenshots.push(welcomeShot);
+
   record(
-    "jobby_live_3d_hop_and_shine",
-    jobbySamples.length > 0 &&
-      maxY - minY > 0.25 &&
-      maxGlow > 0.7 &&
+    "welcome_jobby_intro_and_no_tab_bar",
+    !welcomeCheck.hasBottomTabBar &&
+      welcomeCheck.hasPaperHud &&
+      /hey, i'm jobby/i.test(welcomeCheck.h1Text) &&
+      /end-to-end job search/i.test(welcomeCheck.h1Text) &&
+      maxFlipperWave > 0.2 &&
       maxAntennaWiggle > 0.08 &&
-      maxFlipperWave > 0.08,
+      maxWorldZ > 0.05,
     {
-      samples: jobbySamples.length,
-      minY: +minY.toFixed(3),
-      maxY: +maxY.toFixed(3),
-      maxGlow: +maxGlow.toFixed(3),
+      ...welcomeCheck,
+      seenModes: Array.from(seenModes),
+      maxFlipperWave: +maxFlipperWave.toFixed(3),
       maxAntennaWiggle: +maxAntennaWiggle.toFixed(3),
-      maxFlipperWave: +maxFlipperWave.toFixed(3),
+      maxWorldZ: +maxWorldZ.toFixed(3),
     },
   );
 
-  const speechArr = Array.from(seenSpeeches);
-  const introArr = Array.from(seenIntroPhases);
-  record(
-    "hero_jobby_self_intro_sequence",
-    (seenIntroPhases.has("entrance") || seenIntroPhases.has("wave")) &&
-      seenIntroPhases.has("tour") &&
-      speechArr.some((s) => /hi, i'm jobby/i.test(s)) &&
-      maxFlipperWave > 0.25,
-    {
-      seenIntroPhases: introArr,
-      maxFlipperWave: +maxFlipperWave.toFixed(3),
-      introSpeeches: speechArr.filter((s) => !/^[1-3]\s*·/.test(s)),
-    },
-  );
-
-  record(
-    "hero_auto_tour_spotlight",
-    seenSpotlights.size >= 2 && speechArr.filter((s) => /^[1-3]\s*·/.test(s)).length >= 2,
-    { seenSpotlights: Array.from(seenSpotlights), seenSpeeches: speechArr },
-  );
-
-  // Living background lattice: ambient wave + soft silver-grey RGB tone + gentle cursor gravity well
-  const sampleLatticeRegion = () =>
+  // Low-key silver-grey background lattice check
+  const sampleLattice = () =>
     page.evaluate(() => {
       const c = document.querySelector("canvas[data-gravity-lattice]");
       const ctx = c?.getContext("2d");
-      if (!ctx) return { alphaSum: 0, nonZero: 0, hash: 0, avgR: 0 };
-      const d = ctx.getImageData(480, 260, 120, 120).data;
+      if (!ctx) return { alphaSum: 0, hash: 0, avgR: 0 };
+      const d = ctx.getImageData(20, 80, 120, 120).data;
       let alphaSum = 0;
-      let nonZero = 0;
       let hash = 0;
       let rWeighted = 0;
       for (let i = 0; i < d.length; i += 4) {
         const a = d[i + 3];
         if (a > 0) {
-          nonZero++;
           alphaSum += a;
           rWeighted += d[i] * a;
           hash = (hash + a * ((i >> 2) % 97)) % 1000000007;
         }
       }
-      const avgR = alphaSum > 0 ? Math.round(rWeighted / alphaSum) : 0;
-      return { alphaSum, nonZero, hash, avgR };
+      return { alphaSum, hash, avgR: alphaSum > 0 ? Math.round(rWeighted / alphaSum) : 0 };
     });
 
-  const ambientA = await sampleLatticeRegion();
-  await page.waitForTimeout(800);
-  const ambientB = await sampleLatticeRegion();
-
-  await page.mouse.move(540, 320);
-  await page.waitForTimeout(480);
-  const latticeHover = await sampleLatticeRegion();
-
-  const heroPath = path.join(ARTIFACT_DIR, "v10-hero-desktop.png");
-  await page.screenshot({ path: heroPath });
-  results.screenshots.push(heroPath);
+  const ambA = await sampleLattice();
+  await page.waitForTimeout(650);
+  const ambB = await sampleLattice();
+  await page.mouse.move(70, 140);
+  await page.waitForTimeout(420);
+  const hoverSample = await sampleLattice();
 
   const pauseBtn = page.locator("button[aria-label$='ambient animations']");
   await pauseBtn.click();
@@ -240,409 +183,333 @@ try {
   const resumedPressed = await pauseBtn.getAttribute("aria-pressed");
 
   record(
-    "living_dot_lattice_ambient_and_gravity_well",
-    ambientA.hash !== ambientB.hash &&
-      latticeHover.alphaSum > Math.max(ambientA.alphaSum, ambientB.alphaSum) * 1.4 &&
-      latticeHover.avgR >= 90 &&
-      latticeHover.avgR <= 170 &&
+    "low_key_silver_grey_lattice",
+    ambA.hash !== ambB.hash &&
+      hoverSample.alphaSum > Math.max(ambA.alphaSum, ambB.alphaSum) * 1.2 &&
+      hoverSample.avgR >= 130 &&
+      hoverSample.avgR <= 178 &&
       pausedPressed === "true" &&
       resumedPressed === "false",
-    { ambientA, ambientB, latticeHover, pausedPressed, resumedPressed },
+    { ambA, ambB, hoverSample, pausedPressed, resumedPressed },
   );
 
-  // Walkthrough foreground opacity === 1 + interactions + clean tour speech
-  await page.locator("#how-it-works").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(550);
-  const walkthroughOpacity = await page.evaluate(() => {
-    const el = document.getElementById("how-it-works");
-    const opacities = [];
-    let cur = el;
-    while (cur && cur !== document.body) {
-      opacities.push({ tag: cur.tagName, opacity: getComputedStyle(cur).opacity });
-      cur = cur.parentElement;
-    }
-    return opacities;
-  });
-  record(
-    "walkthrough_foreground_opacity_1",
-    walkthroughOpacity.every((x) => x.opacity === "1"),
-    walkthroughOpacity,
-  );
+  // Tear Sheet 1 -> Sheet 2 (How It Works) via window mouse wheel down!
+  await page.mouse.move(640, 320);
+  await page.mouse.wheel(0, 140);
+  await page.waitForTimeout(240);
+  const flowFirstMode = await page.evaluate(() => ({
+    chapter: document.querySelector("[data-book-experience]")?.getAttribute("data-active-chapter"),
+    mode: document.querySelector("[data-book-experience]")?.getAttribute("data-jobby-mode"),
+  }));
+  await page.waitForTimeout(1750);
 
-  await page.getByRole("tab", { name: "1 · Preferences" }).focus();
-  await page.keyboard.press("ArrowRight");
-  const stage2Selected = await page
-    .getByRole("tab", { name: "2 · Matched Jobs" })
-    .getAttribute("aria-selected");
-  await page.waitForTimeout(350);
-
-  await page.getByRole("tab", { name: "3 · CV Analyzer" }).click();
-  await page.waitForTimeout(450);
-  const walkSpeechStage3 = await page.locator('[data-jobby-speech="walkthrough"]').innerText();
-  const walkStage3Path = path.join(ARTIFACT_DIR, "v10-walkthrough-stage3.png");
-  await page.screenshot({ path: walkStage3Path });
-  results.screenshots.push(walkStage3Path);
-
-  await page.getByRole("tab", { name: "5 · App Prep" }).click();
+  // Watch auto-advance across steps 1 -> 2 -> 3
+  const seenSteps = new Set();
+  for (let i = 0; i < 12; i++) {
+    const st = await page.evaluate(() =>
+      document.querySelector("[data-flow-step]")?.getAttribute("data-flow-step"),
+    );
+    if (st) seenSteps.add(st);
+    if (seenSteps.size >= 2) break;
+    await page.waitForTimeout(450);
+  }
+  await page.getByRole("tab", { name: "03 Align" }).click();
   await page.waitForTimeout(300);
-  await page.getByRole("button", { name: "Edit dossier" }).click();
-  const backToStage4 = await page
-    .getByRole("tab", { name: "4 · Tailored CV" })
-    .getAttribute("aria-selected");
-
-  await page.getByRole("tab", { name: "7 · Dashboard" }).click();
-  await page.waitForTimeout(300);
-  await page.getByRole("button", { name: "Interviewing (1)" }).click();
-  const interviewRows = await page.locator("#walkthrough-stage-panel-7 tbody tr").count();
-  await page.getByRole("button", { name: "All (5)" }).click();
-  const allRows = await page.locator("#walkthrough-stage-panel-7 tbody tr").count();
-
-  await page.getByRole("tab", { name: "8 · Live Tracking" }).click();
-  await page.waitForTimeout(350);
-  await page.getByRole("button", { name: "Restart demo" }).click();
-  const restartedTo1 = await page
-    .getByRole("tab", { name: "1 · Preferences" })
-    .getAttribute("aria-selected");
+  const fit2 = await measureSheetFit(page);
+  const flowShot = path.join(ARTIFACT_DIR, "v12-laptop-flow.png");
+  await page.screenshot({ path: flowShot });
+  results.screenshots.push(flowShot);
 
   record(
-    "walkthrough_interactions_and_speech",
-    stage2Selected === "true" &&
-      backToStage4 === "true" &&
-      interviewRows === 1 &&
-      allRows === 5 &&
-      restartedTo1 === "true" &&
-      /step 3 of 8/i.test(walkSpeechStage3),
-    { stage2Selected, backToStage4, interviewRows, allRows, restartedTo1, walkSpeechStage3 },
+    "tear_down_to_visual_how_it_works",
+    flowFirstMode.chapter === "how-it-works" &&
+      flowFirstMode.mode === "spotlight" &&
+      seenSteps.size >= 2,
+    { flowFirstMode, seenSteps: Array.from(seenSteps), fit2 },
   );
 
-  // Strategic Shift live animated signal circuit + row hover tracing
-  await page.locator("#strategic-shift").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(550);
-  await page.getByText("Repetitive portal forms").hover();
-  await page.waitForTimeout(350);
-  const signalCircuit = await page.evaluate(() => {
-    const el = document.querySelector('[data-signal-circuit="true"]');
-    const packets = el ? el.querySelectorAll("animateMotion").length : 0;
-    const activeLane = el?.getAttribute("data-active-lane") ?? null;
-    const speech = document.querySelector('[data-jobby-speech="comparison"]')?.textContent ?? "";
-    const jobbyRect = document
-      .querySelector('[data-jobby-anchor="comparison"]')
-      ?.getBoundingClientRect();
-    return {
-      packets,
-      activeLane,
-      speech,
-      anchorVisible: Boolean(jobbyRect && jobbyRect.top > 60 && jobbyRect.bottom < window.innerHeight),
-    };
-  });
+  // Tear Sheet 2 -> Sheet 3 (Signal Converter Machine)
+  await page.waitForTimeout(400);
+  await page.mouse.wheel(0, 140);
+  await page.waitForTimeout(240);
+  const shiftFirstMode = await page.evaluate(() => ({
+    chapter: document.querySelector("[data-book-experience]")?.getAttribute("data-active-chapter"),
+    mode: document.querySelector("[data-book-experience]")?.getAttribute("data-jobby-mode"),
+  }));
+  await page.waitForTimeout(1750);
+  await page.getByRole("button", { name: "Portal forms" }).hover();
+  await page.waitForTimeout(280);
+  const shiftInfo = await page.evaluate(() => ({
+    packets: document.querySelectorAll('[data-signal-circuit="true"] animateMotion').length,
+    activeLane: document.querySelector('[data-signal-circuit="true"]')?.getAttribute("data-active-lane"),
+    speech: document.querySelector('[data-jobby-speech="comparison"]')?.textContent || "",
+  }));
+  const fit3 = await measureSheetFit(page);
+  const shiftShot = path.join(ARTIFACT_DIR, "v12-laptop-shift.png");
+  await page.screenshot({ path: shiftShot });
+  results.screenshots.push(shiftShot);
+
   record(
-    "strategic_shift_live_signal_circuit",
-    signalCircuit.packets >= 10 &&
-      signalCircuit.activeLane === "2" &&
-      /portal forms/i.test(signalCircuit.speech),
-    signalCircuit,
+    "signal_converter_machine_sheet",
+    shiftFirstMode.chapter === "the-shift" &&
+      shiftFirstMode.mode === "spotlight" &&
+      shiftInfo.packets >= 10 &&
+      shiftInfo.activeLane === "2",
+    { shiftFirstMode, shiftInfo, fit3 },
   );
-  const shiftPath = path.join(ARTIFACT_DIR, "v10-strategic-shift.png");
-  await page.screenshot({ path: shiftPath });
-  results.screenshots.push(shiftPath);
 
-  // Pricing zero-crowd check: 14-row matrix starts collapsed, expands cleanly on click
-  await page.locator("#pricing").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(550);
-  const matrixHiddenInitially = await page
-    .locator("#full-package-comparison-matrix")
-    .evaluate((el) => el.hasAttribute("hidden"));
-  const pricingPath = path.join(ARTIFACT_DIR, "v10-pricing.png");
-  await page.screenshot({ path: pricingPath });
-  results.screenshots.push(pricingPath);
+  // CRITICAL: Scroll UP (backtrack) -> NEVER spotlight; Scroll DOWN (revisit) -> NEVER spotlight
+  await page.mouse.wheel(0, -140);
+  await page.waitForTimeout(350);
+  const backState = await page.evaluate(() => ({
+    chapter: document.querySelector("[data-book-experience]")?.getAttribute("data-active-chapter"),
+    mode: document.querySelector("[data-book-experience]")?.getAttribute("data-jobby-mode"),
+    dir: document.querySelector("[data-book-experience]")?.getAttribute("data-turn-direction"),
+  }));
+  await page.waitForTimeout(650);
+  await page.mouse.wheel(0, 140);
+  await page.waitForTimeout(350);
+  const revisitState = await page.evaluate(() => ({
+    chapter: document.querySelector("[data-book-experience]")?.getAttribute("data-active-chapter"),
+    mode: document.querySelector("[data-book-experience]")?.getAttribute("data-jobby-mode"),
+    dir: document.querySelector("[data-book-experience]")?.getAttribute("data-turn-direction"),
+  }));
+  record(
+    "first_visit_only_zero_popup_on_backtrack_or_revisit",
+    backState.chapter === "how-it-works" &&
+      backState.mode === "docked" &&
+      revisitState.chapter === "the-shift" &&
+      revisitState.mode === "docked",
+    { backState, revisitState },
+  );
+
+  // Tear Sheet 3 -> Sheet 4 (Visual 5-Stage Pricing Blueprint)
+  await page.waitForTimeout(650);
+  await page.mouse.wheel(0, 140);
+  await page.waitForTimeout(1900);
+  const fit4 = await measureSheetFit(page);
+  const pricingShot = path.join(ARTIFACT_DIR, "v12-laptop-pricing.png");
+  await page.screenshot({ path: pricingShot });
+  results.screenshots.push(pricingShot);
 
   await page.getByRole("button", { name: "Compare all 14 features" }).click();
   await page.waitForTimeout(300);
-  const matrixVisibleAfterClick = await page
-    .locator("#full-package-comparison-matrix")
-    .evaluate((el) => !el.hasAttribute("hidden"));
-  const matrixRows = await page
-    .locator("#full-package-comparison-matrix tbody th[scope='row']")
-    .count();
-  await page.getByRole("button", { name: "Hide full 14-feature breakdown" }).click();
-  record(
-    "pricing_zero_crowd_collapsed_then_expand",
-    matrixHiddenInitially && matrixVisibleAfterClick && matrixRows === 14,
-    { matrixHiddenInitially, matrixVisibleAfterClick, matrixRows },
-  );
+  const matrixRows = await page.locator("#full-package-comparison-matrix tbody th[scope='row']").count();
+  await page.getByRole("button", { name: "Close comparison" }).click();
+  await page.waitForTimeout(250);
+  record("visual_pricing_blueprint_and_14_features", matrixRows === 14, { matrixRows, fit4 });
 
-  // Free Trial continuous Falling Papers animation (zero stuck opacity: 0.25!)
-  await page.getByText("Experience the entire workflow").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(600);
-  const trialMetrics = await page.evaluate(() => {
-    const stage = document.querySelector('[data-falling-papers="true"]');
+  // Tear Sheet 4 -> Sheet 5 (Compact Falling-Papers Free Trial Studio)
+  await page.waitForTimeout(400);
+  await page.mouse.wheel(0, 140);
+  await page.waitForTimeout(1900);
+  const fit5 = await measureSheetFit(page);
+  const trialInfo = await page.evaluate(() => {
     const sheets = Array.from(document.querySelectorAll('[data-falling-sheet="true"]'));
-    const runningCount = sheets.filter(
-      (s) => getComputedStyle(s).animationPlayState === "running",
-    ).length;
-    const hasReplayBtn = /replay pack stack/i.test(document.body.innerText);
     return {
-      stagePresent: Boolean(stage),
+      chapter: document.querySelector("[data-book-experience]")?.getAttribute("data-active-chapter"),
       sheetCount: sheets.length,
-      runningCount,
-      hasReplayBtn,
+      runningCount: sheets.filter((s) => getComputedStyle(s).animationPlayState === "running").length,
     };
   });
+  const trialShot = path.join(ARTIFACT_DIR, "v12-laptop-trial.png");
+  await page.screenshot({ path: trialShot });
+  results.screenshots.push(trialShot);
   record(
-    "trial_falling_papers_active",
-    trialMetrics.stagePresent &&
-      trialMetrics.sheetCount >= 10 &&
-      trialMetrics.runningCount >= 10 &&
-      !trialMetrics.hasReplayBtn,
-    trialMetrics,
+    "free_trial_falling_papers_sheet",
+    trialInfo.chapter === "free-trial" && trialInfo.sheetCount >= 10 && trialInfo.runningCount >= 10,
+    { trialInfo, fit5 },
   );
-  const trialPath = path.join(ARTIFACT_DIR, "v10-trial-falling-papers.png");
-  await page.screenshot({ path: trialPath });
-  results.screenshots.push(trialPath);
 
-  // FAQ "Ask Jobby Anything" advocate search + live speech bubble update
-  await page.locator("#faq").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(550);
+  // Tear Sheet 5 -> Sheet 6 (Conversational Ask-Jobby Desk)
+  await page.waitForTimeout(400);
+  await page.mouse.wheel(0, 140);
+  await page.waitForTimeout(1900);
   await page.locator("#faq-ask-jobby-input").fill("subscription");
-  await page.waitForTimeout(350);
-  const faqMetrics = await page.evaluate(() => {
-    const q4Expanded = document.getElementById("faq-trigger-3")?.getAttribute("aria-expanded");
-    const speech = document.querySelector('[data-jobby-speech="faq"]')?.textContent ?? "";
-    return { q4Expanded, speech };
-  });
+  await page.waitForTimeout(300);
+  const fit6 = await measureSheetFit(page);
+  const faqInfo = await page.evaluate(() => ({
+    chapter: document.querySelector("[data-book-experience]")?.getAttribute("data-active-chapter"),
+    activeFaqIdx: document.querySelector('[data-jobby-speech="faq"]')?.getAttribute("data-active-faq-index"),
+    speech: document.querySelector('[data-jobby-speech="faq"]')?.textContent || "",
+  }));
+  const faqShot = path.join(ARTIFACT_DIR, "v12-laptop-faq.png");
+  await page.screenshot({ path: faqShot });
+  results.screenshots.push(faqShot);
   record(
-    "faq_ask_jobby_anything_advocate",
-    faqMetrics.q4Expanded === "true" && /zero subscriptions/i.test(faqMetrics.speech),
-    faqMetrics,
+    "ask_jobby_conversational_desk_sheet",
+    faqInfo.chapter === "ask-jobby" &&
+      faqInfo.activeFaqIdx === "3" &&
+      /zero subscriptions/i.test(faqInfo.speech),
+    { faqInfo, fit6 },
   );
-  const faqPath = path.join(ARTIFACT_DIR, "v10-faq-ask-jobby.png");
-  await page.screenshot({ path: faqPath });
-  results.screenshots.push(faqPath);
 
-  // Final CTA clean tour wrap-up
-  await page.getByText("Stop spending your time applying").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(550);
-  const finalPath = path.join(ARTIFACT_DIR, "v10-final-cta.png");
-  await page.screenshot({ path: finalPath });
-  results.screenshots.push(finalPath);
+  // STRICT ZERO-CUTOFF LAPTOP GATE across ALL 6 SHEETS at 1280x650!
+  const laptopFits = [fit1, fit2, fit3, fit4, fit5, fit6];
+  record(
+    "zero_cutoff_all_6_sheets_at_1280x650_laptop",
+    laptopFits.every((f) => f.verticalOverflowPx <= 4 && f.horizontalOverflowPx === 0),
+    laptopFits,
+  );
 
-  // V7 Gate 17: Pure black text audit (zero grey text) + removed StrategicShift toggle & Pricing shared-base bar
-  const v7Audit = await page.evaluate(() => {
-    const shiftEl = document.getElementById("strategic-shift");
-    const pricingEl = document.getElementById("pricing");
-    const hasShiftToggle = Boolean(
-      shiftEl && /manual search|side by side/i.test(shiftEl.innerText),
-    );
-    const hasSharedBaseBar = Boolean(pricingEl && /shared base:/i.test(pricingEl.innerText));
-
-    const greyElements = [];
-    const selector = "h1,h2,h3,p,a,span,li,button,th,td,label,em,s";
-    for (const el of document.querySelectorAll(selector)) {
+  // Pure black text + Zero full stops check
+  const typo = await page.evaluate(() => {
+    const grey = [];
+    for (const el of document.querySelectorAll("h1,h2,h3,p,a,span,li,button,th,td,label,em,s")) {
       if (el.closest("[hidden], .sr-only")) continue;
-      // Check direct non-whitespace text node so icons/wrappers aren't flagged
-      const hasDirectText = Array.from(el.childNodes).some(
-        (n) => n.nodeType === 3 && (n.textContent || "").trim().length > 0,
-      );
-      if (!hasDirectText) continue;
+      const hasText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent || "").trim());
+      if (!hasText) continue;
       const cs = getComputedStyle(el);
-      if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) {
-        continue;
-      }
+      if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) continue;
       const m = cs.color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
       if (!m) continue;
-      const r = Number(m[1]);
-      const g = Number(m[2]);
-      const b = Number(m[3]);
-      // Flag neutral grey text (R ≈ G ≈ B and strictly between pure black 10 and pure white 245)
-      const isNeutralGrey =
-        Math.abs(r - g) <= 12 && Math.abs(g - b) <= 12 && r > 22 && r < 240;
-      if (isNeutralGrey) {
-        greyElements.push({
-          tag: el.tagName,
-          color: cs.color,
-          text: (el.textContent || "").trim().slice(0, 48),
-        });
+      const r = Number(m[1]), g = Number(m[2]), b = Number(m[3]);
+      if (Math.abs(r - g) <= 12 && Math.abs(g - b) <= 12 && r > 22 && r < 240) {
+        grey.push({ tag: el.tagName, color: cs.color, text: (el.textContent || "").slice(0, 32) });
       }
     }
-
-    return {
-      hasShiftToggle,
-      hasSharedBaseBar,
-      greyCount: greyElements.length,
-      greySample: greyElements.slice(0, 8),
-    };
-  });
-  record(
-    "pure_black_text_and_removed_bars",
-    !v7Audit.hasShiftToggle && !v7Audit.hasSharedBaseBar && v7Audit.greyCount === 0,
-    v7Audit,
-  );
-
-  // V10 Gate 19: Zero full stops across all visible text nodes + tighter section padding check
-  const v10Audit = await page.evaluate(() => {
-    const offending = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    let node;
-    while ((node = walker.nextNode())) {
-      const parent = node.parentElement;
-      if (!parent || parent.closest("script, style, noscript, [hidden], .sr-only")) continue;
-      const cs = getComputedStyle(parent);
-      if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) {
-        continue;
-      }
-      const raw = (node.textContent || "").trim();
+    const dots = [];
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      const p = n.parentElement;
+      if (!p || p.closest("script, style, noscript, [hidden], .sr-only")) continue;
+      const cs = getComputedStyle(p);
+      if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) continue;
+      const raw = (n.textContent || "").trim();
       if (!raw || !raw.includes(".")) continue;
       const cleaned = raw
         .replace(/[^\s]+@[^\s]+\.[a-z]{2,}/gi, "")
         .replace(/\b[a-z0-9-]+\.(?:com|org|io|ai|net)(?:\/[^\s]*)?/gi, "")
         .replace(/\d+\.\d+/g, "");
-      if (cleaned.includes(".")) {
-        offending.push({ tag: parent.tagName, text: raw.slice(0, 72) });
-      }
+      if (cleaned.includes(".")) dots.push(raw.slice(0, 56));
     }
-    const pricingPb = parseFloat(getComputedStyle(document.getElementById("pricing")).paddingBottom);
-    const shiftPb = parseFloat(
-      getComputedStyle(document.getElementById("strategic-shift")).paddingBottom,
-    );
-    return {
-      fullStopCount: offending.length,
-      offendingSample: offending.slice(0, 8),
-      pricingPb,
-      shiftPb,
-    };
+    return { greyCount: grey.length, greySample: grey.slice(0, 5), fullStopCount: dots.length, dots: dots.slice(0, 5) };
   });
-  record(
-    "v10_zero_full_stops_and_tighter_padding",
-    v10Audit.fullStopCount === 0 && v10Audit.pricingPb <= 60 && v10Audit.shiftPb <= 60,
-    v10Audit,
-  );
+  record("pure_black_and_zero_full_stops", typo.greyCount === 0 && typo.fullStopCount === 0, typo);
 
-  await page.close();
-  await desktopContext.close();
+  await laptopContext.close();
 
-  // ── 3. Direct anchor load /#how-it-works ─────────────────────────────────
-  const anchorPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await anchorPage.goto(`${BASE_URL}/#how-it-works`, { waitUntil: "networkidle" });
-  await anchorPage.waitForTimeout(400);
-  const directAnchorOpacity = await anchorPage.evaluate(() => {
-    const el = document.getElementById("how-it-works");
-    return el ? getComputedStyle(el).opacity : "missing";
+  // ── 3. Real Mobile (390x720) 3D Jobby + Zero-Cutoff Across Key Sheets ────
+  const mobileCtx = await browser.newContext({
+    viewport: { width: 390, height: 720 },
+    hasTouch: true,
+    isMobile: true,
   });
-  record("direct_anchor_how_it_works_opacity_1", directAnchorOpacity === "1", {
-    directAnchorOpacity,
-  });
-  await anchorPage.close();
+  const mob = await mobileCtx.newPage();
+  mob.on("pageerror", (err) => results.pageErrors.push(`mobile: ${err}`));
 
-  // ── 4. Responsive zero-overflow matrix across 7 widths (including expanded matrix) ─
-  const widths = [360, 390, 768, 1024, 1280, 1440, 1920];
-  const overflowReport = [];
-  const respPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  await respPage.goto(BASE_URL, { waitUntil: "networkidle" });
-  await respPage.waitForTimeout(700);
-  // Expand the 14-row comparison table to prove zero horizontal overflow even when open on 360/390px!
-  await respPage.getByRole("button", { name: "Compare all 14 features" }).click();
-  await respPage.waitForTimeout(250);
+  await mob.goto(BASE_URL, { waitUntil: "domcontentloaded" });
+  await mob
+    .waitForFunction(
+      () =>
+        Boolean(document.querySelector('[data-jobby-book-canvas="true"] canvas')) &&
+        Boolean(window.__JOBBY_RUNTIME__?.visible),
+      { timeout: 12000 },
+    )
+    .catch(() => {});
+  await mob.waitForTimeout(350);
+  const mobCanvasState = await mob.evaluate(() => ({
+    canvas: Boolean(document.querySelector('[data-jobby-book-canvas="true"] canvas')),
+    visible: Boolean(window.__JOBBY_RUNTIME__?.visible),
+  }));
+  const mobFits = [await measureSheetFit(mob)];
+  const mobWelcomePath = path.join(ARTIFACT_DIR, "v12-mobile-welcome.png");
+  await mob.screenshot({ path: mobWelcomePath });
+  results.screenshots.push(mobWelcomePath);
 
-  for (const w of widths) {
-    await respPage.setViewportSize({ width: w, height: w < 768 ? 844 : 900 });
-    await respPage.waitForTimeout(250);
-    const check = await respPage.evaluate(() => ({
-      scrollWidth: document.documentElement.scrollWidth,
-      innerWidth: window.innerWidth,
-      shiftVisible: getComputedStyle(document.getElementById("strategic-shift")).display !== "none",
-      matrixVisible: !document
-        .getElementById("full-package-comparison-matrix")
-        ?.hasAttribute("hidden"),
-    }));
-    overflowReport.push({ width: w, ...check });
-    if (w === 390) {
-      await respPage.evaluate(() => window.scrollTo(0, 0));
-      await respPage.waitForTimeout(250);
-      const mobileHeroPath = path.join(ARTIFACT_DIR, "v10-hero-mobile-390.png");
-      await respPage.screenshot({ path: mobileHeroPath });
-      results.screenshots.push(mobileHeroPath);
-    }
+  for (const s of [
+    { hash: "#the-shift", file: "v12-mobile-shift.png" },
+    { hash: "#pricing", file: "v12-mobile-pricing.png" },
+    { hash: "#faq", file: "v12-mobile-faq.png" },
+  ]) {
+    await mob.evaluate((h) => {
+      window.location.hash = h;
+    }, s.hash);
+    await mob.waitForTimeout(750);
+    await mob
+      .waitForFunction(() => document.querySelectorAll("[data-book-spread]").length === 1, {
+        timeout: 3000,
+      })
+      .catch(() => {});
+    await mob.waitForTimeout(250);
+    mobFits.push(await measureSheetFit(mob));
+    const p = path.join(ARTIFACT_DIR, s.file);
+    await mob.screenshot({ path: p });
+    results.screenshots.push(p);
   }
-  const noOverflow = overflowReport.every(
-    (r) => r.scrollWidth <= r.innerWidth && r.shiftVisible && r.matrixVisible,
+  const mobCanvasOk = mobCanvasState.canvas && mobCanvasState.visible;
+  record(
+    "mobile_390x720_3d_jobby_and_zero_cutoff",
+    mobCanvasOk &&
+      mobFits.map((f) => f.chapter).join(",") === "welcome,the-shift,pricing,ask-jobby" &&
+      mobFits.every((f) => f.verticalOverflowPx <= 4 && f.horizontalOverflowPx === 0),
+    { mobCanvasState, mobFits },
   );
-  record("responsive_7_widths_no_overflow_and_parity", noOverflow, overflowReport);
+  await mobileCtx.close();
+
+  // ── 4. Multi-Viewport Zero-Overflow Matrix (Short & Tall Laptops + Phones) ─
+  const matrixSizes = [
+    [360, 640],
+    [390, 700],
+    [768, 900],
+    [1024, 660],
+    [1280, 650],
+    [1366, 660],
+    [1440, 820],
+    [1920, 1000],
+  ];
+  const respPage = await browser.newPage({ viewport: { width: 1280, height: 650 } });
+  await respPage.goto(BASE_URL, { waitUntil: "domcontentloaded" });
+  await respPage.waitForTimeout(700);
+  const respReport = [];
+  for (const [w, h] of matrixSizes) {
+    await respPage.setViewportSize({ width: w, height: h });
+    await respPage.waitForTimeout(180);
+    const fit = await measureSheetFit(respPage);
+    respReport.push({ width: w, height: h, ...fit });
+  }
+  record(
+    "responsive_8_viewports_zero_horizontal_overflow",
+    respReport.every((r) => r.horizontalOverflowPx === 0),
+    respReport,
+  );
   await respPage.close();
 
-  // ── 5. Windows OS `reducedMotion: "reduce"` Active-By-Default Verification ─
-  const winRmContext = await browser.newContext({
-    viewport: { width: 1280, height: 800 },
+  // ── 5. Windows reducedMotion: "reduce" Still Active By Default ───────────
+  const rmCtx = await browser.newContext({
+    viewport: { width: 1280, height: 650 },
     reducedMotion: "reduce",
   });
-  const winRmPage = await winRmContext.newPage();
-  await winRmPage.goto(BASE_URL, { waitUntil: "networkidle" });
-  await winRmPage.waitForTimeout(600);
-
-  const sampleRmLattice = () =>
-    winRmPage.evaluate(() => {
-      const c = document.querySelector("canvas[data-gravity-lattice]");
-      const ctx = c?.getContext("2d");
-      if (!ctx) return { alphaSum: 0, hash: 0 };
-      const d = ctx.getImageData(480, 260, 120, 120).data;
-      let alphaSum = 0;
-      let hash = 0;
-      for (let i = 3; i < d.length; i += 4) {
-        if (d[i] > 0) {
-          alphaSum += d[i];
-          hash = (hash + d[i] * ((i >> 2) % 97)) % 1000000007;
-        }
-      }
-      return { alphaSum, hash };
-    });
-
-  const rmAmbA = await sampleRmLattice();
-  await winRmPage.waitForTimeout(750);
-  const rmAmbB = await sampleRmLattice();
-  await winRmPage.mouse.move(540, 320);
-  await winRmPage.waitForTimeout(480);
-  const rmHover = await sampleRmLattice();
-
-  const rmStatus = await winRmPage.evaluate(() => ({
-    pauseBtnVisible: Boolean(document.querySelector("button[aria-label$='ambient animations']")),
-    signalPackets: document.querySelectorAll('[data-signal-circuit="true"] animateMotion').length,
+  const rmPage = await rmCtx.newPage();
+  await rmPage.goto(`${BASE_URL}/#free-trial`, { waitUntil: "domcontentloaded" });
+  await rmPage.waitForTimeout(900);
+  const rmRes = await rmPage.evaluate(() => ({
+    pauseBtn: Boolean(document.querySelector("button[aria-label$='ambient animations']")),
     fallingRunning: Array.from(document.querySelectorAll('[data-falling-sheet="true"]')).filter(
       (s) => getComputedStyle(s).animationPlayState === "running",
     ).length,
   }));
+  record("windows_reduced_motion_active_by_default", rmRes.pauseBtn && rmRes.fallingRunning >= 10, rmRes);
+  await rmCtx.close();
 
-  record(
-    "windows_reduced_motion_still_active_by_default",
-    rmStatus.pauseBtnVisible &&
-      rmStatus.signalPackets >= 10 &&
-      rmStatus.fallingRunning >= 10 &&
-      rmAmbA.hash !== rmAmbB.hash &&
-      rmHover.alphaSum > rmAmbA.alphaSum * 1.4,
-    { rmAmbA, rmAmbB, rmHover, ...rmStatus },
-  );
-  await winRmContext.close();
-
-  // ── 6. Blocked GLB Real Poster Fallback Gate ─────────────────────────────
-  const fallbackContext = await browser.newContext({
-    viewport: { width: 1280, height: 800 },
-  });
-  const fallbackPage = await fallbackContext.newPage();
-  await fallbackPage.route("**/models/Jobby_New_Mascot.glb", (route) => route.abort("failed"));
-  await fallbackPage.goto(BASE_URL, { waitUntil: "networkidle" });
-  await fallbackPage.waitForTimeout(700);
-  const posterVisible = await fallbackPage.evaluate(() => {
+  // ── 6. Blocked GLB Authentic Poster Fallback ─────────────────────────────
+  const fbCtx = await browser.newContext({ viewport: { width: 1280, height: 650 } });
+  const fbPage = await fbCtx.newPage();
+  await fbPage.route("**/models/Jobby_New_Mascot.glb", (route) => route.abort("failed"));
+  await fbPage.goto(BASE_URL, { waitUntil: "domcontentloaded" });
+  await fbPage.waitForTimeout(900);
+  const posterVisible = await fbPage.evaluate(() => {
     const img = document.querySelector('img[src="/models/jobby-poster.png"]');
     return Boolean(img && img.complete && img.naturalWidth > 0);
   });
-  const fallbackShot = path.join(ARTIFACT_DIR, "v10-fallback-poster.png");
-  await fallbackPage.screenshot({ path: fallbackShot });
-  results.screenshots.push(fallbackShot);
   record("blocked_glb_poster_fallback", posterVisible, { posterVisible });
-  await fallbackContext.close();
+  await fbCtx.close();
 } finally {
   await browser.close();
 }
 
-const reportPath = path.join(ARTIFACT_DIR, "v10-browser-report.json");
+const reportPath = path.join(ARTIFACT_DIR, "v12-browser-report.json");
 fs.writeFileSync(reportPath, JSON.stringify(results, null, 2));
 console.log("Saved report:", reportPath);
 

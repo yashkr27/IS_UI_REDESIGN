@@ -212,7 +212,7 @@ export function FallingPapersStage() {
     <div
       data-falling-papers="true"
       aria-label="Illustrated job package sheets fluttering down into your free trial stack"
-      className="relative h-[300px] w-full max-w-[320px] overflow-hidden rounded-2xl border border-surge-border/80 bg-surge-bg/75 shadow-inner sm:h-[320px]"
+      className="relative h-[205px] w-full max-w-[320px] overflow-hidden rounded-2xl border border-surge-border/80 bg-surge-bg/75 shadow-inner sm:h-[250px] lg:h-[285px]"
     >
       {/* Subtle top fade vignette so papers enter cleanly from above */}
       <div

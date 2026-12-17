@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { useLandingMotion, type NavSectionId } from "@/components/motion/LandingMotionProvider";
+import { useBookOrchestrator } from "@/components/book/BookOrchestratorProvider";
 
 const NAV_ITEMS: ReadonlyArray<{ id: NavSectionId; label: string; href: string }> = [
   { id: "home", label: "Home", href: "/" },
@@ -16,7 +17,15 @@ const NAV_ITEMS: ReadonlyArray<{ id: NavSectionId; label: string; href: string }
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { activeSection, reduceMotion } = useLandingMotion();
+  const book = useBookOrchestrator();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  const handleNavClick = (event: React.MouseEvent, id: NavSectionId) => {
+    if (!book) return;
+    event.preventDefault();
+    book.goToNavSection(id);
+    setMobileMenuOpen(false);
+  };
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -36,19 +45,23 @@ export function Navbar() {
       className="sticky top-0 z-50 flex min-h-[var(--app-header-h)] flex-col justify-center border-b border-surge-border bg-surge-surface/95 backdrop-blur-sm"
     >
       <nav
-        className="mx-auto w-full max-w-[1200px] px-gutter py-3 lg:px-gutter-lg"
+        className="mx-auto w-full max-w-[1200px] px-4 py-2 lg:px-6"
         aria-label="Primary"
       >
         {/* Desktop Nav */}
         <div className="hidden items-center justify-between lg:flex">
-          <Link href="/" className="shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg focus-visible:ring-offset-2 rounded-md">
+          <Link
+            href="/"
+            onClick={(e) => handleNavClick(e, "home")}
+            className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg focus-visible:ring-offset-2"
+          >
             <Image
               src="/logo.png"
               alt="InterviewSurge"
               width={856}
               height={146}
               priority
-              className="h-11 w-auto"
+              className="h-8 w-auto"
             />
           </Link>
 
@@ -59,6 +72,7 @@ export function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={(e) => handleNavClick(e, item.id)}
                   aria-current={active ? "page" : undefined}
                   className={`relative rounded-lg px-4 py-2 text-sm text-surge-fg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg ${
                     active ? "font-semibold" : "font-normal hover:font-medium"
@@ -78,10 +92,10 @@ export function Navbar() {
             })}
           </div>
 
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2.5">
             <Link
               href="/book-a-call"
-              className="group relative inline-flex items-center justify-center overflow-hidden rounded-full bg-surge-fg px-5 py-2.5 text-sm font-semibold text-surge-bg shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:bg-surge-fg/90 hover:shadow-medium active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg focus-visible:ring-offset-2"
+              className="group relative inline-flex items-center justify-center overflow-hidden rounded-full bg-surge-fg px-4 py-1.5 text-xs font-semibold text-surge-bg shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:bg-surge-fg/90 hover:shadow-medium active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg focus-visible:ring-offset-2"
             >
               <span
                 aria-hidden="true"
@@ -91,7 +105,7 @@ export function Navbar() {
             </Link>
             <Link
               href="/login"
-              className="inline-flex items-center justify-center rounded-full border border-surge-borderStrong px-4 py-2 text-sm font-semibold text-surge-fg transition-all duration-300 hover:-translate-y-0.5 hover:border-surge-fg/50 hover:bg-surge-containerLow active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center rounded-full border border-surge-borderStrong px-3.5 py-1.5 text-xs font-semibold text-surge-fg transition-all duration-300 hover:-translate-y-0.5 hover:border-surge-fg/50 hover:bg-surge-containerLow active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg focus-visible:ring-offset-2"
             >
               Sign in
             </Link>
@@ -101,14 +115,18 @@ export function Navbar() {
         {/* Mobile Nav */}
         <div className="lg:hidden">
           <div className="flex items-center justify-between">
-            <Link href="/" className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg">
+            <Link
+              href="/"
+              onClick={(e) => handleNavClick(e, "home")}
+              className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surge-fg"
+            >
               <Image
                 src="/logo.png"
                 alt="InterviewSurge"
                 width={856}
                 height={146}
                 priority
-                className="h-auto w-48 max-w-[62vw]"
+                className="h-7 w-auto"
               />
             </Link>
             <button
@@ -141,7 +159,13 @@ export function Navbar() {
                     key={item.href}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    onClick={() => setMobileMenuOpen(false)}
+                    onClick={(e) => {
+                      if (book) {
+                        handleNavClick(e, item.id);
+                      } else {
+                        setMobileMenuOpen(false);
+                      }
+                    }}
                     className={`rounded-lg px-3 py-2 text-sm text-surge-fg transition-colors ${
                       active
                         ? "bg-surge-containerLow font-semibold"

@@ -28,7 +28,12 @@ export type NavSectionId = "home" | "how-it-works" | "pricing" | "faq";
 
 export type HeroIntroPhase = "entrance" | "wave" | "handoff" | "tour";
 
-interface LandingMotionContextValue {
+export interface PageTurnSignal {
+  direction: 1 | -1;
+  triggeredAtMs: number;
+}
+
+export interface LandingMotionContextValue {
   anchorsRef: React.MutableRefObject<Map<JobbyAnchorId, HTMLElement>>;
   registerAnchor: (id: JobbyAnchorId, el: HTMLElement | null) => void;
   activeAnchorId: JobbyAnchorId;
@@ -46,6 +51,7 @@ interface LandingMotionContextValue {
   syncEpochMs: number;
   pointerRef: React.MutableRefObject<{ x: number; y: number; hovered: boolean }>;
   reactionRef: React.MutableRefObject<JobbyReactionSignal>;
+  pageTurnSignalRef?: React.MutableRefObject<PageTurnSignal>;
   triggerReaction: (type: JobbyReactionSignal["type"], tiltDir?: number) => void;
   webglFailed: boolean;
   setWebglFailed: (failed: boolean) => void;
@@ -79,7 +85,7 @@ const DEFAULT_CONTEXT: LandingMotionContextValue = {
   setJobbyLoaded: () => undefined,
 };
 
-const LandingMotionContext = createContext<LandingMotionContextValue>(DEFAULT_CONTEXT);
+export const LandingMotionContext = createContext<LandingMotionContextValue>(DEFAULT_CONTEXT);
 
 export function useLandingMotion(): LandingMotionContextValue {
   return useContext(LandingMotionContext);

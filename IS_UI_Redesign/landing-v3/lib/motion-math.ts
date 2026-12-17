@@ -1,17 +1,17 @@
 export const DOT_FIELD_CONFIG = {
   /** ~1 cm architectural lattice rhythm on standard desktop screens. */
   spacing: 32,
-  baseRadius: 1.35,
+  baseRadius: 1.25,
   influenceRadius: 215,
   dragInfluenceRadius: 270,
-  /** Gentle gravity pull strength (pixels toward cursor gravity ball). */
-  maxPull: 11,
-  dragMaxPull: 17,
-  baseOpacity: 0.24,
-  hoverOpacityBoost: 0.18,
-  maxScaleBoost: 1.1,
-  springStiffness: 0.085,
-  springDamping: 0.84,
+  /** Whisper-gentle gravity pull strength (pixels toward cursor gravity ball). */
+  maxPull: 7.5,
+  dragMaxPull: 12,
+  baseOpacity: 0.17,
+  hoverOpacityBoost: 0.13,
+  maxScaleBoost: 0.65,
+  springStiffness: 0.075,
+  springDamping: 0.86,
   settleEpsilon: 0.025,
 } as const;
 
@@ -120,18 +120,100 @@ export function computeAmbientLatticeWave(
   if (!Number.isFinite(homeX) || !Number.isFinite(homeY) || !Number.isFinite(timeSec)) {
     return { ox: 0, oy: 0, scaleBoost: 0, opacityBoost: 0, energy: 0 };
   }
-  const phase1 = homeX * 0.0076 + homeY * 0.0054 - timeSec * 0.68;
-  const phase2 = homeX * 0.0044 - homeY * 0.0078 + timeSec * 0.44;
+  const phase1 = homeX * 0.0068 + homeY * 0.0048 - timeSec * 0.46;
+  const phase2 = homeX * 0.004 - homeY * 0.0068 + timeSec * 0.3;
   const combined = Math.sin(phase1) * 0.68 + Math.cos(phase2) * 0.32;
   const normalized = (combined + 1) * 0.5;
   const crest = normalized * normalized * normalized;
 
   return {
-    ox: Math.cos(phase1) * crest * 2.0,
-    oy: Math.sin(phase2) * crest * 2.0,
-    scaleBoost: crest * 0.26,
-    opacityBoost: crest * 0.07,
-    energy: crest * 0.11,
+    ox: Math.cos(phase1) * crest * 1.35,
+    oy: Math.sin(phase2) * crest * 1.35,
+    scaleBoost: crest * 0.16,
+    opacityBoost: crest * 0.045,
+    energy: crest * 0.08,
+  };
+}
+
+/**
+ * Computes a whisper-soft horizontal breeze wave across the lattice whenever a book page turns.
+ * - `direction = 1` (forward page sweeps left): wavefront travels right-to-left pushing dots slightly left.
+ * - `direction = -1` (backward page returns from left): wavefront travels left-to-right.
+ */
+export function computePageTurnBreeze(
+  homeX: number,
+  viewportWidth: number,
+  direction: 1 | -1,
+  ageSec: number,
+): { ox: number; opacityBoost: number; energy: number } {
+  const duration = 0.85;
+  if (
+    !Number.isFinite(homeX) ||
+    !Number.isFinite(viewportWidth) ||
+    viewportWidth <= 0 ||
+    !Number.isFinite(ageSec) ||
+    ageSec < 0 ||
+    ageSec > duration
+  ) {
+    return { ox: 0, opacityBoost: 0, energy: 0 };
+  }
+  const u = ageSec / duration;
+  const waveX = direction === 1 ? viewportWidth * (1.1 - u * 1.25) : viewportWidth * (-0.1 + u * 1.25);
+  const band = Math.max(140, viewportWidth * 0.22);
+  const dist = Math.abs(homeX - waveX);
+  if (dist >= band) return { ox: 0, opacityBoost: 0, energy: 0 };
+  const envelope = Math.cos((dist / band) * (Math.PI / 2));
+  const fade = Math.sin(u * Math.PI);
+  const strength = envelope * envelope * fade;
+  return {
+    ox: -direction * strength * 5.5,
+    opacityBoost: strength * 0.075,
+    energy: strength * 0.26,
+  };
+}
+
+export interface BookTransitionDecision<T extends string> {
+  changed: boolean;
+  nextIndex: number;
+  nextId: T;
+  direction: -1 | 0 | 1;
+  /** True ONLY on first-ever FORWARD entry into an unvisited chapter while motion is active. */
+  shouldSpotlight: boolean;
+}
+
+/**
+ * Pure deterministic book-turn & first-visit Jobby spotlight decision rule:
+ * - Moving forward into an unvisited chapter pops Jobby to center stage once.
+ * - Scrolling backward OR revisiting an already-visited chapter NEVER pops Jobby forward.
+ */
+export function computeBookTransitionDecision<T extends string>(
+  currentIndex: number,
+  targetIndex: number,
+  chapterIds: readonly T[],
+  visitedIds: ReadonlySet<T>,
+  motionPaused: boolean = false,
+): BookTransitionDecision<T> {
+  const total = chapterIds.length;
+  const safeCurrent = Math.max(0, Math.min(total - 1, currentIndex));
+  const nextIndex = Math.max(0, Math.min(total - 1, targetIndex));
+  const nextId = chapterIds[nextIndex];
+  if (nextIndex === safeCurrent) {
+    return {
+      changed: false,
+      nextIndex: safeCurrent,
+      nextId,
+      direction: 0,
+      shouldSpotlight: false,
+    };
+  }
+  const direction: -1 | 1 = nextIndex > safeCurrent ? 1 : -1;
+  const shouldSpotlight = !motionPaused && direction === 1 && !visitedIds.has(nextId);
+  return {
+    changed: true,
+    nextIndex,
+    nextId,
+    direction,
+    shouldSpotlight,
   };
 }
 

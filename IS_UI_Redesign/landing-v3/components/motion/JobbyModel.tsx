@@ -26,6 +26,7 @@ export type JobbySectionRole =
   | "final-cta";
 
 export type JobbyHeroIntroPhase = "entrance" | "wave" | "handoff" | "tour";
+export type JobbyBookMode = "spotlight" | "docked";
 
 const ROLE_FACING_YAW: Record<JobbySectionRole, number> = {
   hero: -0.04,
@@ -163,6 +164,8 @@ export interface JobbyModelProps {
   activeAnchorRef?: React.MutableRefObject<JobbySectionRole | null>;
   heroIntroPhaseRef?: React.MutableRefObject<JobbyHeroIntroPhase>;
   heroSpotlightRef?: React.MutableRefObject<number>;
+  bookModeRef?: React.MutableRefObject<JobbyBookMode>;
+  bookSpotlightBeatRef?: React.MutableRefObject<number>;
   cameraZ?: number;
   fov?: number;
   reactionRef?: React.MutableRefObject<JobbyReactionSignal>;
@@ -213,6 +216,8 @@ export function JobbyModel({
   activeAnchorRef,
   heroIntroPhaseRef,
   heroSpotlightRef,
+  bookModeRef,
+  bookSpotlightBeatRef,
   cameraZ = 6.0,
   fov = 34,
   reactionRef,
@@ -232,6 +237,15 @@ export function JobbyModel({
   const arrivalStartMsRef = useRef<number>(0);
   const introMountMsRef = useRef<number | null>(null);
   const waveStartMsRef = useRef<number | null>(null);
+  const lastBookModeRef = useRef<JobbyBookMode | null>(null);
+  const spotlightEnterMsRef = useRef<number>(0);
+  const smoothWorldRef = useRef<{
+    x: number;
+    y: number;
+    z: number;
+    scale: number;
+    initialized: boolean;
+  }>({ x: 0, y: -1, z: -1.35, scale: 0.85, initialized: false });
 
   const shadowTexture = useMemo(() => createGroundShadowTexture(), []);
 
@@ -416,13 +430,105 @@ export function JobbyModel({
     const currentRole: JobbySectionRole = activeAnchorRef?.current ?? "hero";
     const isPaused = reduceMotion || motionPaused;
 
-    // 1. Strict 1:1 DOM-grounded anchor placement (zero scroll-chasing, never oversized)
+    // 1. Unified Book-Mode OR Legacy Scroll-Mode DOM-grounded placement
     let arrivalPopScale = 1;
     let arrivalPopY = 0;
     let arrivalGlow = 0;
     let arrivalEnergy = 0;
+    const bookMode: JobbyBookMode | null = bookModeRef ? bookModeRef.current : null;
 
-    if (anchorsRef && activeAnchorRef) {
+    if (bookMode !== null && anchorsRef && activeAnchorRef) {
+      const vw = typeof window !== "undefined" ? window.innerWidth : 0;
+      const vh = typeof window !== "undefined" ? window.innerHeight : 0;
+      if (vw <= 0 || vh <= 0) {
+        anchorGroup.visible = false;
+        return;
+      }
+
+      const activeId = activeAnchorRef.current ?? "hero";
+      const isCompact = vw < 768;
+
+      if (bookMode !== lastBookModeRef.current) {
+        lastBookModeRef.current = bookMode;
+        if (bookMode === "spotlight") {
+          spotlightEnterMsRef.current = nowMs;
+          // Start slightly further back in Z so Jobby confidently glides forward toward the viewer
+          smoothWorldRef.current.z = -0.85;
+        }
+      }
+
+      if (activeId !== lastMountedAnchorRef.current) {
+        lastMountedAnchorRef.current = activeId;
+        arrivalStartMsRef.current = nowMs;
+      }
+
+      let targetPose: WorldPose | null = null;
+      const targetZ = bookMode === "spotlight" ? 0.38 : 0;
+
+      const el = anchorsRef.current.get(activeId);
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 12 && rect.height > 12) {
+          const spotMult = bookMode === "spotlight" ? 1.08 : 1.0;
+          const maxSlotH = isCompact
+            ? activeId === "hero"
+              ? 168
+              : 104
+            : activeId === "hero"
+              ? 240
+              : 118;
+          const heightPx = Math.min(rect.height * 0.9, maxSlotH) * spotMult;
+          const bottomY = rect.bottom - Math.max(4, rect.height * 0.06);
+          targetPose = projectAnchorToWorld(
+            {
+              centerX: rect.left + rect.width / 2,
+              bottomY,
+              heightPx,
+              facingYaw: bookMode === "spotlight" ? 0 : ROLE_FACING_YAW[activeId],
+              visibility: 1,
+            },
+            vw,
+            vh,
+            cameraZ,
+            fov,
+          );
+        }
+      }
+
+      if (targetPose) {
+        const sw = smoothWorldRef.current;
+        if (!sw.initialized || isPaused) {
+          sw.x = targetPose.x;
+          sw.y = targetPose.y;
+          sw.z = targetZ;
+          sw.scale = targetPose.scale;
+          sw.initialized = true;
+        } else {
+          const posRate = Math.min(1, Math.max(delta, realDt) * (bookMode === "spotlight" ? 6.5 : 9.2));
+          sw.x = THREE.MathUtils.lerp(sw.x, targetPose.x, posRate);
+          sw.y = THREE.MathUtils.lerp(sw.y, targetPose.y, posRate);
+          sw.z = THREE.MathUtils.lerp(sw.z, targetZ, posRate * 0.85);
+          sw.scale = THREE.MathUtils.lerp(sw.scale, targetPose.scale, posRate);
+        }
+
+        const travelDist = Math.hypot(targetPose.x - sw.x, targetPose.y - sw.y);
+        const arcLift = !isPaused ? Math.min(0.24, travelDist * 0.1) : 0;
+
+        anchorGroup.visible = true;
+        anchorGroup.position.set(sw.x, sw.y + arcLift, sw.z);
+        anchorGroup.scale.setScalar(sw.scale);
+        anchorGroup.rotation.y = THREE.MathUtils.lerp(
+          anchorGroup.rotation.y,
+          targetPose.facingYaw + staticYaw,
+          Math.min(1, Math.max(delta, realDt) * 9),
+        );
+      } else if (smoothWorldRef.current.initialized) {
+        anchorGroup.visible = true;
+      } else {
+        anchorGroup.visible = false;
+        return;
+      }
+    } else if (anchorsRef && activeAnchorRef) {
       const activeId = activeAnchorRef.current;
       const el = activeId ? anchorsRef.current.get(activeId) : null;
       const vw = typeof window !== "undefined" ? window.innerWidth : 0;
@@ -558,7 +664,25 @@ export function JobbyModel({
     let isHeroIntroWave = false;
     let introBlinkOverride: number | null = null;
 
-    switch (currentRole) {
+    if (bookMode === "spotlight") {
+      // Confident front-center orchestrator wave + happy double-blink
+      const spotBeat = bookSpotlightBeatRef?.current ?? 0;
+      const spotAgeSec = (nowMs - spotlightEnterMsRef.current) / 1000;
+      isHeroIntroWave = spotBeat === 0;
+      roleBounceScale = 0.4;
+      roleYaw = spotBeat === 0 ? Math.sin(elapsedSec * 2.2) * 0.06 : -0.14;
+      rolePitch = spotBeat === 0 ? -0.04 : Math.sin(elapsedSec * 4.8) * 0.06;
+      roleRoll = spotBeat === 0 ? -0.085 + Math.sin(elapsedSec * 3.1) * 0.025 : 0.05;
+      roleGlowBoost = 0.42;
+      roleAntennaBoost = 0.78;
+      flipperGestureBias = spotBeat === 0 ? 0.9 : -0.8;
+      flipperEnergyBoost = 0.75;
+      if (spotAgeSec > 0.45 && spotAgeSec < 0.61) {
+        introBlinkOverride = 1 - Math.sin(((spotAgeSec - 0.45) / 0.16) * Math.PI) * 0.88;
+      } else if (spotAgeSec > 0.76 && spotAgeSec < 0.92) {
+        introBlinkOverride = 1 - Math.sin(((spotAgeSec - 0.76) / 0.16) * Math.PI) * 0.88;
+      }
+    } else switch (currentRole) {
       case "hero": {
         if (heroIntro === "entrance") {
           const age = Math.min(1, Math.max(0, (nowMs - introMountMsRef.current) / 1100));
@@ -816,6 +940,7 @@ export function JobbyModel({
     if (typeof window !== "undefined") {
       (window as unknown as Record<string, unknown>).__JOBBY_RUNTIME__ = {
         activeAnchor: currentRole,
+        bookMode,
         heroIntroPhase: heroIntro,
         phase: sample.phase,
         localY: totalY,
@@ -826,8 +951,10 @@ export function JobbyModel({
         yaw: localRig.rotation.y,
         worldX: anchorGroup.position.x,
         worldY: anchorGroup.position.y,
+        worldZ: anchorGroup.position.z,
         scale: anchorGroup.scale.x,
         visible: anchorGroup.visible,
+        isMobile,
       };
     }
   });

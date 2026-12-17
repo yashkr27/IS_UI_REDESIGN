@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import {
   computeAmbientLatticeWave,
   computeDotForce,
+  computePageTurnBreeze,
   computeRippleBoost,
   DOT_FIELD_CONFIG,
 } from "@/lib/motion-math";
@@ -43,7 +44,7 @@ interface DotFieldProps {
  */
 export function DotField({ className = "" }: DotFieldProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { motionPaused } = useLandingMotion();
+  const { motionPaused, pageTurnSignalRef } = useLandingMotion();
   const pausedRef = useRef<boolean>(motionPaused);
   pausedRef.current = motionPaused;
 
@@ -122,7 +123,7 @@ export function DotField({ className = "" }: DotFieldProps) {
     function drawStatic() {
       if (disposed || !context) return;
       context.clearRect(0, 0, width, height);
-      context.fillStyle = `rgba(122, 126, 134, ${baseOpacity})`;
+      context.fillStyle = `rgba(148, 152, 160, ${baseOpacity})`;
       for (const n of nodes) {
         context.beginPath();
         context.arc(n.homeX, n.homeY, baseRadius, 0, Math.PI * 2);
@@ -185,7 +186,11 @@ export function DotField({ className = "" }: DotFieldProps) {
           }
         }
 
-        // Update spring-damper physics + living ambient wave for every lattice node
+        const turnSig = pageTurnSignalRef?.current;
+        const turnAgeSec =
+          turnSig && turnSig.triggeredAtMs > 0 ? (now - turnSig.triggeredAtMs) / 1000 : -1;
+
+        // Update spring-damper physics + living ambient wave + gentle page-turn breeze
         for (const n of nodes) {
           const amb = computeAmbientLatticeWave(n.homeX, n.homeY, ambientTimeSec);
           let targetX = amb.ox;
@@ -193,6 +198,13 @@ export function DotField({ className = "" }: DotFieldProps) {
           let targetScale = 1 + amb.scaleBoost;
           let targetOpacity: number = baseOpacity + amb.opacityBoost;
           let targetEnergy = amb.energy;
+
+          if (turnSig && turnAgeSec >= 0 && turnAgeSec <= 0.85) {
+            const breeze = computePageTurnBreeze(n.homeX, width, turnSig.direction, turnAgeSec);
+            targetX += breeze.ox;
+            targetOpacity = Math.min(0.32, targetOpacity + breeze.opacityBoost);
+            targetEnergy = Math.min(1, targetEnergy + breeze.energy);
+          }
 
           if (pointer.active) {
             const res = computeDotForce(
@@ -204,10 +216,10 @@ export function DotField({ className = "" }: DotFieldProps) {
             if (res.force > 0) {
               targetX += res.targetX;
               targetY += res.targetY;
-              targetScale = Math.max(targetScale, res.scale * (pointer.dragging ? 1.08 : 1));
+              targetScale = Math.max(targetScale, res.scale * (pointer.dragging ? 1.06 : 1));
               targetOpacity = Math.min(
-                pointer.dragging ? 0.5 : 0.44,
-                Math.max(targetOpacity, res.opacity + (pointer.dragging ? 0.06 : 0)),
+                pointer.dragging ? 0.36 : 0.31,
+                Math.max(targetOpacity, res.opacity + (pointer.dragging ? 0.04 : 0)),
               );
               targetEnergy = Math.min(1, Math.max(targetEnergy, res.force));
             }
@@ -248,7 +260,7 @@ export function DotField({ className = "" }: DotFieldProps) {
         const rowStart = r * cols;
         for (let c = 0; c < cols; c++) {
           const a = nodes[rowStart + c];
-          if (a.energy < 0.16) continue;
+          if (a.energy < 0.18) continue;
 
           const ax = a.homeX + a.offsetX;
           const ay = a.homeY + a.offsetY;
@@ -256,12 +268,12 @@ export function DotField({ className = "" }: DotFieldProps) {
           if (c + 1 < cols) {
             const b = nodes[rowStart + c + 1];
             const linkEnergy = Math.max(a.energy, b.energy);
-            if (linkEnergy > 0.18) {
-              const alpha = Math.min(0.11, (linkEnergy - 0.14) * 0.13);
+            if (linkEnergy > 0.2) {
+              const alpha = Math.min(0.075, (linkEnergy - 0.16) * 0.095);
               context.beginPath();
               context.moveTo(ax, ay);
               context.lineTo(b.homeX + b.offsetX, b.homeY + b.offsetY);
-              context.strokeStyle = `rgba(136, 140, 148, ${alpha.toFixed(3)})`;
+              context.strokeStyle = `rgba(156, 160, 168, ${alpha.toFixed(3)})`;
               context.stroke();
             }
           }
@@ -269,24 +281,24 @@ export function DotField({ className = "" }: DotFieldProps) {
           if (r + 1 < rows) {
             const d = nodes[rowStart + cols + c];
             const linkEnergy = Math.max(a.energy, d.energy);
-            if (linkEnergy > 0.18) {
-              const alpha = Math.min(0.11, (linkEnergy - 0.14) * 0.13);
+            if (linkEnergy > 0.2) {
+              const alpha = Math.min(0.075, (linkEnergy - 0.16) * 0.095);
               context.beginPath();
               context.moveTo(ax, ay);
               context.lineTo(d.homeX + d.offsetX, d.homeY + d.offsetY);
-              context.strokeStyle = `rgba(136, 140, 148, ${alpha.toFixed(3)})`;
+              context.strokeStyle = `rgba(156, 160, 168, ${alpha.toFixed(3)})`;
               context.stroke();
             }
           }
         }
       }
 
-      // Draw calm silver-grey lattice dots (never competing with pure-black foreground text)
+      // Draw calm, low-key silver-grey lattice dots (never distracting from foreground content)
       for (const n of nodes) {
         const radius = baseRadius * n.scale;
         context.beginPath();
         context.arc(n.homeX + n.offsetX, n.homeY + n.offsetY, radius, 0, Math.PI * 2);
-        context.fillStyle = `rgba(122, 126, 134, ${n.opacity.toFixed(3)})`;
+        context.fillStyle = `rgba(148, 152, 160, ${n.opacity.toFixed(3)})`;
         context.fill();
       }
 
@@ -426,7 +438,7 @@ export function DotField({ className = "" }: DotFieldProps) {
       window.removeEventListener("blur", onPointerLeave);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [motionPaused]);
+  }, [motionPaused, pageTurnSignalRef]);
 
   return (
     <canvas
@@ -435,7 +447,7 @@ export function DotField({ className = "" }: DotFieldProps) {
       data-gravity-lattice="true"
       className={`dot-field-mask pointer-events-none fixed inset-0 z-0 h-full w-full ${className}`}
       style={{
-        backgroundImage: `radial-gradient(circle, rgba(122, 126, 134, ${DOT_FIELD_CONFIG.baseOpacity}) ${DOT_FIELD_CONFIG.baseRadius}px, transparent ${DOT_FIELD_CONFIG.baseRadius + 0.08}px)`,
+        backgroundImage: `radial-gradient(circle, rgba(148, 152, 160, ${DOT_FIELD_CONFIG.baseOpacity}) ${DOT_FIELD_CONFIG.baseRadius}px, transparent ${DOT_FIELD_CONFIG.baseRadius + 0.08}px)`,
         backgroundSize: `${DOT_FIELD_CONFIG.spacing}px ${DOT_FIELD_CONFIG.spacing}px`,
       }}
     />
