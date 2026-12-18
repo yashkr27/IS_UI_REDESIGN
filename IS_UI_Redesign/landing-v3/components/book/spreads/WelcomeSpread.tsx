@@ -15,24 +15,9 @@ const TRUST_BADGES = [
 ] as const;
 
 const ORBIT_STATIONS = [
-  {
-    id: 0,
-    num: "01",
-    label: "Curate",
-    narration: "I curate verified roles matched strictly to your pay and rules",
-  },
-  {
-    id: 1,
-    num: "02",
-    label: "Tailor",
-    narration: "I tailor a dedicated CV for every role from your real record",
-  },
-  {
-    id: 2,
-    num: "03",
-    label: "Submit",
-    narration: "You approve once — our team applies and drafts hiring outreach",
-  },
+  { id: 0, num: "01", label: "Curate" },
+  { id: 1, num: "02", label: "Tailor" },
+  { id: 2, num: "03", label: "Submit" },
 ] as const;
 
 /**
@@ -59,13 +44,6 @@ export function WelcomeSpread() {
   }, [motionPaused, isSpotlight, hoveredStation, book]);
 
   const shownIdx = hoveredStation !== null ? hoveredStation : activeStation;
-  const shownStation = shownIdx >= 0 ? ORBIT_STATIONS[shownIdx] : null;
-
-  const jobbyVoice = isSpotlight
-    ? "I take care of your end-to-end job search journey — let me walk you through InterviewSurge"
-    : shownStation
-      ? shownStation.narration
-      : "I take care of your end-to-end job search journey — curating roles, tailoring CVs, and submitting for you";
 
   return (
     <section
@@ -177,33 +155,15 @@ export function WelcomeSpread() {
 
       {/* Left / Lower Introduction Stage Spoken Directly by Jobby */}
       <div className="order-2 flex flex-col items-start text-left lg:order-1 lg:col-span-6">
-        {/* Sharp Left-Accented Technical Stamp (Zero Curved Pill!) */}
-        <span className="mb-2 inline-flex items-center gap-2 rounded-none border border-surge-borderStrong border-l-[3px] border-l-emerald-600 bg-surge-containerLow/80 px-2.5 py-1 sm:mb-3">
-          <span aria-hidden="true" className="h-2 w-2 rounded-none bg-emerald-600" />
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-surge-fg">
-            Jobby · AI + Human job search agent
-          </span>
-        </span>
-
-        <h1 className="font-serif text-[clamp(1.95rem,7.2vw,3.3rem)] font-normal leading-[1.08] tracking-tight text-surge-fg">
+        <h1 className="font-serif text-[clamp(2.1rem,7.6vw,3.5rem)] font-normal leading-[1.06] tracking-tight text-surge-fg">
           Hey, I&apos;m Jobby{" "}
           <em className="block font-light italic text-surge-fg">
             Your end-to-end job search agent
           </em>
         </h1>
 
-        {/* Sharp Architectural Left-Barred Jobby Narration Callout */}
-        <div
-          data-jobby-speech="hero"
-          className="mt-3 w-full rounded-none border border-surge-fg/25 border-l-[3px] border-l-surge-fg bg-surge-containerLow/75 px-4 py-3 lg:max-w-lg"
-        >
-          <p className="text-[13px] font-normal leading-relaxed text-surge-fg sm:text-sm">
-            {jobbyVoice}
-          </p>
-        </div>
-
         {/* Chamfered Primary CTA + Razor-Sharp Rectangular Secondary CTA */}
-        <div className="mt-3.5 grid w-full grid-cols-2 items-center gap-2.5 sm:mt-4 sm:flex sm:flex-wrap">
+        <div className="mt-5 grid w-full grid-cols-2 items-center gap-2.5 sm:mt-6 sm:flex sm:flex-wrap">
           <Link
             href="/book-a-call"
             className="geo-chamfer group relative inline-flex min-h-[44px] items-center justify-center gap-2 overflow-hidden rounded-none bg-surge-fg px-6 py-2.5 text-xs font-semibold text-surge-bg transition-transform duration-200 hover:-translate-y-0.5 sm:px-7 sm:text-label-md"

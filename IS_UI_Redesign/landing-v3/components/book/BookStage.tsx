@@ -407,7 +407,7 @@ export function BookStage({ spreads }: BookStageProps) {
   return (
     <main
       data-book-stage="true"
-      className="relative flex flex-1 items-center justify-center overflow-hidden overscroll-none px-2 pb-12 pt-1.5 sm:px-5 sm:pb-12 sm:pt-3 lg:px-8"
+      className="relative flex flex-1 items-center justify-center overflow-hidden overscroll-none px-2 pb-3 pt-1.5 sm:px-5 sm:pb-4 sm:pt-3 lg:px-8"
     >
       {/* Static Untransformed Paper Pad Outer Frame (also serves as Jobby's transform-independent coordinate origin) */}
       <div

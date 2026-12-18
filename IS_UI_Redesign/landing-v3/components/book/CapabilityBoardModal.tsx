@@ -167,7 +167,7 @@ export function CapabilityBoardModal({
         className="flex max-h-[94dvh] w-full max-w-[1180px] flex-col overflow-hidden rounded-none border-2 border-surge-fg bg-white shadow-2xl"
       >
         {/* Top Architectural Header Bar */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-surge-fg/20 bg-surge-bg px-3.5 py-2.5 sm:px-5 sm:py-3">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-surge-fg/20 bg-surge-bg px-3.5 py-2 sm:px-5 sm:py-2.5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-serif text-lg font-normal tracking-tight text-surge-fg sm:text-xl">
@@ -205,7 +205,7 @@ export function CapabilityBoardModal({
                 data-board-tier={pkg.key}
                 aria-pressed={active}
                 onClick={() => onSelectTier(pkg.key)}
-                className={`relative flex flex-col items-start justify-between px-2.5 py-2 text-left sm:px-4 sm:py-2.5 ${
+                className={`relative flex flex-col items-start justify-between px-2 py-2 text-left sm:px-4 sm:py-2 ${
                   active
                     ? "bg-surge-containerLow/90 text-surge-fg"
                     : "bg-white text-surge-fg hover:bg-surge-bg/80"
@@ -220,21 +220,21 @@ export function CapabilityBoardModal({
                 />
 
                 <div className="flex w-full items-center justify-between gap-1">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-surge-fg sm:text-xs">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-[10px] font-bold uppercase tracking-tight text-surge-fg sm:gap-1.5 sm:text-xs sm:tracking-wider">
                     <span
                       aria-hidden="true"
-                      className={`h-2 w-2 shrink-0 ${
-                        active ? "bg-emerald-600" : "border border-surge-fg/40 bg-transparent"
+                      className={`h-1.5 w-1.5 shrink-0 sm:h-2 sm:w-2 ${
+                        active ? "bg-emerald-600" : "hidden border border-surge-fg/40 bg-transparent sm:inline-block"
                       }`}
                     />
                     <span>{pkg.name}</span>
                   </span>
-                  <span className="font-mono text-[10px] font-bold text-surge-fg sm:text-[11px]">
+                  <span className="hidden font-mono text-[11px] font-bold text-surge-fg sm:inline">
                     {count}/14
                   </span>
                 </div>
 
-                <div className="mt-1 flex w-full flex-wrap items-baseline justify-between gap-1">
+                <div className="mt-0.5 flex w-full flex-wrap items-baseline justify-between gap-1">
                   <div className="flex flex-wrap items-baseline gap-x-1">
                     <StruckPrice
                       listPrice={pkg.listPrice}
@@ -243,6 +243,9 @@ export function CapabilityBoardModal({
                       priceClassName="text-sm font-bold tracking-tight text-surge-fg sm:text-lg"
                     />
                   </div>
+                  <span className="font-mono text-[10px] font-bold text-surge-fg sm:hidden">
+                    {count}/14
+                  </span>
                   {pkg.mostPopular ? (
                     <span className="hidden font-mono text-[9px] font-bold uppercase tracking-widest text-emerald-700 sm:inline">
                       ★ Popular
@@ -253,7 +256,7 @@ export function CapabilityBoardModal({
                 {/* 14-Block Geometric Capability Coverage Meter */}
                 <div
                   aria-hidden="true"
-                  className="mt-1.5 grid w-full grid-cols-14 gap-[2px]"
+                  className="mt-1 grid w-full gap-[2px]"
                   style={{ gridTemplateColumns: "repeat(14, minmax(0, 1fr))" }}
                 >
                   {Array.from({ length: 14 }).map((_, i) => (
@@ -309,8 +312,8 @@ export function CapabilityBoardModal({
         </div>
 
         {/* Main 3-Column Visual Bento Capability Board (5 · 4+Base · 5 on Desktop; Phase-Filtered on Mobile) */}
-        <div className="min-h-0 flex-1 overflow-y-auto bg-surge-bg/55 p-3 sm:p-4">
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+        <div className="min-h-0 flex-1 overflow-y-auto bg-surge-bg/55 p-2.5 sm:p-3">
+          <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-3">
             {PHASE_COLUMNS.map((col) => {
               const colItems = ALL_CAPABILITIES.filter((c) => c.phaseKey === col.key);
               const showOnMobile = mobilePhase === "all" || mobilePhase === col.key;
@@ -319,7 +322,7 @@ export function CapabilityBoardModal({
                 <div
                   key={col.key}
                   data-board-column={col.key}
-                  className={`${showOnMobile ? "flex" : "hidden lg:flex"} flex-col gap-2`}
+                  className={`${showOnMobile ? "flex" : "hidden lg:flex"} flex-col gap-1.5`}
                 >
                   {/* Column Architectural Header */}
                   <div className="flex items-center justify-between border-b-2 border-surge-fg pb-1">
@@ -332,7 +335,7 @@ export function CapabilityBoardModal({
                   </div>
 
                   {/* Geometric Capability Tiles */}
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-1.5">
                     {colItems.map((cap) => {
                       const unlocked = isIncluded(cap.cells[selectedTier]);
                       return (
@@ -351,15 +354,15 @@ export function CapabilityBoardModal({
                               : "border-dashed border-surge-borderStrong bg-white/65 hover:border-solid hover:border-surge-fg"
                           }`}
                         >
-                          <div className="px-2.5 pb-2 pt-2">
+                          <div className="px-2.5 py-1.5">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-surge-fg">
+                              <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-surge-fg">
                                 {cap.index} · {cap.phaseTag}
                               </span>
                               <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-surge-fg">
                                 {unlocked ? (
                                   <>
-                                    <span aria-hidden="true" className="h-2 w-2 bg-emerald-600" />
+                                    <span aria-hidden="true" className="h-1.5 w-1.5 bg-emerald-600" />
                                     <span className="text-emerald-700">
                                       {cellLabel(cap.cells[selectedTier])}
                                     </span>
@@ -373,7 +376,7 @@ export function CapabilityBoardModal({
                             </div>
 
                             <p
-                              className={`mt-1 text-xs leading-snug text-surge-fg ${
+                              className={`mt-0.5 text-[11px] leading-snug text-surge-fg sm:text-xs ${
                                 unlocked ? "font-semibold" : "font-light"
                               }`}
                             >
@@ -390,7 +393,7 @@ export function CapabilityBoardModal({
                               return (
                                 <span
                                   key={tierKey}
-                                  className={`flex items-center justify-between px-2 py-1 ${
+                                  className={`flex items-center justify-between px-2 py-0.5 ${
                                     isCurrent && inc
                                       ? "bg-surge-fg font-bold text-white"
                                       : isCurrent && !inc
@@ -412,11 +415,11 @@ export function CapabilityBoardModal({
 
                     {/* Column 2 Architectural Balance Anchor (aligns 4 Application tiles cleanly with 5+5) */}
                     {col.key === "apply" ? (
-                      <div className="mt-auto border border-surge-fg/30 border-l-[3px] border-l-surge-fg bg-surge-containerLow/80 px-3 py-2.5">
-                        <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-surge-fg">
+                      <div className="mt-auto border border-surge-fg/30 border-l-[3px] border-l-surge-fg bg-surge-containerLow/80 px-2.5 py-2">
+                        <div className="font-mono text-[9px] font-bold uppercase tracking-widest text-surge-fg">
                           Shared across all 3 tiers
                         </div>
-                        <p className="mt-1 text-xs font-medium leading-snug text-surge-fg">
+                        <p className="mt-0.5 text-[11px] font-medium leading-snug text-surge-fg">
                           {ALLOWANCE_HEADLINE} · Valid {PACKAGE_VALIDITY} · One-time payment with
                           zero auto-renewal
                         </p>
@@ -430,7 +433,7 @@ export function CapabilityBoardModal({
         </div>
 
         {/* Clean Footer Action Bar */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-surge-fg/20 bg-white px-3.5 py-2.5 sm:px-5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-surge-fg/20 bg-white px-3.5 py-2 sm:px-5">
           <div className="flex items-center gap-2 text-xs text-surge-fg">
             <span className="font-bold uppercase tracking-wider">{activePkg.name}</span>
             <span className="font-mono font-bold">{activePkg.price}</span>

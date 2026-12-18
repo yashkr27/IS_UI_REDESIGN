@@ -175,8 +175,13 @@ try {
   const welcomeCheck = await page.evaluate(() => ({
     hasBottomTabBar: Boolean(document.querySelector('[data-book-dock="true"]')),
     hasPaperHud: Boolean(document.querySelector('[data-paper-hud="true"]')),
+    hasRemovedEyebrow: /ai \+ human job search agent/i.test(document.body.textContent || ""),
+    hasRemovedHeroSpeechBox: Boolean(document.querySelector('[data-jobby-speech="hero"]')),
+    hasRemovedBottomBar: Boolean(
+      document.querySelector('[data-folio-counter="true"]') ||
+        document.querySelector('[data-hud-pause="true"]'),
+    ),
     h1Text: document.querySelector("h1")?.textContent || "",
-    jobbySpeech: document.querySelector('[data-jobby-speech="hero"]')?.textContent || "",
   }));
 
   const maxFlipperWave = Math.max(...jobbySamples.map((s) => s.flipperWave ?? 0), 0);
@@ -190,9 +195,12 @@ try {
   results.screenshots.push(welcomeShot);
 
   record(
-    "welcome_jobby_intro_and_no_tab_bar",
+    "welcome_jobby_intro_and_clean_chrome",
     !welcomeCheck.hasBottomTabBar &&
       welcomeCheck.hasPaperHud &&
+      !welcomeCheck.hasRemovedEyebrow &&
+      !welcomeCheck.hasRemovedHeroSpeechBox &&
+      !welcomeCheck.hasRemovedBottomBar &&
       /hey, i'm jobby/i.test(welcomeCheck.h1Text) &&
       /end-to-end job search/i.test(welcomeCheck.h1Text) &&
       maxFlipperWave > 0.2 &&
@@ -207,29 +215,15 @@ try {
     },
   );
 
-  // Pull-to-refresh lock + non-overlapping HUD controls
-  const hudCheck = await page.evaluate(() => {
-    const htmlOs = getComputedStyle(document.documentElement).overscrollBehaviorY;
-    const bodyOs = getComputedStyle(document.body).overscrollBehaviorY;
-    const folioText = document.querySelector('[data-folio-counter="true"]')?.textContent || "";
-    const pauseRect = document.querySelector('[data-hud-pause="true"]')?.getBoundingClientRect();
-    const peelRect = document.querySelector('[data-paper-peel-corner="true"]')?.getBoundingClientRect();
-    const overlap =
-      Boolean(pauseRect && peelRect) &&
-      !(
-        pauseRect.right <= peelRect.left ||
-        pauseRect.left >= peelRect.right ||
-        pauseRect.bottom <= peelRect.top ||
-        pauseRect.top >= peelRect.bottom
-      );
-    return { htmlOs, bodyOs, folioText: folioText.trim(), overlap };
-  });
+  // Pull-to-refresh lock verification
+  const hudCheck = await page.evaluate(() => ({
+    htmlOs: getComputedStyle(document.documentElement).overscrollBehaviorY,
+    bodyOs: getComputedStyle(document.body).overscrollBehaviorY,
+    hasPeelCorner: Boolean(document.querySelector('[data-paper-peel-corner="true"]')),
+  }));
   record(
-    "pull_to_refresh_disabled_and_hud_clean",
-    hudCheck.htmlOs === "none" &&
-      hudCheck.bodyOs === "none" &&
-      /1\s*\/\s*6.*welcome/i.test(hudCheck.folioText) &&
-      !hudCheck.overlap,
+    "pull_to_refresh_disabled_and_clean_stage",
+    hudCheck.htmlOs === "none" && hudCheck.bodyOs === "none" && hudCheck.hasPeelCorner,
     hudCheck,
   );
 
@@ -261,21 +255,13 @@ try {
   await page.waitForTimeout(400);
   const hoverSample = await sampleLattice();
 
-  const pauseBtn = page.locator("button[aria-label$='ambient animations']");
-  await pauseBtn.click();
-  const pausedPressed = await pauseBtn.getAttribute("aria-pressed");
-  await pauseBtn.click();
-  const resumedPressed = await pauseBtn.getAttribute("aria-pressed");
-
   record(
     "low_key_silver_grey_lattice",
     ambA.hash !== ambB.hash &&
       hoverSample.alphaSum > Math.max(ambA.alphaSum, ambB.alphaSum) * 1.2 &&
       hoverSample.avgR >= 130 &&
-      hoverSample.avgR <= 178 &&
-      pausedPressed === "true" &&
-      resumedPressed === "false",
-    { ambA, ambB, hoverSample, pausedPressed, resumedPressed },
+      hoverSample.avgR <= 178,
+    { ambA, ambB, hoverSample },
   );
 
   // Tear Sheet 1 -> Sheet 2 (How It Works) via mouse wheel down
@@ -503,8 +489,8 @@ try {
     { trialInfo, fit5 },
   );
 
-  // Sheet 6 (Ask Jobby) via HUD Next chevron
-  await page.getByRole("button", { name: "Next sheet", exact: true }).click();
+  // Sheet 6 (Ask Jobby) via folded paper dog-ear peel corner
+  await page.locator('[data-paper-peel-corner="true"]').click();
   await page.waitForTimeout(750);
   await waitForSingleSpread(page);
   await page.locator("#faq-ask-jobby-input").fill("subscription");
@@ -800,12 +786,11 @@ try {
   await rmPage.goto(`${BASE_URL}/#free-trial`, { waitUntil: "domcontentloaded" });
   await rmPage.waitForTimeout(850);
   const rmRes = await rmPage.evaluate(() => ({
-    pauseBtn: Boolean(document.querySelector("button[aria-label$='ambient animations']")),
     fallingRunning: Array.from(document.querySelectorAll('[data-falling-sheet="true"]')).filter(
       (s) => getComputedStyle(s).animationPlayState === "running",
     ).length,
   }));
-  record("windows_reduced_motion_active_by_default", rmRes.pauseBtn && rmRes.fallingRunning >= 10, rmRes);
+  record("windows_reduced_motion_active_by_default", rmRes.fallingRunning >= 10, rmRes);
   await rmCtx.close();
 
   // ── 6. Blocked GLB Authentic Poster Fallback ─────────────────────────────
