@@ -42,19 +42,16 @@ export function VisualStage1Rules({ staticMotion }: VisualStageProps) {
     <div className="grid w-full grid-cols-1 items-center gap-3 md:grid-cols-12 md:gap-4">
       {/* Left sharp criteria blocks */}
       <div className="grid grid-cols-2 gap-2 md:col-span-5 md:grid-cols-1">
-        {inputs.map((item, idx) => (
-          <motion.div
+        {inputs.map((item) => (
+          <div
             key={item.label}
-            initial={staticMotion ? false : { x: -10, opacity: 0.3 }}
-            animate={{ x: 0, opacity: 1 }}
-            transition={{ duration: 0.3, delay: staticMotion ? 0 : idx * 0.07 }}
             className="flex flex-col items-start gap-0.5 rounded-none border border-surge-fg/25 border-l-2 border-l-surge-fg bg-white px-3 py-2 md:flex-row md:items-center md:justify-between md:gap-2"
           >
             <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-surge-fg">
               {item.label}
             </span>
             <span className="text-xs font-semibold text-surge-fg">{item.value}</span>
-          </motion.div>
+          </div>
         ))}
       </div>
 
@@ -69,10 +66,10 @@ export function VisualStage1Rules({ staticMotion }: VisualStageProps) {
             <g key={d}>
               <path d={d} stroke="rgba(10,10,10,0.2)" strokeWidth="1.6" />
               {!staticMotion ? (
-                <rect x="-3" y="-3" width="6" height="6" fill="#059669">
+                <rect x="-2.4" y="-2.4" width="4.8" height="4.8" fill="#059669" opacity="0.72">
                   <animateMotion
-                    dur="1.4s"
-                    begin={`${idx * 0.25}s`}
+                    dur="3.4s"
+                    begin={`${idx * 0.65}s`}
                     repeatCount="indefinite"
                     path={d}
                   />
@@ -91,23 +88,14 @@ export function VisualStage1Rules({ staticMotion }: VisualStageProps) {
             <g key={d}>
               <path d={d} stroke="rgba(10,10,10,0.18)" strokeWidth="1.6" />
               {!staticMotion ? (
-                <>
-                  <path
-                    d={d}
-                    stroke="#0A0A0A"
-                    strokeWidth="2.1"
-                    className="signal-flow-in"
-                    style={{ animationDelay: `${idx * 0.28}s` }}
+                <rect x="-2.4" y="-2.4" width="4.8" height="4.8" fill="#059669" opacity="0.72">
+                  <animateMotion
+                    dur="3.6s"
+                    begin={`${idx * 0.7}s`}
+                    repeatCount="indefinite"
+                    path={d}
                   />
-                  <rect x="-3.2" y="-3.2" width="6.4" height="6.4" fill="#059669">
-                    <animateMotion
-                      dur="1.5s"
-                      begin={`${idx * 0.25}s`}
-                      repeatCount="indefinite"
-                      path={d}
-                    />
-                  </rect>
-                </>
+                </rect>
               ) : null}
             </g>
           ))}
@@ -209,8 +197,8 @@ export function VisualStage2Matches({ staticMotion, onUserInteract }: VisualStag
         <svg viewBox="0 0 120 30" fill="none" className="h-7 w-28 overflow-visible">
           <path d="M 60 2 L 60 28" stroke="rgba(10,10,10,0.2)" strokeWidth="1.8" strokeDasharray="3 4" />
           {!staticMotion ? (
-            <rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)" fill="#059669">
-              <animateMotion dur="1.1s" repeatCount="indefinite" path="M 60 2 L 60 28" />
+            <rect x="-2.5" y="-2.5" width="5" height="5" transform="rotate(45)" fill="#059669" opacity="0.72">
+              <animateMotion dur="3.2s" repeatCount="indefinite" path="M 60 2 L 60 28" />
             </rect>
           ) : null}
         </svg>
@@ -221,8 +209,8 @@ export function VisualStage2Matches({ staticMotion, onUserInteract }: VisualStag
         <svg viewBox="0 0 44 120" fill="none" className="h-[110px] w-full overflow-visible">
           <path d="M 2 60 L 42 60" stroke="rgba(10,10,10,0.22)" strokeWidth="1.6" strokeDasharray="3 4" />
           {!staticMotion ? (
-            <rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)" fill="#059669">
-              <animateMotion dur="1.2s" repeatCount="indefinite" path="M 2 60 L 42 60" />
+            <rect x="-2.5" y="-2.5" width="5" height="5" transform="rotate(45)" fill="#059669" opacity="0.72">
+              <animateMotion dur="3.4s" repeatCount="indefinite" path="M 2 60 L 42 60" />
             </rect>
           ) : null}
         </svg>
@@ -268,68 +256,58 @@ export function VisualStage2Matches({ staticMotion, onUserInteract }: VisualStag
 
 export function VisualStage3Alignment({ staticMotion }: VisualStageProps) {
   return (
-    <div className="grid w-full grid-cols-1 items-center gap-4 md:grid-cols-12">
-      {/* Sharp Octagonal SVG Role-Fit Gauge (replaces circular ring!) */}
+    <div className="grid w-full grid-cols-1 items-center gap-3.5 md:grid-cols-12">
+      {/* Calm, Sleek Octagonal SVG Role-Fit Gauge (zero distracting scanline) */}
       <div className="flex justify-center md:col-span-5">
-        <div className="relative flex flex-col items-center rounded-none border border-surge-fg bg-white px-6 py-4 geo-hard-shadow-sm">
-          {!staticMotion ? (
-            <motion.div
-              aria-hidden="true"
-              animate={{ y: [0, 128, 0], opacity: [0, 0.6, 0] }}
-              transition={{ duration: 2.1, repeat: Infinity, ease: "easeInOut" }}
-              className="pointer-events-none absolute inset-x-3 top-3 h-0.5 bg-emerald-600/75"
-            />
-          ) : null}
-          <div className="relative flex h-32 w-32 items-center justify-center">
+        <div className="relative flex flex-col items-center rounded-none border border-surge-fg/40 bg-white px-5 py-3.5">
+          <div className="relative flex h-24 w-24 items-center justify-center sm:h-28 sm:w-28">
             <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
-              {/* Background sharp octagon track */}
               <polygon
                 points="30,8 70,8 92,30 92,70 70,92 30,92 8,70 8,30"
-                strokeWidth="6"
+                strokeWidth="4.5"
                 className="fill-none stroke-surge-containerHigh"
               />
               <motion.path
                 d="M 30 8 L 70 8 L 92 30 L 92 70 L 70 92 L 30 92 L 8 70 L 8 30 Z"
-                strokeWidth="6"
+                strokeWidth="4.5"
                 strokeLinejoin="miter"
                 className="fill-none stroke-surge-fg"
-                initial={{ pathLength: staticMotion ? 0.94 : 0 }}
+                initial={{ pathLength: staticMotion ? 0.94 : 0.72 }}
                 animate={{ pathLength: 0.94 }}
-                transition={{ duration: staticMotion ? 0 : 0.85, ease: "easeOut" }}
+                transition={{ duration: staticMotion ? 0 : 0.75, ease: "easeOut" }}
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="font-mono text-3xl font-bold text-surge-fg">94%</span>
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-surge-fg">
+              <span className="font-mono text-2xl font-bold text-surge-fg sm:text-3xl">94%</span>
+              <span className="font-mono text-[9px] font-semibold uppercase tracking-wider text-surge-fg">
                 Role fit
               </span>
             </div>
           </div>
-          <span className="mt-2 font-mono text-xs font-semibold text-surge-fg">
+          <span className="mt-1.5 font-mono text-[11px] font-semibold text-surge-fg">
             Vercel · Core Platform
           </span>
         </div>
       </div>
 
-      {/* Razor-Sharp Rectangular Competency Meter Bars */}
-      <div className="space-y-2.5 md:col-span-7">
-        {ALIGNMENT_BARS.map((bar, idx) => (
+      {/* Calm Rectangular Competency Meter Bars */}
+      <div className="space-y-2 md:col-span-7">
+        {ALIGNMENT_BARS.map((bar) => (
           <div
             key={bar.label}
-            className="rounded-none border border-surge-fg/25 bg-white p-3"
+            className="rounded-none border border-surge-fg/25 bg-white px-3 py-2.5"
           >
             <div className="mb-1.5 flex items-center justify-between text-xs text-surge-fg">
               <span className="font-semibold">{bar.label}</span>
               <span className="font-mono font-bold text-emerald-700">{bar.pct}%</span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-none bg-surge-containerHigh">
+            <div className="h-1.5 w-full overflow-hidden rounded-none bg-surge-containerHigh">
               <motion.div
                 className="h-full rounded-none bg-surge-fg"
-                initial={{ width: staticMotion ? `${bar.pct}%` : "0%" }}
+                initial={{ width: staticMotion ? `${bar.pct}%` : `${Math.max(40, bar.pct - 24)}%` }}
                 animate={{ width: `${bar.pct}%` }}
                 transition={{
                   duration: staticMotion ? 0 : 0.65,
-                  delay: staticMotion ? 0 : idx * 0.12,
                   ease: "easeOut",
                 }}
               />
@@ -370,8 +348,8 @@ export function VisualStage4Tailoring({ staticMotion }: VisualStageProps) {
               <g key={d}>
                 <path d={d} stroke="rgba(10,10,10,0.2)" strokeWidth="1.6" />
                 {!staticMotion ? (
-                  <rect x="-3" y="-3" width="6" height="6" fill="#059669">
-                    <animateMotion dur="1.3s" begin={`${i * 0.22}s`} repeatCount="indefinite" path={d} />
+                  <rect x="-2.4" y="-2.4" width="4.8" height="4.8" fill="#059669" opacity="0.72">
+                    <animateMotion dur="3.4s" begin={`${i * 0.65}s`} repeatCount="indefinite" path={d} />
                   </rect>
                 ) : null}
               </g>
@@ -388,10 +366,10 @@ export function VisualStage4Tailoring({ staticMotion }: VisualStageProps) {
               <g key={d}>
                 <path d={d} stroke="rgba(10,10,10,0.2)" strokeWidth="1.6" />
                 {!staticMotion ? (
-                  <rect x="-3" y="-3" width="6" height="6" fill="#059669">
+                  <rect x="-2.4" y="-2.4" width="4.8" height="4.8" fill="#059669" opacity="0.72">
                     <animateMotion
-                      dur="1.35s"
-                      begin={`${i * 0.25}s`}
+                      dur="3.6s"
+                      begin={`${i * 0.7}s`}
                       repeatCount="indefinite"
                       path={d}
                     />
@@ -412,16 +390,13 @@ export function VisualStage4Tailoring({ staticMotion }: VisualStageProps) {
           <Icon name="verified" className="h-4 w-4 text-emerald-600" />
         </div>
         <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {tokens.map((tok, i) => (
-            <motion.span
+          {tokens.map((tok) => (
+            <span
               key={tok}
-              initial={staticMotion ? false : { scale: 0.85, opacity: 0.2 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.3, delay: staticMotion ? 0 : i * 0.08 }}
               className="rounded-none border border-emerald-600/35 border-l-2 border-l-emerald-600 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-800"
             >
               ✓ {tok}
-            </motion.span>
+            </span>
           ))}
         </div>
         <p className="mt-3 text-xs font-normal leading-relaxed text-surge-fg">
@@ -432,7 +407,7 @@ export function VisualStage4Tailoring({ staticMotion }: VisualStageProps) {
   );
 }
 
-export function VisualStage5HumanCheck({ staticMotion }: VisualStageProps) {
+export function VisualStage5HumanCheck() {
   return (
     <div className="w-full space-y-2.5">
       <div className="flex items-center justify-between">
@@ -445,25 +420,19 @@ export function VisualStage5HumanCheck({ staticMotion }: VisualStageProps) {
       </div>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {PREP_ITEMS.map((item, idx) => (
-          <motion.div
+        {PREP_ITEMS.map((item) => (
+          <div
             key={item.label}
-            initial={staticMotion ? false : { y: 8, opacity: 0.4 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.28, delay: staticMotion ? 0 : idx * 0.1 }}
             className="flex items-center justify-between gap-2 rounded-none border border-surge-fg/25 bg-white p-3"
           >
             <div className="flex min-w-0 items-center gap-2.5">
               <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-emerald-600" fill="none" aria-hidden="true">
                 <rect x="3" y="3" width="18" height="18" stroke="currentColor" strokeWidth="1.75" opacity="0.35" />
-                <motion.path
+                <path
                   d="m7.5 12.5 3 3 6-6.5"
                   stroke="currentColor"
                   strokeWidth="2.1"
                   strokeLinecap="square"
-                  initial={{ pathLength: staticMotion ? 1 : 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: staticMotion ? 0 : 0.35, delay: staticMotion ? 0 : idx * 0.12 }}
                 />
               </svg>
               <span className="truncate text-xs font-semibold text-surge-fg">{item.label}</span>
@@ -471,7 +440,7 @@ export function VisualStage5HumanCheck({ staticMotion }: VisualStageProps) {
             <span className="shrink-0 font-mono text-[10px] font-light text-surge-fg">
               {item.meta}
             </span>
-          </motion.div>
+          </div>
         ))}
       </div>
     </div>
@@ -511,9 +480,9 @@ export function VisualStage6Submission({ staticMotion }: VisualStageProps) {
             <rect x="74" y="10" width="8" height="8" transform="rotate(45 78 14)" fill="#0A0A0A" />
             <rect x="178" y="38" width="8" height="8" transform="rotate(45 182 42)" fill="#0A0A0A" />
             {!staticMotion ? (
-              <rect x="-4.5" y="-4.5" width="9" height="9" transform="rotate(45)" fill="#059669">
+              <rect x="-3" y="-3" width="6" height="6" transform="rotate(45)" fill="#059669" opacity="0.75">
                 <animateMotion
-                  dur="1.7s"
+                  dur="3.6s"
                   repeatCount="indefinite"
                   path="M 8 28 L 78 14 L 182 42 L 252 28"
                 />
@@ -643,8 +612,8 @@ export function VisualStage8Interviews({ staticMotion }: VisualStageProps) {
             transition={{ duration: staticMotion ? 0 : 0.9, ease: "easeOut" }}
           />
           {!staticMotion ? (
-            <rect x="-4.5" y="-4.5" width="9" height="9" transform="rotate(45)" fill="#059669">
-              <animateMotion dur="2s" repeatCount="indefinite" path="M 36 14 L 564 14" />
+            <rect x="-3" y="-3" width="6" height="6" transform="rotate(45)" fill="#059669" opacity="0.75">
+              <animateMotion dur="3.8s" repeatCount="indefinite" path="M 36 14 L 564 14" />
             </rect>
           ) : null}
           {[36, 212, 388, 564].map((cx) => (
@@ -654,12 +623,9 @@ export function VisualStage8Interviews({ staticMotion }: VisualStageProps) {
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-        {nodes.map((node, idx) => (
-          <motion.div
+        {nodes.map((node) => (
+          <div
             key={node.label}
-            initial={staticMotion ? false : { y: 10, opacity: 0.3 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.3, delay: staticMotion ? 0 : idx * 0.08 }}
             className="flex flex-col items-center rounded-none border border-surge-fg/25 bg-white p-3 text-center"
           >
             <span
@@ -671,7 +637,7 @@ export function VisualStage8Interviews({ staticMotion }: VisualStageProps) {
               {node.label}
             </span>
             <span className="mt-0.5 text-[11px] font-light text-surge-fg">{node.sub}</span>
-          </motion.div>
+          </div>
         ))}
       </div>
 

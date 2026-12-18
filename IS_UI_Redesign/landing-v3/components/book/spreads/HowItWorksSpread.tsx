@@ -17,30 +17,81 @@ import {
   VisualStage8Interviews,
 } from "@/components/book/spreads/VisualStageCanvases";
 
-const AUTO_STEP_MS = 2400;
+/** Calm, readable auto-advance cadence so visitors can read the bold step title comfortably. */
+const AUTO_STEP_MS = 4200;
 
 interface FlowStep {
   n: number;
   num: string;
   label: string;
+  title: string;
   jobbyLine: string;
 }
 
 const FLOW_STEPS: readonly FlowStep[] = [
-  { n: 1, num: "01", label: "Rules", jobbyLine: "Lock in your titles, pay floor, and exclusions once" },
-  { n: 2, num: "02", label: "Matches", jobbyLine: "Verified fits surfaced alongside the hiring lead" },
-  { n: 3, num: "03", label: "Align", jobbyLine: "Every requirement scored against your real experience" },
-  { n: 4, num: "04", label: "Tailor", jobbyLine: "Your real story shaped for that exact opening" },
-  { n: 5, num: "05", label: "Check", jobbyLine: "Complete dossier reviewed by a human before send" },
-  { n: 6, num: "06", label: "Submit", jobbyLine: "One OK from you — our team submits every form" },
-  { n: 7, num: "07", label: "Track", jobbyLine: "Every submission, reply, and offer in one view" },
-  { n: 8, num: "08", label: "Offers", jobbyLine: "Spend your energy winning interviews, not forms" },
+  {
+    n: 1,
+    num: "01",
+    label: "Rules",
+    title: "Set your rules",
+    jobbyLine: "Lock in your titles, pay floor, and exclusions once",
+  },
+  {
+    n: 2,
+    num: "02",
+    label: "Matches",
+    title: "Curated matches",
+    jobbyLine: "Verified fits surfaced alongside the hiring lead",
+  },
+  {
+    n: 3,
+    num: "03",
+    label: "Align",
+    title: "Role alignment",
+    jobbyLine: "Every requirement scored against your real experience",
+  },
+  {
+    n: 4,
+    num: "04",
+    label: "Tailor",
+    title: "Per-role tailoring",
+    jobbyLine: "Your real story shaped for that exact opening",
+  },
+  {
+    n: 5,
+    num: "05",
+    label: "Check",
+    title: "Human quality check",
+    jobbyLine: "Complete dossier reviewed by a human before send",
+  },
+  {
+    n: 6,
+    num: "06",
+    label: "Submit",
+    title: "Handled submission",
+    jobbyLine: "One OK from you — our team submits every form",
+  },
+  {
+    n: 7,
+    num: "07",
+    label: "Track",
+    title: "Live dashboard",
+    jobbyLine: "Every submission, reply, and offer in one view",
+  },
+  {
+    n: 8,
+    num: "08",
+    label: "Offers",
+    title: "Focus on offers",
+    jobbyLine: "Spend your energy winning interviews, not forms",
+  },
 ];
 
 /**
- * Sheet 2 — Sharp Architectural 8-Stage Flow Machine Driven by Jobby:
- * - Features rotated-diamond (`rotate-45`) step waypoints along a crisp drafting track,
- *   rectangular precision controls, and a razor-sharp architectural visual frame.
+ * Sheet 2 — Sticky "How It Works" Header + Bold Step Lead + Calmed Supporting Visuals:
+ * - Pinned sticky top bar makes "How it works" unmistakable on mobile and desktop.
+ * - Bold solid-black step number (`03 / 08`) + large bold full step title (`Role alignment`)
+ *   lead the visual hierarchy, while slowed, subtle stage visuals support without distracting.
  */
 export function HowItWorksSpread() {
   const book = useBookOrchestrator();
@@ -51,10 +102,8 @@ export function HowItWorksSpread() {
   const autoRunning = !motionPaused && !stepsPaused;
 
   const fireStepReaction = useCallback(
-    (next: number) => {
-      if (next === 6 || next === 8) book?.triggerReaction("spin-hop");
-      else if (next === 3) book?.triggerReaction("shine");
-      else book?.triggerReaction("nod");
+    (manual: boolean) => {
+      book?.triggerReaction(manual ? "shine" : "nod");
     },
     [book],
   );
@@ -64,7 +113,7 @@ export function HowItWorksSpread() {
     const id = window.setInterval(() => {
       setStep((curr) => {
         const next = (curr % 8) + 1;
-        fireStepReaction(next);
+        fireStepReaction(false);
         return next;
       });
     }, AUTO_STEP_MS);
@@ -74,7 +123,7 @@ export function HowItWorksSpread() {
   const selectStep = (next: number, manual: boolean) => {
     setStep(next);
     if (manual) setStepsPaused(true);
-    fireStepReaction(next);
+    fireStepReaction(manual);
   };
 
   const cycleStep = (delta: -1 | 1) => {
@@ -99,7 +148,7 @@ export function HowItWorksSpread() {
       case 4:
         return <VisualStage4Tailoring {...props} />;
       case 5:
-        return <VisualStage5HumanCheck {...props} />;
+        return <VisualStage5HumanCheck />;
       case 6:
         return <VisualStage6Submission {...props} />;
       case 7:
@@ -117,26 +166,20 @@ export function HowItWorksSpread() {
       aria-label="How InterviewSurge works"
       data-flow-step={step}
       data-flow-paused={stepsPaused ? "true" : "false"}
-      className="flex min-h-full w-full flex-1 flex-col justify-between gap-3 sm:gap-3.5 lg:min-h-0 lg:flex-none"
+      className="flex min-h-full w-full flex-1 flex-col justify-between gap-2.5 sm:gap-3"
     >
-      {/* Top Header: 3D Jobby Narrating + Sharp Precision Step Toggle */}
-      <div className="flex items-center justify-between gap-2.5">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <BookJobbySlot
-            role="walkthrough"
-            ariaLabel="Jobby narrating the 8-step product flow"
-            className="h-16 w-16 sm:h-20 sm:w-20"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-surge-fg">
-                Step {current.num} / 08 · {current.label}
-              </span>
-            </div>
-            <div className="mt-1">
-              <JobbyTourSpeech anchor="walkthrough" align="left" text={current.jobbyLine} />
-            </div>
-          </div>
+      {/* Sticky Topic Header — Always Announces "How it works" on Phone & Laptop */}
+      <div
+        data-sticky-sheet-header="how-it-works"
+        className="sticky top-0 z-20 -mx-3.5 -mt-3 flex items-center justify-between gap-2 border-b-2 border-surge-fg bg-white px-3.5 py-2 sm:-mx-6 sm:-mt-4 sm:px-6 sm:py-2.5 lg:-mx-8 lg:-mt-4 lg:px-8"
+      >
+        <div className="flex items-center gap-2.5">
+          <h2 className="font-serif text-lg font-normal tracking-tight text-surge-fg sm:text-xl">
+            How it works
+          </h2>
+          <span className="border-l-2 border-emerald-600 pl-2 font-mono text-[10px] font-bold uppercase tracking-widest text-surge-fg">
+            8-step workflow
+          </span>
         </div>
 
         <button
@@ -144,25 +187,53 @@ export function HowItWorksSpread() {
           onClick={() => setStepsPaused((p) => !p)}
           aria-pressed={stepsPaused}
           aria-label={stepsPaused ? "Play steps" : "Pause steps"}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-none border border-surge-fg bg-white px-3 text-xs font-semibold uppercase tracking-wider text-surge-fg transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:geo-hard-shadow-sm"
+          className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-none border border-surge-fg bg-white px-2.5 text-[11px] font-semibold uppercase tracking-wider text-surge-fg transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:geo-hard-shadow-sm sm:h-8 sm:px-3"
         >
           <Icon name={stepsPaused ? "play-arrow" : "pause"} className="h-3.5 w-3.5" />
           <span>{stepsPaused ? "Play" : "Pause"}</span>
         </button>
       </div>
 
+      {/* Dominant Bold Step Number + Full Step Name + Calm Explanation (Visual Focal Lead) */}
+      <div className="flex items-center gap-3 pt-1 sm:gap-4">
+        <BookJobbySlot
+          role="walkthrough"
+          ariaLabel="Jobby narrating the 8-step product flow"
+          className="h-14 w-14 sm:h-[72px] sm:w-[72px]"
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              data-flow-step-number="true"
+              className="inline-flex items-center rounded-none bg-surge-fg px-2 py-0.5 font-mono text-xs font-extrabold tracking-wider text-white sm:px-2.5 sm:text-sm"
+            >
+              STEP {current.num} / 08
+            </span>
+            <h3
+              data-flow-step-title="true"
+              className="text-lg font-extrabold leading-tight tracking-tight text-surge-fg sm:text-2xl"
+            >
+              {current.title}
+            </h3>
+          </div>
+          <div className="mt-1">
+            <JobbyTourSpeech anchor="walkthrough" align="left" text={current.jobbyLine} />
+          </div>
+        </div>
+      </div>
+
       {/* Sharp Rotated-Diamond 8-Node Architectural Track */}
       <div
         role="tablist"
         aria-label="Workflow steps"
-        className="relative flex items-center justify-between px-2 py-1.5"
+        className="relative flex items-center justify-between px-2 py-1"
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-5 top-[18px] h-[2px] bg-surge-border"
+          className="pointer-events-none absolute inset-x-5 top-[16px] h-[2px] bg-surge-border"
         >
           <div
-            className="h-full bg-emerald-600 transition-[width] duration-300"
+            className="h-full bg-emerald-600 transition-[width] duration-500"
             style={{ width: `${((step - 1) / 7) * 100}%` }}
           />
         </div>
@@ -181,19 +252,19 @@ export function HowItWorksSpread() {
               className="group relative z-10 flex flex-col items-center gap-1.5 rounded-none focus-visible:outline-none"
             >
               <span
-                className={`flex h-6 w-6 rotate-45 items-center justify-center rounded-none border font-mono text-[10px] transition-transform ${
+                className={`flex h-6 w-6 rotate-45 items-center justify-center rounded-none border font-mono text-[11px] transition-transform ${
                   active
-                    ? "scale-110 border-surge-fg bg-surge-fg font-bold text-white shadow-soft"
+                    ? "scale-110 border-2 border-surge-fg bg-surge-fg font-extrabold text-white shadow-soft"
                     : past
-                      ? "border-emerald-600 bg-white font-semibold text-emerald-700"
-                      : "border-surge-fg/35 bg-white font-normal text-surge-fg group-hover:border-surge-fg"
+                      ? "border-emerald-600 bg-white font-bold text-emerald-700"
+                      : "border-surge-fg/40 bg-white font-semibold text-surge-fg group-hover:border-surge-fg"
                 }`}
               >
                 <span className="-rotate-45">{item.n}</span>
               </span>
               <span
                 className={`hidden font-mono text-[10px] uppercase tracking-wider sm:inline ${
-                  active ? "font-bold text-surge-fg" : "font-light text-surge-fg"
+                  active ? "font-extrabold text-surge-fg" : "font-normal text-surge-fg"
                 }`}
               >
                 {item.label}
@@ -203,13 +274,13 @@ export function HowItWorksSpread() {
         })}
       </div>
 
-      {/* Main Kinetic Visual SVG Stage — Sharp Architectural Drafting Frame */}
-      <div className="relative flex min-h-[250px] w-full flex-1 items-center justify-center overflow-hidden rounded-none border border-surge-fg/25 bg-surge-bg/70 p-3.5 sm:min-h-[250px] sm:p-5 lg:min-h-[245px] lg:flex-none">
+      {/* Supporting Visual Stage — Calm Crossfade (Supports the Bold Step Without Stealing Focus) */}
+      <div className="relative flex min-h-[225px] w-full flex-1 items-center justify-center overflow-hidden rounded-none border border-surge-fg/20 bg-surge-bg/60 p-3.5 sm:min-h-[235px] sm:p-4">
         <motion.div
           key={step}
-          initial={motionPaused ? false : { opacity: 0.4, x: 10 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.22, ease: "easeOut" }}
+          initial={motionPaused ? false : { opacity: 0.78 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.34, ease: "easeOut" }}
           className="w-full"
         >
           {renderVisual()}

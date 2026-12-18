@@ -276,7 +276,7 @@ try {
   await waitForSingleSpread(page);
 
   const seenSteps = new Set();
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 15; i++) {
     const st = await page.evaluate(() =>
       document.querySelector("[data-flow-step]")?.getAttribute("data-flow-step"),
     );
@@ -286,9 +286,24 @@ try {
   }
   await page.getByRole("tab", { name: "03 Align" }).click();
   await page.waitForTimeout(260);
+  const flowHeaderMeta = await page.evaluate(() => {
+    const hdr = document.querySelector('[data-sticky-sheet-header="how-it-works"]');
+    const title = document.querySelector('[data-flow-step-title="true"]');
+    const num = document.querySelector('[data-flow-step-number="true"]');
+    const hdrCs = hdr ? getComputedStyle(hdr) : null;
+    const titleCs = title ? getComputedStyle(title) : null;
+    return {
+      stickyPosition: hdrCs?.position || "",
+      headerText: (hdr?.textContent || "").trim(),
+      stepNumText: (num?.textContent || "").trim(),
+      stepTitleText: (title?.textContent || "").trim(),
+      titleFontWeight: Number(titleCs?.fontWeight || 0),
+      titleFontSize: parseFloat(titleCs?.fontSize || "0"),
+    };
+  });
   const fit2 = await measureSheetFit(page);
   const geomFlow = await auditSharpGeometry(page);
-  const flowShot = path.join(ARTIFACT_DIR, "v14-laptop-flow.png");
+  const flowShot = path.join(ARTIFACT_DIR, "v15-laptop-flow.png");
   await page.screenshot({ path: flowShot });
   results.screenshots.push(flowShot);
 
@@ -296,8 +311,13 @@ try {
     "tear_down_to_visual_how_it_works",
     flowFirstMode.chapter === "how-it-works" &&
       flowFirstMode.mode === "spotlight" &&
-      seenSteps.size >= 2,
-    { flowFirstMode, seenSteps: Array.from(seenSteps), fit2 },
+      seenSteps.size >= 2 &&
+      flowHeaderMeta.stickyPosition === "sticky" &&
+      /how it works/i.test(flowHeaderMeta.headerText) &&
+      flowHeaderMeta.titleFontWeight >= 700 &&
+      flowHeaderMeta.titleFontSize >= 18 &&
+      /role alignment/i.test(flowHeaderMeta.stepTitleText),
+    { flowFirstMode, seenSteps: Array.from(seenSteps), flowHeaderMeta, fit2 },
   );
 
   // Tear Sheet 2 -> Sheet 3 (Signal Converter Machine)
@@ -493,6 +513,20 @@ try {
   await page.locator('[data-paper-peel-corner="true"]').click();
   await page.waitForTimeout(750);
   await waitForSingleSpread(page);
+
+  // Capture initial frame-1 FAQ state BEFORE clicking/typing to verify intuitive Q -> A link!
+  const faqInitial = await page.evaluate(() => {
+    const hdr = document.querySelector('[data-sticky-sheet-header="faq"]');
+    return {
+      stickyPosition: hdr ? getComputedStyle(hdr).position : "",
+      headerText: (hdr?.textContent || "").trim(),
+      echoedQuestion: (document.querySelector('[data-faq-active-question="true"]')?.textContent || "").trim(),
+    };
+  });
+  const faqShot = path.join(ARTIFACT_DIR, "v15-laptop-faq.png");
+  await page.screenshot({ path: faqShot });
+  results.screenshots.push(faqShot);
+
   await page.locator("#faq-ask-jobby-input").fill("subscription");
   await page.waitForTimeout(260);
   const fit6 = await measureSheetFit(page);
@@ -502,15 +536,15 @@ try {
     activeFaqIdx: document.querySelector('[data-jobby-speech="faq"]')?.getAttribute("data-active-faq-index"),
     speech: document.querySelector('[data-jobby-speech="faq"]')?.textContent || "",
   }));
-  const faqShot = path.join(ARTIFACT_DIR, "v14-laptop-faq.png");
-  await page.screenshot({ path: faqShot });
-  results.screenshots.push(faqShot);
   record(
     "ask_jobby_conversational_desk_sheet",
     faqInfo.chapter === "ask-jobby" &&
+      faqInitial.stickyPosition === "sticky" &&
+      /^faq/i.test(faqInitial.headerText) &&
+      /do you really apply for me/i.test(faqInitial.echoedQuestion) &&
       faqInfo.activeFaqIdx === "3" &&
       /zero subscriptions/i.test(faqInfo.speech),
-    { faqInfo, fit6 },
+    { faqInitial, faqInfo, fit6 },
   );
 
   // Sharp Geometry Gate across ALL 6 Sheets + 14-Capability Board (ZERO pills or rounded-2xl slop!)
@@ -616,17 +650,18 @@ try {
   }));
 
   const mobSheets = [
-    { hash: null, file: "v14-mobile-welcome.png" },
-    { hash: "#how-it-works", file: "v14-mobile-flow.png" },
-    { hash: "#the-shift", file: "v14-mobile-shift.png" },
-    { hash: "#pricing", file: "v14-mobile-pricing.png" },
-    { hash: "#free-trial", file: "v14-mobile-trial.png" },
-    { hash: "#faq", file: "v14-mobile-faq.png" },
+    { hash: null, file: "v15-mobile-welcome.png" },
+    { hash: "#how-it-works", file: "v15-mobile-flow.png" },
+    { hash: "#the-shift", file: "v15-mobile-shift.png" },
+    { hash: "#pricing", file: "v15-mobile-pricing.png" },
+    { hash: "#free-trial", file: "v15-mobile-trial.png" },
+    { hash: "#faq", file: "v15-mobile-faq.png" },
   ];
 
   const mobFits = [];
   let pricingTruncatedItems = 0;
   let mobileBoardCheck = null;
+  let mobileFaqAccordionOk = false;
 
   for (const s of mobSheets) {
     if (s.hash) {
@@ -636,12 +671,25 @@ try {
       await mob.waitForTimeout(600);
       await waitForSingleSpread(mob);
     }
+    if (s.hash === "#how-it-works") {
+      await mob.getByRole("tab", { name: "03 Align" }).click();
+      await mob.waitForTimeout(260);
+    }
     const fit = await measureSheetFit(mob);
     mobFits.push(fit);
 
     const p = path.join(ARTIFACT_DIR, s.file);
     await mob.screenshot({ path: p });
     results.screenshots.push(p);
+
+    if (fit.chapter === "ask-jobby") {
+      const q0Open = await mob.locator('[data-faq-mobile-answer="0"]').isVisible();
+      await mob.locator("#faq-trigger-1").click();
+      await mob.waitForTimeout(160);
+      const q1Open = await mob.locator('[data-faq-mobile-answer="1"]').isVisible();
+      const q0Closed = !(await mob.locator('[data-faq-mobile-answer="0"]').isVisible());
+      mobileFaqAccordionOk = q0Open && q1Open && q0Closed;
+    }
 
     if (fit.chapter === "pricing") {
       pricingTruncatedItems = await mob.evaluate(() => {
@@ -735,6 +783,7 @@ try {
   record(
     "tall_mobile_390x844_and_412x915_full_fill_all_6_sheets",
     mobCanvasOk &&
+      mobileFaqAccordionOk &&
       pricingTruncatedItems === 0 &&
       mobFits.map((f) => f.chapter).join(",") ===
         "welcome,how-it-works,the-shift,pricing,free-trial,ask-jobby" &&
@@ -745,7 +794,7 @@ try {
       pixelShiftFit.verticalFillRatio >= 0.78 &&
       pixelPricingFit.verticalOverflowPx <= 4 &&
       pixelPricingFit.verticalFillRatio >= 0.78,
-    { mobCanvasState, pricingTruncatedItems, mobFits, pixelShiftFit, pixelPricingFit },
+    { mobCanvasState, mobileFaqAccordionOk, pricingTruncatedItems, mobFits, pixelShiftFit, pixelPricingFit },
   );
   await mobileCtx.close();
 
@@ -809,7 +858,7 @@ try {
   await browser.close();
 }
 
-const reportPath = path.join(ARTIFACT_DIR, "v14-browser-report.json");
+const reportPath = path.join(ARTIFACT_DIR, "v15-browser-report.json");
 fs.writeFileSync(reportPath, JSON.stringify(results, null, 2));
 console.log("Saved report:", reportPath);
 
